@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  RefreshCw,
   Sun,
   UserCircle2,
   Users,
@@ -291,13 +292,28 @@ export default function App() {
         {/* Main scrollable content */}
         <main className="flex-1 px-4 py-4 bottom-nav-clearance">
           {/* Quiet page heading */}
-          <div className="mb-4 flex items-baseline justify-between gap-2">
-            <h1 className="text-lg font-bold text-[#062F4A] dark:text-slate-100">
-              {navItems.find((n) => n.id === activeNavId)?.label}
-            </h1>
-            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {user.display_name}
-            </span>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                {navItems.find((n) => n.id === activeNavId)?.label}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {user.display_name}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={loadingData}
+              onClick={() => {
+                triggerHaptic('select');
+                void loadWorkspaceData(user);
+              }}
+              className="min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center shrink-0 transition-colors disabled:opacity-50"
+              aria-label="تحديث البيانات"
+              title="تحديث البيانات"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+            </button>
           </div>
 
           {loadingData ? (

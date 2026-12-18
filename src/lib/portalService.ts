@@ -542,10 +542,13 @@ export const portalService = {
   async submitInspection(input: CreateInspectionInput): Promise<VehicleInspection> {
     if (supabase) {
       const { data: codeData, error: codeError } = await supabase.rpc('generate_inspection_code');
+      const now = new Date();
+      const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const randomSeq = String(Math.floor(1000 + Math.random() * 9000));
       const inspectionCode =
         !codeError && typeof codeData === 'string' && codeData
           ? codeData
-          : generateLocalInspectionCode([]);
+          : `INSP-${ym}-${randomSeq}`;
 
       const uploadedPhotos: InspectionPhotoItem[] = [];
       for (const draft of input.photos) {
