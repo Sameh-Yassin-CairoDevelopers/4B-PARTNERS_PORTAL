@@ -44,29 +44,30 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] flex flex-col px-4 py-6 pt-safe pb-safe">
-      <div className="w-full max-w-5xl mx-auto flex justify-end">
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] transition-colors"
-          aria-label={isDark ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن'}
-        >
-          {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
-      </div>
+    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] flex flex-col px-5 py-6 pt-safe pb-safe">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] transition-colors"
+            aria-label={isDark ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن'}
+          >
+            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+        </div>
 
-      <main className="flex-1 flex items-center justify-center py-6">
-        <div className="w-full max-w-sm">
-          <div className="flex flex-col items-center text-center mb-8">
-            <BrandMark size="lg" />
-            <h1 className="mt-4 text-2xl font-bold text-[#062F4A] dark:text-slate-100">
-              بوابة شركاء 4B
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              شركة مشاوير للمنصات الرقمية
-            </p>
-          </div>
+        <main className="flex-1 flex items-center justify-center py-4">
+          <div className="w-full max-w-sm">
+            <div className="flex flex-col items-center text-center mb-7">
+              <BrandMark size="xl" />
+              <h1 className="mt-4 text-2xl font-bold text-[#062F4A] dark:text-slate-100">
+                بوابة شركاء 4B
+              </h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                شركة مشاوير للمنصات الرقمية
+              </p>
+            </div>
 
           <form
             onSubmit={handleSubmit}
@@ -157,6 +158,7 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
           )}
         </div>
       </main>
+      </div>
 
       <BottomSheet
         open={demoSheetOpen}

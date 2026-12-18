@@ -199,7 +199,7 @@ export function InspectionDetailSheet({
               <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                 بيانات المركبة
               </h3>
-              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">رقم اللوحة</dt>
                   <dd className="font-semibold text-[#062F4A] dark:text-slate-100 mt-0.5">

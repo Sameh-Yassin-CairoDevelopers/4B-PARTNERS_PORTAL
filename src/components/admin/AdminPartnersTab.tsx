@@ -322,8 +322,8 @@ export function AdminPartnersTab({
   return (
     <div className="space-y-4">
       {/* Sub-view switch + primary add CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D202E] border border-slate-200/80 dark:border-[#1D3A4F]">
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D202E] border border-slate-200/80 dark:border-[#1D3A4F]">
           <button
             type="button"
             onClick={() => setSubView('field')}
@@ -397,7 +397,7 @@ export function AdminPartnersTab({
                 return (
                   <div
                     key={partner.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 flex flex-col gap-3"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">

@@ -107,7 +107,7 @@ export function AdminInspectionsTab({
       </div>
 
       {/* Search & Status select */}
-      <div className="flex flex-col sm:flex-row gap-2.5">
+      <div className="flex flex-col gap-2.5">
         <div className="relative flex-1">
           <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
           <input
@@ -122,7 +122,7 @@ export function AdminInspectionsTab({
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'all' | AdminReviewStatus)}
           aria-label="فلترة حالة المراجعة"
-          className="sm:w-52 min-h-[46px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+          className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
         >
           <option value="all">جميع الحالات</option>
           <option value="pending">بانتظار المراجعة</option>
@@ -167,7 +167,7 @@ export function AdminInspectionsTab({
                     <span className="tabular-nums">{formatArabicDate(item.created_at)}</span>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <div className="flex flex-col gap-1">
                     <div className="text-sm font-semibold text-[#062F4A] dark:text-slate-100 truncate">
                       {item.vehicle_make} {item.vehicle_model} ({item.vehicle_year}) — {item.plate_number}
                     </div>

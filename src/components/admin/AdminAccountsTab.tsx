@@ -145,7 +145,7 @@ export function AdminAccountsTab({
         {users.map((u) => (
           <div
             key={u.id}
-            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="p-4 flex flex-col gap-3"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">

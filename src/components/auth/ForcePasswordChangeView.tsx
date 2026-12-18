@@ -50,17 +50,18 @@ export function ForcePasswordChangeView({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] flex items-center justify-center px-4 py-8 pt-safe pb-safe">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center text-center mb-6">
-          <BrandMark size="md" />
-          <h1 className="mt-4 text-xl font-bold text-[#062F4A] dark:text-slate-100">
-            تعيين كلمة مرور جديدة
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            مرحباً {user.display_name} — يرجى تعيين كلمة مرور خاصة بك للمتابعة
-          </p>
-        </div>
+    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] flex items-center justify-center px-5 py-8 pt-safe pb-safe">
+        <div className="w-full max-w-sm">
+          <div className="flex flex-col items-center text-center mb-6">
+            <BrandMark size="lg" />
+            <h1 className="mt-4 text-xl font-bold text-[#062F4A] dark:text-slate-100">
+              تعيين كلمة مرور جديدة
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              مرحباً {user.display_name} — يرجى تعيين كلمة مرور خاصة بك للمتابعة
+            </p>
+          </div>
 
         <form
           onSubmit={handleSubmit}
@@ -131,6 +132,7 @@ export function ForcePasswordChangeView({
             <span>تسجيل الخروج</span>
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

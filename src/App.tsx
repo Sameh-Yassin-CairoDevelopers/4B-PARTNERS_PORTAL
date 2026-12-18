@@ -3,12 +3,15 @@ import {
   ClipboardCheck,
   ClipboardPlus,
   FileText,
+  KeyRound,
   Loader2,
   LogOut,
+  Menu,
   Moon,
   Sun,
   UserCircle2,
   Users,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminAccountsTab } from './components/admin/AdminAccountsTab.tsx';
@@ -62,6 +65,7 @@ export default function App() {
   const [users, setUsers] = useState<PortalUser[]>([]);
   const [adPartners, setAdPartners] = useState<AdvertisingPartner[]>([]);
 
+  const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -146,6 +150,7 @@ export default function App() {
     setInspections([]);
     setUsers([]);
     setAdPartners([]);
+    setMenuDrawerOpen(false);
     setAccountSheetOpen(false);
     setPartnerTab('new');
     setAdminTab('inspections');
@@ -245,190 +250,281 @@ export default function App() {
   const currentPartner = isPartner ? partners[0] || null : null;
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] text-[#062F4A] dark:text-slate-100">
-      {/* Compact Top Header (<=56px) */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#1D3A4F] pt-safe">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-            <BrandMark size="sm" />
-            <span className="text-base font-bold text-[#062F4A] dark:text-slate-100 whitespace-nowrap shrink-0">
-              بوابة شركاء 4B
-            </span>
-          </div>
+    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] text-[#062F4A] dark:text-slate-100 flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] relative flex flex-col">
+        {/* Compact Telegram Mini App Header */}
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#1D3A4F] pt-safe">
+          <div className="px-3 h-15 flex items-center justify-between gap-2">
+            {/* Hamburger Menu Button */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('select');
+                setMenuDrawerOpen(true);
+              }}
+              className="min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center text-[#062F4A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors shrink-0"
+              aria-label="فتح القائمة الرئيسية"
+            >
+              <Menu className="w-5.5 h-5.5" />
+            </button>
 
-          {/* Desktop navigation */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="التنقل الرئيسي">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeNavId === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (isPartner) setPartnerTab(item.id as PartnerTab);
-                    else setAdminTab(item.id as AdminTab);
-                  }}
-                  className={`min-h-[40px] px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors ${
-                    active
-                      ? 'bg-[#062F4A]/8 dark:bg-[#07558B]/30 text-[#062F4A] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+            {/* Centered Prominent 4B Logo + Title */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <BrandMark size="sm" />
+              <span className="text-base font-bold text-[#062F4A] dark:text-slate-100 whitespace-nowrap truncate">
+                بوابة شركاء 4B
+              </span>
+            </div>
 
-          {/* Compact right action */}
-          <div className="flex items-center gap-1 shrink-0">
+            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors shrink-0"
               aria-label={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}
             >
-              {isDark ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccountSheetOpen(true)}
-              className="min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors"
-              aria-label="حسابي"
-            >
-              <UserCircle2 className="w-5 h-5" />
+              {isDark ? <Sun className="w-5 h-5 text-[#D9A441]" /> : <Moon className="w-5 h-5 text-[#07558B]" />}
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main content container */}
-      <main className="max-w-5xl mx-auto px-4 py-4 sm:py-6 bottom-nav-clearance md:pb-10">
-        {/* Quiet page heading */}
-        <div className="mb-4 flex items-baseline justify-between gap-2">
-          <h1 className="text-lg sm:text-xl font-bold text-[#062F4A] dark:text-slate-100">
-            {navItems.find((n) => n.id === activeNavId)?.label}
-          </h1>
-          <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-            {user.display_name}
-          </span>
-        </div>
-
-        {loadingData ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin text-[#07558B]" />
-            <span className="text-sm">جارٍ التحميل...</span>
+        {/* Main scrollable content */}
+        <main className="flex-1 px-4 py-4 bottom-nav-clearance">
+          {/* Quiet page heading */}
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <h1 className="text-lg font-bold text-[#062F4A] dark:text-slate-100">
+              {navItems.find((n) => n.id === activeNavId)?.label}
+            </h1>
+            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {user.display_name}
+            </span>
           </div>
-        ) : dataError ? (
-          <div className="bg-white dark:bg-[#0D202E] border border-[#B71919]/40 rounded-2xl p-6 text-center space-y-3">
-            <p className="text-sm text-[#B71919] dark:text-[#FCA5A5]">{dataError}</p>
-            <button
-              type="button"
-              onClick={() => void loadWorkspaceData(user)}
-              className="min-h-[44px] px-5 rounded-xl bg-[#062F4A] text-white text-sm font-semibold"
-            >
-              إعادة المحاولة
-            </button>
-          </div>
-        ) : isPartner ? (
-          <>
-            {partnerTab === 'new' && (
-              <NewInspectionTab
-                user={user}
-                branches={branches}
-                onCreated={handleInspectionCreated}
-                onNotify={notify}
-              />
-            )}
-            {partnerTab === 'list' && (
-              <MyInspectionsTab
-                inspections={inspections}
-                branches={branches}
-                partnerName={currentPartner?.name_ar || user.display_name}
-              />
-            )}
-            {partnerTab === 'profile' && (
-              <PartnerProfileTab
-                user={user}
-                partner={currentPartner}
-                branches={branches}
-                isDark={isDark}
-                onToggleTheme={toggleTheme}
-                onLogout={handleLogout}
-                onNotify={notify}
-              />
-            )}
-          </>
-        ) : (
-          <>
-            {adminTab === 'inspections' && (
-              <AdminInspectionsTab
-                inspections={inspections}
-                partners={partners}
-                branches={branches}
-                onReviewDecision={handleReviewDecision}
-              />
-            )}
-            {adminTab === 'partners' && (
-              <AdminPartnersTab
-                partners={partners}
-                branches={branches}
-                staff={staff}
-                adPartners={adPartners}
-                onDataChanged={() => loadWorkspaceData(user)}
-                onNotify={notify}
-              />
-            )}
-            {adminTab === 'accounts' && isSuperAdmin && (
-              <AdminAccountsTab
-                currentUser={user}
-                users={users}
-                partners={partners}
-                onDataChanged={() => loadWorkspaceData(user)}
-                onNotify={notify}
-              />
-            )}
-          </>
-        )}
-      </main>
 
-      {/* Fixed Mobile Bottom Navigation (3 tabs max, Telegram Mini App safe-area) */}
-      <nav
-        aria-label="التنقل السفلي"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1D3A4F] pb-safe"
-      >
-        <div
-          className={`grid ${navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} items-stretch`}
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeNavId === item.id;
-            return (
+          {loadingData ? (
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+              <Loader2 className="w-6 h-6 animate-spin text-[#07558B]" />
+              <span className="text-sm">جارٍ التحميل...</span>
+            </div>
+          ) : dataError ? (
+            <div className="bg-white dark:bg-[#0D202E] border border-[#B71919]/40 rounded-2xl p-6 text-center space-y-3">
+              <p className="text-sm text-[#B71919] dark:text-[#FCA5A5]">{dataError}</p>
               <button
-                key={item.id}
                 type="button"
-                onClick={() => {
-                  triggerHaptic('select');
-                  if (isPartner) setPartnerTab(item.id as PartnerTab);
-                  else setAdminTab(item.id as AdminTab);
-                }}
-                className={`min-h-[58px] px-2 py-2 flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active
-                    ? 'text-[#062F4A] dark:text-[#60A5FA]'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
+                onClick={() => void loadWorkspaceData(user)}
+                className="min-h-[44px] px-5 rounded-xl bg-[#062F4A] text-white text-sm font-semibold"
               >
-                <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 1.75} />
-                <span className="text-[11px] font-semibold leading-none whitespace-nowrap">
-                  {item.label}
-                </span>
+                إعادة المحاولة
               </button>
-            );
-          })}
+            </div>
+          ) : isPartner ? (
+            <>
+              {partnerTab === 'new' && (
+                <NewInspectionTab
+                  user={user}
+                  branches={branches}
+                  onCreated={handleInspectionCreated}
+                  onNotify={notify}
+                />
+              )}
+              {partnerTab === 'list' && (
+                <MyInspectionsTab
+                  inspections={inspections}
+                  branches={branches}
+                  partnerName={currentPartner?.name_ar || user.display_name}
+                />
+              )}
+              {partnerTab === 'profile' && (
+                <PartnerProfileTab
+                  user={user}
+                  partner={currentPartner}
+                  branches={branches}
+                  isDark={isDark}
+                  onToggleTheme={toggleTheme}
+                  onLogout={handleLogout}
+                  onNotify={notify}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              {adminTab === 'inspections' && (
+                <AdminInspectionsTab
+                  inspections={inspections}
+                  partners={partners}
+                  branches={branches}
+                  onReviewDecision={handleReviewDecision}
+                />
+              )}
+              {adminTab === 'partners' && (
+                <AdminPartnersTab
+                  partners={partners}
+                  branches={branches}
+                  staff={staff}
+                  adPartners={adPartners}
+                  onDataChanged={() => loadWorkspaceData(user)}
+                  onNotify={notify}
+                />
+              )}
+              {adminTab === 'accounts' && isSuperAdmin && (
+                <AdminAccountsTab
+                  currentUser={user}
+                  users={users}
+                  partners={partners}
+                  onDataChanged={() => loadWorkspaceData(user)}
+                  onNotify={notify}
+                />
+              )}
+            </>
+          )}
+        </main>
+
+        {/* Persistent Mini App Bottom Navigation Bar (All Screen Sizes) */}
+        <nav
+          aria-label="التنقل السفلي"
+          className="fixed bottom-0 inset-x-0 z-40 flex justify-center pointer-events-none"
+        >
+          <div className="pointer-events-auto w-full max-w-lg bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1D3A4F] sm:border-x pb-safe">
+            <div
+              className={`grid ${navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} items-stretch`}
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeNavId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('select');
+                      if (isPartner) setPartnerTab(item.id as PartnerTab);
+                      else setAdminTab(item.id as AdminTab);
+                    }}
+                    className={`min-h-[60px] px-2 py-2 flex flex-col items-center justify-center gap-1 transition-colors ${
+                      active
+                        ? 'text-[#062F4A] dark:text-[#60A5FA]'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-[#062F4A] dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 1.75} />
+                    <span className="text-[11px] font-semibold leading-none whitespace-nowrap">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      {/* Hamburger Side Menu Drawer (Telegram Mini App Style) */}
+      {menuDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="القائمة الرئيسية"
+        >
+          <div className="relative w-full max-w-lg h-full flex justify-start overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setMenuDrawerOpen(false)}
+              className="absolute inset-0 bg-[#062F4A]/50 dark:bg-black/70 backdrop-blur-[2px] cursor-default"
+              aria-label="إغلاق القائمة"
+            />
+            <aside className="relative drawer-enter w-[82%] max-w-xs h-full bg-white dark:bg-[#0D202E] border-l border-slate-200 dark:border-[#1D3A4F] flex flex-col pt-safe pb-safe">
+              {/* Drawer Brand Header */}
+              <div className="p-5 border-b border-slate-200 dark:border-[#1D3A4F] flex items-start justify-between gap-3">
+                <div className="space-y-3 min-w-0">
+                  <BrandMark size="md" />
+                  <div className="min-w-0">
+                    <div className="text-base font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                      بوابة شركاء 4B
+                    </div>
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                      {user.display_name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {ROLE_LABELS[user.role]}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMenuDrawerOpen(false)}
+                  className="min-w-[44px] min-h-[44px] -m-2 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132C3E]"
+                  aria-label="إغلاق القائمة"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Main Navigation Links */}
+              <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-label="أقسام التطبيق">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeNavId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('select');
+                        if (isPartner) setPartnerTab(item.id as PartnerTab);
+                        else setAdminTab(item.id as AdminTab);
+                        setMenuDrawerOpen(false);
+                      }}
+                      className={`w-full min-h-[48px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold transition-colors ${
+                        active
+                          ? 'bg-[#062F4A] dark:bg-[#07558B] text-white'
+                          : 'text-[#062F4A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Utility Actions */}
+              <div className="p-3 border-t border-slate-200 dark:border-[#1D3A4F] space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuDrawerOpen(false);
+                    setAccountSheetOpen(true);
+                  }}
+                  className="w-full min-h-[46px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium text-[#062F4A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors"
+                >
+                  <KeyRound className="w-4.5 h-4.5 text-[#07558B] dark:text-[#60A5FA]" />
+                  <span>تغيير كلمة المرور</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="w-full min-h-[46px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium text-[#062F4A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors"
+                >
+                  {isDark ? (
+                    <Sun className="w-4.5 h-4.5 text-[#D9A441]" />
+                  ) : (
+                    <Moon className="w-4.5 h-4.5 text-[#07558B]" />
+                  )}
+                  <span>{isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full min-h-[46px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/10 transition-colors"
+                >
+                  <LogOut className="w-4.5 h-4.5" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </aside>
+          </div>
         </div>
-      </nav>
+      )}
 
       {/* Account & Password sheet */}
       <BottomSheet

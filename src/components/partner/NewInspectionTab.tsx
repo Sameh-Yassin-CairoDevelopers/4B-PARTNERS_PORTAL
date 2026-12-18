@@ -281,8 +281,8 @@ export function NewInspectionTab({
         <h2 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
           بيانات السيارة
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-          <div className="col-span-2 sm:col-span-1">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2">
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               رقم اللوحة *
             </label>
@@ -344,7 +344,7 @@ export function NewInspectionTab({
               className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
             />
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div className="col-span-2">
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               قراءة العداد (كم)
             </label>
@@ -358,7 +358,7 @@ export function NewInspectionTab({
               className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 tabular-nums placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
             />
           </div>
-          <div className="col-span-2 sm:col-span-3">
+          <div className="col-span-2">
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               فئة المركبة
             </label>
@@ -385,11 +385,11 @@ export function NewInspectionTab({
         <div className="divide-y divide-slate-200 dark:divide-[#1D3A4F]">
           {checks.map((item, idx) => (
             <div key={item.key} className="py-3.5 first:pt-2 last:pb-1 space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex flex-col gap-2.5">
                 <span className="text-sm font-medium text-[#062F4A] dark:text-slate-100">
                   {idx + 1}. {item.label}
                 </span>
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#081520] p-1 rounded-xl sm:w-60 shrink-0">
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#081520] p-1 rounded-xl">
                   <button
                     type="button"
                     onClick={() => updateCheckStatus(item.key, 'pass')}
@@ -435,7 +435,7 @@ export function NewInspectionTab({
         <h2 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
           التقييم الفني النهائي
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5">
           {(['fit', 'conditional', 'unfit'] as InspectionVerdict[]).map((value) => {
             const active = verdict === value;
             const activeClasses =
