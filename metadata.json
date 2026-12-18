@@ -1,0 +1,6 @@
+{
+  "name": "بوابة شركاء 4B",
+  "description": "بوابة مستقلة لإدارة الشركاء الميدانيين وكشوفات فحص سيارات الكباتن لتطبيق 4B — شركة مشاوير للمنصات الرقمية (القاهرة).",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

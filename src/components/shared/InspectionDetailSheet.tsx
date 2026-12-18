@@ -1,0 +1,349 @@
+import { AlertTriangle, CheckCircle2, Loader2, X, XCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BottomSheet } from '../ui/BottomSheet.tsx';
+import { ReviewStatusText, VerdictText } from '../ui/StatusLabels.tsx';
+import {
+  formatArabicDateTime,
+  isSafeUrl,
+  type AdminReviewStatus,
+  type VehicleInspection,
+} from '../../types/portal.ts';
+
+interface InspectionDetailSheetProps {
+  inspection: VehicleInspection | null;
+  partnerName?: string;
+  branchName?: string;
+  canReview?: boolean;
+  onClose: () => void;
+  onReviewDecision?: (
+    inspectionId: string,
+    status: Exclude<AdminReviewStatus, 'pending'>,
+    note: string
+  ) => Promise<void>;
+}
+
+export function InspectionDetailSheet({
+  inspection,
+  partnerName,
+  branchName,
+  canReview = false,
+  onClose,
+  onReviewDecision,
+}: InspectionDetailSheetProps) {
+  const [reviewNote, setReviewNote] = useState('');
+  const [submitting, setSubmitting] = useState<'approved' | 'rejected' | null>(null);
+  const [error, setError] = useState('');
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setReviewNote(inspection?.admin_review_note || '');
+    setError('');
+    setSubmitting(null);
+    setLightboxUrl(null);
+  }, [inspection?.id, inspection?.admin_review_note]);
+
+  const handleDecision = async (status: Exclude<AdminReviewStatus, 'pending'>) => {
+    if (!inspection || !onReviewDecision) return;
+    if (status === 'rejected' && !reviewNote.trim()) {
+      setError('يرجى كتابة سبب الرفض أو ملاحظة المراجع');
+      return;
+    }
+    setError('');
+    setSubmitting(status);
+    try {
+      await onReviewDecision(inspection.id, status, reviewNote.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر حفظ القرار');
+    } finally {
+      setSubmitting(null);
+    }
+  };
+
+  return (
+    <>
+      <BottomSheet
+        open={Boolean(inspection)}
+        onClose={onClose}
+        title={inspection ? inspection.inspection_code : ''}
+        subtitle={
+          inspection
+            ? `${inspection.vehicle_make} ${inspection.vehicle_model} · ${inspection.plate_number}`
+            : undefined
+        }
+        footer={
+          canReview && inspection ? (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="review-note-input"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                >
+                  ملاحظة المراجع (إلزامية عند الرفض)
+                </label>
+                <textarea
+                  id="review-note-input"
+                  rows={2}
+                  value={reviewNote}
+                  onChange={(e) => setReviewNote(e.target.value)}
+                  placeholder="أضف ملاحظة اعتماد أو سبب الرفض..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+                />
+              </div>
+              {error && (
+                <p className="text-xs font-medium text-[#B71919] dark:text-[#FCA5A5]">{error}</p>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={submitting !== null}
+                  onClick={() => handleDecision('approved')}
+                  className="min-h-[46px] px-4 rounded-xl bg-[#08734A] hover:bg-[#065E3C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                >
+                  {submitting === 'approved' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                  <span>اعتماد لتطبيق 4B</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting !== null}
+                  onClick={() => handleDecision('rejected')}
+                  className="min-h-[46px] px-4 rounded-xl bg-[#B71919] hover:bg-[#961414] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                >
+                  {submitting === 'rejected' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <XCircle className="w-4 h-4" />
+                  )}
+                  <span>رفض الكشف</span>
+                </button>
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {inspection && (
+          <div className="space-y-5">
+            {/* Summary strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1D3A4F]">
+              <ReviewStatusText status={inspection.admin_review_status} />
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <VerdictText verdict={inspection.verdict} />
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{formatArabicDateTime(inspection.created_at)}</span>
+              </div>
+            </div>
+
+            {/* Review note readout */}
+            {(inspection.admin_review_note || inspection.reviewed_by) && (
+              <div
+                className={`rounded-xl px-4 py-3 text-sm ${
+                  inspection.admin_review_status === 'rejected'
+                    ? 'bg-[#B71919]/8 dark:bg-[#B71919]/18 text-[#7A1010] dark:text-[#FECACA]'
+                    : 'bg-[#08734A]/8 dark:bg-[#08734A]/18 text-[#064E32] dark:text-[#A7F3D0]'
+                }`}
+              >
+                {inspection.admin_review_note && (
+                  <p className="font-medium leading-relaxed">{inspection.admin_review_note}</p>
+                )}
+                {inspection.reviewed_by && (
+                  <p className="text-xs opacity-80 mt-1 tabular-nums">
+                    المراجع: {inspection.reviewed_by}
+                    {inspection.reviewed_at ? ` · ${formatArabicDateTime(inspection.reviewed_at)}` : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Captain & partner details */}
+            <section>
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                بيانات الكابتن والشريك
+              </h3>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">الكابتن</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                    {inspection.captain_name}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">الهاتف</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums" dir="ltr">
+                    {inspection.captain_phone}
+                  </dd>
+                </div>
+                {inspection.captain_national_id && (
+                  <div>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">الرقم القومي</dt>
+                    <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                      {inspection.captain_national_id}
+                    </dd>
+                  </div>
+                )}
+                {(partnerName || branchName) && (
+                  <div>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">الشريك / الفرع</dt>
+                    <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                      {[partnerName, branchName].filter(Boolean).join(' · ')}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+
+            {/* Vehicle details */}
+            <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                بيانات المركبة
+              </h3>
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 text-sm">
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">رقم اللوحة</dt>
+                  <dd className="font-semibold text-[#062F4A] dark:text-slate-100 mt-0.5">
+                    {inspection.plate_number}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">الماركة والموديل</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                    {inspection.vehicle_make} {inspection.vehicle_model}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">السنة واللون</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                    {inspection.vehicle_year} · {inspection.vehicle_color}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">قراءة العداد</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                    {inspection.odometer_km.toLocaleString('ar-EG')} كم
+                  </dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">الفئة</dt>
+                  <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                    {inspection.vehicle_category}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* 5 checks */}
+            <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                بنود الفحص الخمسة
+              </h3>
+              <ul className="divide-y divide-slate-100 dark:divide-[#173042]">
+                {inspection.checks.map((item) => {
+                  const passed = item.status === 'pass';
+                  return (
+                    <li key={item.key} className="py-2.5">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-[#062F4A] dark:text-slate-100">{item.label}</span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
+                            passed
+                              ? 'text-[#08734A] dark:text-[#34D399]'
+                              : 'text-[#9A6B12] dark:text-[#D9A441]'
+                          }`}
+                        >
+                          {passed ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                          )}
+                          {passed ? 'ناجح' : 'يحتاج ملاحظة'}
+                        </span>
+                      </div>
+                      {item.note && (
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{item.note}</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {/* Technician notes */}
+            {inspection.technician_notes && (
+              <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+                <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                  ملاحظات الفني
+                </h3>
+                <p className="text-sm text-[#062F4A] dark:text-slate-200 leading-relaxed">
+                  {inspection.technician_notes}
+                </p>
+              </section>
+            )}
+
+            {/* Photos */}
+            <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                صور المركبة ({inspection.photos.length}/4)
+              </h3>
+              {inspection.photos.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  لا توجد صور مرفقة بهذا الكشف
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {inspection.photos.map((photo, index) =>
+                    isSafeUrl(photo.url) ? (
+                      <button
+                        key={`${photo.slot}-${index}`}
+                        type="button"
+                        onClick={() => setLightboxUrl(photo.url)}
+                        className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-[#081520] border border-slate-200 dark:border-[#1D3A4F] text-right"
+                      >
+                        <img
+                          src={photo.url}
+                          alt={photo.label}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2.5 py-2">
+                          <span className="text-[11px] font-medium text-white block truncate">
+                            {photo.label}
+                          </span>
+                        </div>
+                      </button>
+                    ) : null
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </BottomSheet>
+
+      {lightboxUrl && isSafeUrl(lightboxUrl) && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة الصورة"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-4 end-4 min-w-[44px] min-h-[44px] rounded-xl bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center"
+            aria-label="إغلاق معاينة الصورة"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="صورة المركبة"
+            referrerPolicy="no-referrer"
+            className="max-w-full max-h-[85vh] rounded-xl object-contain"
+          />
+        </div>
+      )}
+    </>
+  );
+}
