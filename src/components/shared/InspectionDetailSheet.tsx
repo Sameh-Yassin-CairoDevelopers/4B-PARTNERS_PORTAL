@@ -14,6 +14,7 @@ interface InspectionDetailSheetProps {
   partnerName?: string;
   branchName?: string;
   canReview?: boolean;
+  showReviewStatus?: boolean;
   onClose: () => void;
   onReviewDecision?: (
     inspectionId: string,
@@ -27,6 +28,7 @@ export function InspectionDetailSheet({
   partnerName,
   branchName,
   canReview = false,
+  showReviewStatus = false,
   onClose,
   onReviewDecision,
 }: InspectionDetailSheetProps) {
@@ -128,16 +130,24 @@ export function InspectionDetailSheet({
           <div className="space-y-5">
             {/* Summary strip */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1D3A4F]">
-              <ReviewStatusText status={inspection.admin_review_status} />
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              {showReviewStatus ? (
+                <ReviewStatusText status={inspection.admin_review_status} />
+              ) : (
                 <VerdictText verdict={inspection.verdict} />
-                <span aria-hidden="true">·</span>
+              )}
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                {showReviewStatus && (
+                  <>
+                    <VerdictText verdict={inspection.verdict} />
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
                 <span className="tabular-nums">{formatArabicDateTime(inspection.created_at)}</span>
               </div>
             </div>
 
-            {/* Review note readout */}
-            {(inspection.admin_review_note || inspection.reviewed_by) && (
+            {/* Review note readout (admin only) */}
+            {showReviewStatus && (inspection.admin_review_note || inspection.reviewed_by) && (
               <div
                 className={`rounded-xl px-4 py-3 text-sm ${
                   inspection.admin_review_status === 'rejected'

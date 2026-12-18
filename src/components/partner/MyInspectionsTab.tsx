@@ -1,7 +1,7 @@
 import { ChevronLeft, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { InspectionDetailSheet } from '../shared/InspectionDetailSheet.tsx';
-import { ReviewStatusText, VerdictText } from '../ui/StatusLabels.tsx';
+import { VerdictText } from '../ui/StatusLabels.tsx';
 import {
   formatArabicDate,
   type PartnerBranch,
@@ -47,6 +47,10 @@ export function MyInspectionsTab({
 
   return (
     <div className="space-y-4">
+      <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl px-4 py-3 text-sm font-semibold text-[#062F4A] dark:text-slate-100 tabular-nums">
+        إجمالي الكشوفات المرسلة: {inspections.length}
+      </div>
+
       <div className="relative">
         <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
         <input
@@ -90,16 +94,7 @@ export function MyInspectionsTab({
                     ·
                   </span>
                   <VerdictText verdict={item.verdict} />
-                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                    ·
-                  </span>
-                  <ReviewStatusText status={item.admin_review_status} />
                 </div>
-                {item.admin_review_status === 'rejected' && item.admin_review_note && (
-                  <p className="text-xs text-[#B71919] dark:text-[#FCA5A5] truncate">
-                    سبب الرفض: {item.admin_review_note}
-                  </p>
-                )}
               </div>
               <ChevronLeft className="w-4.5 h-4.5 text-slate-400 shrink-0" />
             </button>
@@ -111,6 +106,7 @@ export function MyInspectionsTab({
         inspection={selected}
         partnerName={partnerName}
         branchName={selected?.branch_id ? branchMap.get(selected.branch_id) : undefined}
+        showReviewStatus={false}
         onClose={() => setSelected(null)}
       />
     </div>

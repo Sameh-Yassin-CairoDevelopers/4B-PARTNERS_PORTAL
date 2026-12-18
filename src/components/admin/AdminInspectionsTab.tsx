@@ -197,6 +197,7 @@ export function AdminInspectionsTab({
         partnerName={selected ? partnerMap.get(selected.partner_id) : undefined}
         branchName={selected?.branch_id ? branchMap.get(selected.branch_id) : undefined}
         canReview
+        showReviewStatus
         onClose={() => setSelected(null)}
         onReviewDecision={handleReview}
       />
