@@ -58,8 +58,16 @@
         }
 
         window.addEventListener('error', function (ev) {
+          var target = ev && ev.target;
+          if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+            var url = target.src || target.href || '';
+            if (url && url.indexOf('telegram.org') === -1 && url.indexOf('fonts.googleapis') === -1) {
+              showFatalError('فشل تحميل الملف: ' + url);
+            }
+            return;
+          }
           showFatalError(ev && ev.message ? ev.message : 'خطأ في تحميل أحد ملفات التطبيق');
-        });
+        }, true);
         window.addEventListener('unhandledrejection', function (ev) {
           var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'خطأ غير معالج';
           showFatalError(reason);

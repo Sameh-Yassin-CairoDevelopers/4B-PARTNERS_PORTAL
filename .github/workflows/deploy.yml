@@ -41,6 +41,7 @@ jobs:
             echo "Supabase env: missing (building in local preview mode)"
           fi
           npx vite build --base=./
+          cp dist/index.html dist/404.html
           ls -la dist dist/assets
 
       - name: Upload Pages artifact
