@@ -25,10 +25,10 @@ export function BrandMark({ size = 'md', className = '' }: BrandMarkProps) {
 
   const imgScale =
     size === 'header'
-      ? 'scale-[1.52]'
+      ? 'scale-[1.88]'
       : size === 'sm'
-        ? 'scale-[1.45]'
-        : 'scale-[1.38]';
+        ? 'scale-[1.82]'
+        : 'scale-[1.72]';
 
   if (failed) {
     return (

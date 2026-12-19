@@ -2,11 +2,27 @@ import { Languages } from 'lucide-react';
 import { useI18n, type PortalLang } from '../../lib/i18n.ts';
 
 interface LanguageToggleProps {
-  variant?: 'segmented' | 'compact';
+  variant?: 'segmented' | 'compact' | 'header';
 }
 
 export function LanguageToggle({ variant = 'segmented' }: LanguageToggleProps) {
   const { lang, setLang } = useI18n();
+
+  if (variant === 'header') {
+    const next: PortalLang = lang === 'ar' ? 'en' : 'ar';
+    return (
+      <button
+        type="button"
+        onClick={() => setLang(next)}
+        aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+        className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center gap-1 text-[11px] font-bold transition-all border border-white/15"
+        style={{ color: 'var(--nav-label-active)' }}
+      >
+        <Languages className="w-3.5 h-3.5 shrink-0" />
+        <span>{lang === 'ar' ? 'EN' : 'ع'}</span>
+      </button>
+    );
+  }
 
   if (variant === 'compact') {
     const next: PortalLang = lang === 'ar' ? 'en' : 'ar';

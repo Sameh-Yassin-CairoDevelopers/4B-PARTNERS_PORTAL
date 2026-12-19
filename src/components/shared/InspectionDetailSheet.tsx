@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, History, Loader2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, History, Loader2, Receipt, Wrench, X, XCircle } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
 import { ReviewStatusText, VerdictText } from '../ui/StatusLabels.tsx';
@@ -16,6 +16,7 @@ import {
   translateServerError,
   useI18n,
 } from '../../lib/i18n.ts';
+import { getCenterServiceLabel } from '../../lib/vehicleCatalog.ts';
 import {
   isSafeUrl,
   type AdminReviewStatus,
@@ -361,6 +362,72 @@ export function InspectionDetailSheet({
                     <p className="text-sm text-[#062F4A] dark:text-slate-200 leading-relaxed">
                       {inspection.technician_notes}
                     </p>
+                  </section>
+                )}
+
+                {/* Center services & invoice details */}
+                {inspection.center_work && (
+                  <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F] space-y-2.5">
+                    <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <Wrench className="w-3.5 h-3.5" />
+                      <span>
+                        {isEn ? 'Center Services & Invoice' : 'خدمات المركز والفاتورة'}
+                      </span>
+                    </h3>
+
+                    {(inspection.center_work.services_done.length > 0 ||
+                      inspection.center_work.custom_service) ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {inspection.center_work.services_done.map((svcId) => (
+                          <span
+                            key={svcId}
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-[#30649C]/10 text-[#062F4A] dark:bg-[#30649C]/25 dark:text-slate-100 border border-[#30649C]/25"
+                          >
+                            {getCenterServiceLabel(svcId, lang)}
+                          </span>
+                        ))}
+                        {inspection.center_work.custom_service && (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-[#30649C]/10 text-[#062F4A] dark:bg-[#30649C]/25 dark:text-slate-100 border border-[#30649C]/25">
+                            {inspection.center_work.custom_service}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? 'Technical inspection only (no additional maintenance performed)'
+                          : 'فحص فني فقط (لم تُنفذ أعمال صيانة إضافية)'}
+                      </p>
+                    )}
+
+                    <div
+                      className={`rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border ${
+                        inspection.center_work.invoice_issued
+                          ? 'bg-[#08734A]/8 dark:bg-[#08734A]/18 border-[#08734A]/30 text-[#064E32] dark:text-[#A7F3D0]'
+                          : 'bg-slate-50 dark:bg-[#081520] border-slate-200 dark:border-[#1D3A4F] text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <Receipt className="w-3.5 h-3.5 shrink-0" />
+                        {inspection.center_work.invoice_issued
+                          ? isEn
+                            ? `Invoice #${inspection.center_work.invoice_number || '—'}`
+                            : `فاتورة رقم: ${inspection.center_work.invoice_number || '—'}`
+                          : isEn
+                            ? 'No invoice issued'
+                            : 'بدون فاتورة'}
+                      </span>
+                      {inspection.center_work.invoice_issued &&
+                        typeof inspection.center_work.invoice_amount === 'number' &&
+                        inspection.center_work.invoice_amount > 0 && (
+                          <span className="font-bold tabular-nums">
+                            {inspection.center_work.invoice_amount.toLocaleString(
+                              isEn ? 'en-US' : 'ar-EG'
+                            )}{' '}
+                            {isEn ? 'EGP' : 'ج.م'}
+                          </span>
+                        )}
+                    </div>
                   </section>
                 )}
               </div>

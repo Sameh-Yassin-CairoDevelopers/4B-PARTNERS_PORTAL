@@ -8,6 +8,7 @@ import {
 import type {
   AdminReviewStatus,
   AdvertisingPartner,
+  CenterWorkReport,
   InspectionCheckItem,
   InspectionPhotoItem,
   InspectionVerdict,
@@ -19,6 +20,57 @@ import type {
   VehicleCategory,
   VehicleInspection,
 } from '../types/portal.ts';
+
+const CENTER_WORK_META_KEY = '__center_work';
+
+interface PersistedCenterWorkEnvelope {
+  key: typeof CENTER_WORK_META_KEY;
+  label: string;
+  status: 'pass';
+  note: string;
+  center_work: CenterWorkReport;
+}
+
+function serializeChecksPayload(
+  checks: InspectionCheckItem[],
+  centerWork?: CenterWorkReport | null
+): Array<InspectionCheckItem | PersistedCenterWorkEnvelope> {
+  const cleanChecks = checks.filter((c) => (c.key as string) !== CENTER_WORK_META_KEY);
+  if (!centerWork) return cleanChecks;
+  return [
+    ...cleanChecks,
+    {
+      key: CENTER_WORK_META_KEY,
+      label: 'خدمات المركز والفاتورة',
+      status: 'pass',
+      note: '',
+      center_work: centerWork,
+    },
+  ];
+}
+
+function hydrateInspection(raw: VehicleInspection): VehicleInspection {
+  const rawChecks = Array.isArray(raw.checks) ? raw.checks : [];
+  let extractedCenterWork: CenterWorkReport | null = raw.center_work ?? null;
+  const cleanChecks: InspectionCheckItem[] = [];
+
+  for (const item of rawChecks) {
+    if ((item.key as string) === CENTER_WORK_META_KEY) {
+      const maybeEnvelope = item as unknown as Partial<PersistedCenterWorkEnvelope>;
+      if (!extractedCenterWork && maybeEnvelope.center_work) {
+        extractedCenterWork = maybeEnvelope.center_work;
+      }
+      continue;
+    }
+    cleanChecks.push(item);
+  }
+
+  return {
+    ...raw,
+    checks: cleanChecks,
+    center_work: extractedCenterWork,
+  };
+}
 
 const LOCAL_STORE_KEY = '4b_partners_portal_preview_v1';
 
@@ -110,6 +162,7 @@ export interface CreateInspectionInput {
   checks: InspectionCheckItem[];
   verdict: InspectionVerdict;
   technician_notes: string | null;
+  center_work?: CenterWorkReport | null;
   photos: UploadedDraftPhoto[];
 }
 
@@ -530,13 +583,15 @@ export const portalService = {
       if (partnerIdFilter) query = query.eq('partner_id', partnerIdFilter);
       const { data, error } = await query;
       if (error) throw new Error('تعذر تحميل كشوفات الفحص');
-      return (data ?? []) as VehicleInspection[];
+      return ((data ?? []) as VehicleInspection[]).map(hydrateInspection);
     }
     const store = await getLocalStore();
     const rows = partnerIdFilter
       ? store.inspections.filter((i) => i.partner_id === partnerIdFilter)
       : store.inspections;
-    return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return [...rows]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(hydrateInspection);
   },
 
   async submitInspection(input: CreateInspectionInput): Promise<VehicleInspection> {
@@ -590,7 +645,7 @@ export const portalService = {
           vehicle_color: input.vehicle_color.trim(),
           odometer_km: input.odometer_km,
           vehicle_category: input.vehicle_category,
-          checks: input.checks,
+          checks: serializeChecksPayload(input.checks, input.center_work),
           photos: uploadedPhotos,
           verdict: input.verdict,
           technician_notes: input.technician_notes?.trim() || null,
@@ -600,7 +655,7 @@ export const portalService = {
         .single();
 
       if (error) throw new Error('تعذر إرسال كشف الفحص');
-      return data as VehicleInspection;
+      return hydrateInspection(data as VehicleInspection);
     }
 
     const store = await getLocalStore();
@@ -630,10 +685,11 @@ export const portalService = {
       vehicle_color: input.vehicle_color.trim(),
       odometer_km: input.odometer_km,
       vehicle_category: input.vehicle_category,
-      checks: input.checks,
+      checks: [...input.checks],
       photos,
       verdict: input.verdict,
       technician_notes: input.technician_notes?.trim() || null,
+      center_work: input.center_work ?? null,
       admin_review_status: 'pending',
       admin_review_note: null,
       reviewed_by: null,
@@ -648,7 +704,7 @@ export const portalService = {
       partner.inspections_count = store.inspections.filter((i) => i.partner_id === partner.id).length;
     }
     saveLocalStore(store);
-    return created;
+    return hydrateInspection(created);
   },
 
   async reviewInspection(
@@ -673,7 +729,7 @@ export const portalService = {
         .select('*')
         .single();
       if (error) throw new Error('تعذر حفظ قرار المراجعة');
-      return data as VehicleInspection;
+      return hydrateInspection(data as VehicleInspection);
     }
 
     const store = await getLocalStore();
@@ -685,7 +741,7 @@ export const portalService = {
     row.reviewed_at = now;
     row.updated_at = now;
     saveLocalStore(store);
-    return { ...row };
+    return hydrateInspection(row);
   },
 
   // ---------- ADVERTISING PARTNERS ----------

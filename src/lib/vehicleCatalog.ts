@@ -717,3 +717,26 @@ export const CHECK_PRESET_OPTIONS: Partial<Record<InspectionCheckKey, CheckPrese
     { id: 'saf_jack', ar: 'الكوريك ومفتاح العجل غير مكتملين', en: 'Jack & lug wrench incomplete' },
   ],
 };
+
+export interface CenterServiceOption {
+  id: string;
+  ar: string;
+  en: string;
+}
+
+export const CENTER_SERVICE_OPTIONS: CenterServiceOption[] = [
+  { id: 'oil_filter', ar: 'تغيير زيت وفلاتر', en: 'Oil & Filter Change' },
+  { id: 'alignment', ar: 'ضبط زوايا واتزان', en: 'Wheel Alignment' },
+  { id: 'brake_pads', ar: 'تغيير تيل فرامل', en: 'Brake Pads Service' },
+  { id: 'ac_recharge', ar: 'شحن فريون وصيانة تكييف', en: 'A/C Recharge & Service' },
+  { id: 'full_wash', ar: 'غسيل شامل وتعقيم', en: 'Full Wash & Sanitize' },
+  { id: 'tires_balance', ar: 'ترصيص وإصلاح إطارات', en: 'Tire Balance & Repair' },
+  { id: 'spark_plugs', ar: 'تغيير بوجيهات', en: 'Spark Plugs Replacement' },
+  { id: 'electrical_fix', ar: 'إصلاح كهرباء وإضاءة', en: 'Electrical & Lights Fix' },
+];
+
+export function getCenterServiceLabel(idOrText: string, lang: 'ar' | 'en'): string {
+  const found = CENTER_SERVICE_OPTIONS.find((item) => item.id === idOrText);
+  if (found) return lang === 'en' ? found.en : found.ar;
+  return idOrText;
+}

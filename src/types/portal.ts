@@ -127,6 +127,14 @@ export interface InspectionPhotoItem {
   size_kb?: number;
 }
 
+export interface CenterWorkReport {
+  services_done: string[];
+  custom_service?: string;
+  invoice_issued: boolean;
+  invoice_number?: string;
+  invoice_amount?: number | null;
+}
+
 export interface VehicleInspection {
   id: string;
   inspection_code: string;
@@ -148,6 +156,7 @@ export interface VehicleInspection {
   photos: InspectionPhotoItem[];
   verdict: InspectionVerdict;
   technician_notes: string | null;
+  center_work?: CenterWorkReport | null;
   admin_review_status: AdminReviewStatus;
   admin_review_note: string | null;
   reviewed_by: string | null;

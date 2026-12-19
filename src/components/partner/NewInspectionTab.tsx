@@ -9,8 +9,10 @@ import {
   MapPin,
   Minus,
   Plus,
+  Receipt,
   Trash2,
   Upload,
+  Wrench,
   X,
   XCircle,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import { compressInspectionPhoto } from '../../lib/imageCompressor.ts';
 import { portalService, type UploadedDraftPhoto } from '../../lib/portalService.ts';
 import { triggerHaptic } from '../../lib/telegram.ts';
 import {
+  CENTER_SERVICE_OPTIONS,
   CHECK_PRESET_OPTIONS,
   getVehicleYears,
   MIN_VEHICLE_YEAR,
@@ -38,6 +41,7 @@ import {
   DEFAULT_INSPECTION_CHECKS,
   PHOTO_SLOTS,
   VEHICLE_CATEGORIES,
+  type CenterWorkReport,
   type InspectionCheckItem,
   type InspectionCheckKey,
   type InspectionPhotoItem,
@@ -151,8 +155,13 @@ export function NewInspectionTab({
   const [popupCheckKey, setPopupCheckKey] = useState<InspectionCheckKey | null>(null);
   const [customCheckNotes, setCustomCheckNotes] = useState<Record<string, string>>({});
 
-  // Notes BEFORE Final Verdict; Final Verdict is last before Submit
+  // Notes, Center Services + Invoice, then Final Verdict before Submit
   const [technicianNotes, setTechnicianNotes] = useState('');
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [customService, setCustomService] = useState('');
+  const [invoiceChoice, setInvoiceChoice] = useState<'unset' | 'none' | 'issued'>('unset');
+  const [invoiceNumber, setInvoiceNumber] = useState('');
+  const [invoiceAmount, setInvoiceAmount] = useState('');
   const [verdict, setVerdict] = useState<InspectionVerdict | null>(null);
   const [photos, setPhotos] = useState<Record<string, UploadedDraftPhoto>>({});
   const [compressingSlot, setCompressingSlot] = useState<string | null>(null);
@@ -180,7 +189,7 @@ export function NewInspectionTab({
       ? customModel.trim()
       : selectedModelVal.trim();
 
-  // Smart section completion metrics (5 main cards)
+  // Smart section completion metrics (6 main cards)
   const hasCaptainName = captainName.trim().length >= 2;
   const hasCaptainPhone = captainPhone.replace(/\D/g, '').length >= 8;
   const captainDoneCount = (hasCaptainName ? 1 : 0) + (hasCaptainPhone ? 1 : 0);
@@ -208,14 +217,23 @@ export function NewInspectionTab({
   const photosCount = Object.keys(photos).length;
   const photosComplete = photosCount === PHOTO_SLOTS.length;
 
+  const hasAnyCenterService =
+    selectedServices.length > 0 || customService.trim().length > 0;
+  const invoiceIssued = hasAnyCenterService || invoiceChoice === 'issued';
+  const hasValidInvoiceNumber = invoiceNumber.trim().length > 0;
+  const centerWorkComplete = invoiceIssued
+    ? hasValidInvoiceNumber
+    : invoiceChoice === 'none';
+
   const verdictComplete = verdict !== null;
 
-  const totalSections = 5;
+  const totalSections = 6;
   const completedSections = [
     captainComplete,
     vehicleComplete,
     checksComplete,
     photosComplete,
+    centerWorkComplete,
     verdictComplete,
   ].filter(Boolean).length;
   const progressPct = Math.round((completedSections / totalSections) * 100);
@@ -384,6 +402,18 @@ export function NewInspectionTab({
     }
   };
 
+  const toggleCenterService = (serviceId: string) => {
+    triggerHaptic('select');
+    setSelectedServices((prev) => {
+      const exists = prev.includes(serviceId);
+      const next = exists ? prev.filter((id) => id !== serviceId) : [...prev, serviceId];
+      if (next.length > 0 || customService.trim().length > 0) {
+        setInvoiceChoice('issued');
+      }
+      return next;
+    });
+  };
+
   const resetForm = () => {
     setCaptainName('');
     setCaptainPhone('');
@@ -400,6 +430,11 @@ export function NewInspectionTab({
     setPopupCheckKey(null);
     setCustomCheckNotes({});
     setTechnicianNotes('');
+    setSelectedServices([]);
+    setCustomService('');
+    setInvoiceChoice('unset');
+    setInvoiceNumber('');
+    setInvoiceAmount('');
     setVerdict(null);
     setPhotos({});
     setInvalidFields({});
@@ -423,6 +458,7 @@ export function NewInspectionTab({
     if (!hasModel) missing.vehicleModel = true;
     if (!hasValidYear) missing.vehicleYear = true;
     if (!hasColor) missing.vehicleColor = true;
+    if (invoiceIssued && !invoiceNumber.trim()) missing.invoiceNumber = true;
     if (!verdict) missing.verdict = true;
     setInvalidFields(missing);
 
@@ -456,11 +492,33 @@ export function NewInspectionTab({
       onNotify('error', isEn ? 'Enter a valid odometer reading' : 'أدخل قراءة عداد صحيحة');
       return;
     }
+    if (missing.invoiceNumber) {
+      triggerHaptic('error');
+      onNotify(
+        'error',
+        isEn
+          ? 'Invoice number is required for performed center services / issued invoice'
+          : 'إدخال رقم الفاتورة إلزامي عند تنفيذ خدمات أو إصدار فاتورة للكابتن'
+      );
+      return;
+    }
     if (!verdict) {
       triggerHaptic('error');
       onNotify('error', isEn ? 'Select final verdict' : 'اختر التقييم الفني النهائي');
       return;
     }
+
+    const parsedInvAmount = parseFloat(invoiceAmount);
+    const centerWorkPayload: CenterWorkReport = {
+      services_done: selectedServices,
+      custom_service: customService.trim() || undefined,
+      invoice_issued: invoiceIssued,
+      invoice_number: invoiceIssued ? invoiceNumber.trim() : undefined,
+      invoice_amount:
+        invoiceIssued && Number.isFinite(parsedInvAmount) && parsedInvAmount > 0
+          ? parsedInvAmount
+          : null,
+    };
 
     setSubmitting(true);
     try {
@@ -482,6 +540,7 @@ export function NewInspectionTab({
         checks,
         verdict,
         technician_notes: technicianNotes || null,
+        center_work: centerWorkPayload,
         photos: Object.values(photos),
       });
       triggerHaptic('success');
@@ -831,52 +890,53 @@ export function NewInspectionTab({
               const isNote = item.status === 'note';
               const selectedCount = item.selected_notes?.length || 0;
               return (
-                <div key={item.key} className="py-2.5 first:pt-1 last:pb-0.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-1.5">
-                    {/* Pass / Issue Checkbox + Item Title */}
-                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                      <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-[#081520] p-0.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setCheckStatus(item.key, 'pass')}
-                          aria-label={isEn ? 'Pass' : 'سليم'}
-                          className={`min-w-[30px] min-h-[30px] rounded-md inline-flex items-center justify-center transition-colors ${
-                            !isNote
-                              ? 'bg-[#08734A] text-white'
-                              : 'text-slate-400 hover:text-[#08734A]'
-                          }`}
-                        >
-                          <Check className="w-3.5 h-3.5" strokeWidth={2.6} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCheckStatus(item.key, 'note')}
-                          aria-label={isEn ? 'Has Alert' : 'تنبيه / ملاحظة'}
-                          className={`min-w-[30px] min-h-[30px] rounded-md inline-flex items-center justify-center transition-colors ${
-                            isNote
-                              ? 'bg-[#D9A441] text-[#062F4A]'
-                              : 'text-slate-400 hover:text-[#D9A441]'
-                          }`}
-                        >
-                          <X className="w-3.5 h-3.5" strokeWidth={2.6} />
-                        </button>
-                      </div>
-                      <span className="text-xs font-semibold text-[#062F4A] dark:text-slate-100 leading-tight truncate">
-                        {idx + 1}. {getCheckItemLabel(item, lang)}
-                      </span>
+                <div key={item.key} className="py-3 first:pt-1 last:pb-0.5 space-y-2">
+                  {/* Line 1: Full check title without truncation */}
+                  <div className="text-[13px] font-semibold text-[#062F4A] dark:text-slate-100 leading-snug">
+                    {idx + 1}. {getCheckItemLabel(item, lang)}
+                  </div>
+
+                  {/* Line 2: Pass/Alert segmented control + % stepper + Multi-select alerts button */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-[#081520] p-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setCheckStatus(item.key, 'pass')}
+                        aria-label={isEn ? 'Pass' : 'سليم'}
+                        className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors ${
+                          !isNote
+                            ? 'bg-[#08734A] text-white'
+                            : 'text-slate-500 hover:text-[#08734A]'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        <span>{isEn ? 'Pass' : 'سليم'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCheckStatus(item.key, 'note')}
+                        aria-label={isEn ? 'Has Alert' : 'تنبيه'}
+                        className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors ${
+                          isNote
+                            ? 'bg-[#D9A441] text-[#062F4A]'
+                            : 'text-slate-500 hover:text-[#D9A441]'
+                        }`}
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        <span>{isEn ? 'Alert' : 'تنبيه'}</span>
+                      </button>
                     </div>
 
-                    {/* % Stepper + Multi-select Popup Trigger */}
                     <div className="inline-flex items-center gap-1.5 shrink-0">
                       <div
                         dir="ltr"
-                        className="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] overflow-hidden"
+                        className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] overflow-hidden"
                       >
                         <button
                           type="button"
                           onClick={() => stepCheckScore(item.key, -5)}
                           aria-label={isEn ? 'Decrease percentage' : 'إنقاص النسبة'}
-                          className="w-7 h-8 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
+                          className="w-7 h-[34px] inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -892,7 +952,7 @@ export function NewInspectionTab({
                               updateCheckScore(item.key, Number.isFinite(n) ? n : 0);
                             }}
                             aria-label={`${getCheckItemLabel(item, lang)} %`}
-                            className="w-9 bg-transparent text-center text-xs font-bold tabular-nums text-[#062F4A] dark:text-slate-100 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            className="w-8 bg-transparent text-center text-xs font-bold tabular-nums text-[#062F4A] dark:text-slate-100 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                           />
                           <span className="text-[10px] font-semibold text-slate-500">%</span>
                         </div>
@@ -900,7 +960,7 @@ export function NewInspectionTab({
                           type="button"
                           onClick={() => stepCheckScore(item.key, 5)}
                           aria-label={isEn ? 'Increase percentage' : 'زيادة النسبة'}
-                          className="w-7 h-8 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
+                          className="w-7 h-[34px] inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -912,7 +972,7 @@ export function NewInspectionTab({
                           triggerHaptic('select');
                           setPopupCheckKey((prev) => (prev === item.key ? null : item.key));
                         }}
-                        className={`min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
+                        className={`min-h-[34px] px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
                           isNote || selectedCount > 0
                             ? 'border-[#D9A441]/70 bg-[#D9A441]/15 text-[#9A6B12] dark:text-[#FBBF24]'
                             : 'border-slate-200 dark:border-[#244861] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
@@ -922,17 +982,17 @@ export function NewInspectionTab({
                           {selectedCount > 0
                             ? isEn
                               ? `Alerts (${selectedCount})`
-                              : `تنبيه (${selectedCount})`
+                              : `التنبيهات (${selectedCount})`
                             : isEn
                               ? 'Alerts'
-                              : 'تنبيه'}
+                              : 'التنبيهات'}
                         </span>
                         <ChevronDown className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Selected advisories preview or prompt if marked X without reason */}
+                  {/* Line 3: Selected advisories preview or prompt if marked X without reason */}
                   {item.note ? (
                     <button
                       type="button"
@@ -1044,7 +1104,7 @@ export function NewInspectionTab({
           </div>
         </section>
 
-        {/* 5. Technician Notes (BEFORE Final Verdict) */}
+        {/* 5. Technician Notes (BEFORE Center Work & Final Verdict) */}
         <section className={`${baseCardClass} space-y-2`}>
           <label htmlFor="tech-notes" className="block text-xs font-bold text-[#062F4A] dark:text-slate-100">
             {isEn ? 'Technician Notes' : 'ملاحظات الفني'}
@@ -1057,6 +1117,188 @@ export function NewInspectionTab({
             placeholder={isEn ? 'Additional notes...' : 'أي ملاحظات إضافية عن حالة السيارة...'}
             className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
           />
+        </section>
+
+        {/* 6. Services Performed by Center & Enforced Invoice Tracking */}
+        <section
+          className={`${baseCardClass} space-y-3 ${centerWorkComplete ? 'card-completed' : ''}`}
+        >
+          <SectionHeader
+            title={
+              isEn
+                ? 'Services Done at Center & Invoice'
+                : 'الخدمات المنفذة بالمركز والفاتورة'
+            }
+            complete={centerWorkComplete}
+            counter={
+              hasAnyCenterService
+                ? isEn
+                  ? `${selectedServices.length + (customService.trim() ? 1 : 0)} svc`
+                  : `${selectedServices.length + (customService.trim() ? 1 : 0)} خدمة`
+                : invoiceChoice === 'none'
+                  ? isEn
+                    ? 'Inspect only'
+                    : 'فحص فقط'
+                  : undefined
+            }
+          />
+
+          {/* Quick Multi-Select Services Grid */}
+          <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-2">
+              <Wrench className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+              <span>
+                {isEn
+                  ? 'Select any work/service done for the captain (optional):'
+                  : 'اختر الأعمال أو الصيانة المنفذة للكابتن بالمركز (إن وجدت):'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {CENTER_SERVICE_OPTIONS.map((svc) => {
+                const active = selectedServices.includes(svc.id);
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => toggleCenterService(svc.id)}
+                    className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold flex items-center gap-2 transition-colors ${
+                      active
+                        ? 'border-[#30649C] bg-[#30649C]/12 text-[#062F4A] dark:text-white'
+                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                        active
+                          ? 'bg-[#30649C] border-[#30649C] text-white'
+                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0D202E]'
+                      }`}
+                    >
+                      {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                    </span>
+                    <span className="leading-snug">{isEn ? svc.en : svc.ar}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Custom Service Input */}
+          <div>
+            <label className={labelClass}>
+              {isEn ? 'Other Service Performed (Optional)' : 'خدمة إضافية أخرى (اختياري)'}
+            </label>
+            <input
+              type="text"
+              value={customService}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCustomService(val);
+                if (val.trim().length > 0 || selectedServices.length > 0) {
+                  setInvoiceChoice('issued');
+                }
+              }}
+              placeholder={
+                isEn ? 'e.g. Battery replacement or wiper blades' : 'مثال: تغيير بطارية أو مساحات'
+              }
+              className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
+            />
+          </div>
+
+          {/* Invoice Toggle + Enforced Invoice Fields */}
+          <div className="pt-2 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#062F4A] dark:text-slate-200">
+              <Receipt className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+              <span>
+                {isEn ? 'Was an invoice issued to the captain?' : 'هل تم إصدار فاتورة للكابتن؟'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={hasAnyCenterService}
+                onClick={() => {
+                  triggerHaptic('select');
+                  setInvoiceChoice('none');
+                  if (invalidFields.invoiceNumber) {
+                    setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
+                  }
+                }}
+                className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                  !invoiceIssued && invoiceChoice === 'none'
+                    ? 'border-[#08734A] bg-[#08734A] text-white'
+                    : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
+                }`}
+              >
+                {isEn ? 'No — Inspection Only' : 'لا — فحص فقط'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('select');
+                  setInvoiceChoice('issued');
+                }}
+                className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                  invoiceIssued
+                    ? 'border-[#30649C] bg-[#30649C] text-white'
+                    : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
+                }`}
+              >
+                {isEn ? 'Yes — Invoice Issued' : 'نعم — صدرت فاتورة'}
+              </button>
+            </div>
+
+            {hasAnyCenterService && (
+              <p className="text-[11px] font-medium text-[#9A6B12] dark:text-[#FBBF24] bg-[#D9A441]/12 rounded-lg px-2.5 py-1.5 leading-snug">
+                {isEn
+                  ? 'An invoice number is required whenever center services are performed.'
+                  : 'إدخال رقم الفاتورة إلزامي طالما تم تنفيذ خدمات أو صيانة بالمركز.'}
+              </p>
+            )}
+
+            {invoiceIssued && (
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <label className={labelClass}>
+                    {isEn ? 'Invoice Number *' : 'رقم الفاتورة *'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={invoiceNumber}
+                    onChange={(e) => {
+                      setInvoiceNumber(e.target.value);
+                      if (invalidFields.invoiceNumber) {
+                        setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
+                      }
+                    }}
+                    placeholder="INV-1042"
+                    className={`${inputBaseClass} text-start tabular-nums ${
+                      invalidFields.invoiceNumber
+                        ? 'input-error-glow'
+                        : 'border-slate-300 dark:border-[#244861]'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    {isEn ? 'Amount (EGP)' : 'إجمالي الفاتورة (ج.م)'}
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    dir="ltr"
+                    value={invoiceAmount}
+                    onChange={(e) => setInvoiceAmount(e.target.value)}
+                    placeholder="450"
+                    className={`${inputBaseClass} text-start tabular-nums border-slate-300 dark:border-[#244861]`}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* 6. Final Verdict (LAST card right before Submit button) */}
