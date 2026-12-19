@@ -1,10 +1,8 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
-@custom-variant sand (&:where(.sand, .sand *));
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  /* Official 4B / Tripr Figma Design System Tokens (#30649C) */
   --color-navy: #1F4571;
   --color-brand-blue: #30649C;
   --color-brand-hover: #28557F;
@@ -13,7 +11,7 @@
   --color-brand-surface: #F2F8FB;
   --color-approve: #1F8B55;
   --color-approve-soft: #E6F6EE;
-  --color-gold: #A86A00;
+  --color-gold: #D9A441;
   --color-gold-soft: #FFF6E5;
   --color-reject: #B5302F;
   --color-reject-soft: #FCEAEA;
@@ -21,122 +19,456 @@
   --color-canvas: #F7F9FC;
 }
 
-:root {
+/* =========================================================
+   THEME 1: نهاري 4B (4B Figma Light — Default)
+   ========================================================= */
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --bg-canvas: #F7F9FC;
-  --bg-surface: #FFFFFF;
-  --bg-muted: #EAF1F8;
-  --border-subtle: #E5EAF0;
-  --text-primary: #0E1A2B;
-  --text-secondary: #6B7587;
-  --text-muted: #8892A2;
+
+  --app-bg: #F7F9FC;
+  --app-shell-bg: #EAF1F8;
+  --app-surface: #FFFFFF;
+  --app-surface-elevated: #FFFFFF;
+  --app-surface-2: #F1F5F9;
+  --app-heading: #0E1A2B;
+  --app-text: #0E1A2B;
+  --app-muted: #6B7587;
+  --app-primary: #30649C;
+  --app-primary-hover: #28557F;
+  --app-text-on-accent: #FFFFFF;
+  --app-gold: #F97316;
+  --app-border: #E5EAF0;
+  --app-border-strong: #CBD5E1;
+  --app-hover: #F8FAFC;
+  --app-success: #1F8B55;
+  --app-danger: #B5302F;
+
   --nav-bar-bg: #1F4571;
+  --nav-bar-border: rgba(255, 255, 255, 0.08);
   --nav-bar-shadow: 0 12px 30px rgba(31, 69, 113, 0.30);
   --nav-active-bg: #FFFFFF;
   --nav-active-icon: #F97316;
   --nav-active-glow: 0 8px 22px rgba(249, 115, 22, 0.36);
+  --nav-label-inactive: rgba(255, 255, 255, 0.78);
+  --nav-label-active: #FFFFFF;
+
   --primary-glow: 0 6px 20px rgba(48, 100, 156, 0.28);
   --error-glow: 0 0 0 3px rgba(181, 48, 47, 0.18), 0 4px 16px rgba(181, 48, 47, 0.22);
   --success-glow: 0 8px 24px rgba(31, 139, 85, 0.30);
+
+  --scroll-track: rgba(14, 26, 43, 0.05);
+  --scroll-thumb: rgba(48, 100, 156, 0.30);
+  --scroll-thumb-hover: rgba(31, 69, 113, 0.55);
 }
 
-/* Warm Pharaonic Sand Theme ("رملي فرعوني") */
-.sand {
-  color-scheme: light;
-  --bg-canvas: #F5ECDA;
-  --bg-surface: #FDF8EE;
-  --bg-muted: #EDE0C6;
-  --border-subtle: #DECBA6;
-  --text-primary: #2A1F14;
-  --text-secondary: #6E5840;
-  --text-muted: #8C7355;
-  --nav-bar-bg: #263E59;
-  --nav-bar-shadow: 0 12px 30px rgba(42, 31, 20, 0.28);
-  --nav-active-bg: #FDF8EE;
-  --nav-active-icon: #D97706;
-  --nav-active-glow: 0 8px 22px rgba(217, 119, 6, 0.38);
-  --primary-glow: 0 6px 20px rgba(180, 115, 24, 0.28);
-  --error-glow: 0 0 0 3px rgba(181, 48, 47, 0.18), 0 4px 16px rgba(181, 48, 47, 0.24);
-  --success-glow: 0 8px 24px rgba(31, 139, 85, 0.30);
-}
-
-.dark {
+/* =========================================================
+   THEME 2: ليلي 4B (4B Figma Dark)
+   ========================================================= */
+.dark,
+[data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #0B1623;
-  --bg-surface: #122336;
-  --bg-muted: #1A314A;
-  --border-subtle: #233E5C;
-  --text-primary: #F1F5F9;
-  --text-secondary: #9FB1C6;
-  --text-muted: #7C92AB;
+  --app-bg: #0B1623;
+  --app-shell-bg: #07111C;
+  --app-surface: #122336;
+  --app-surface-elevated: #172C43;
+  --app-surface-2: #1A314A;
+  --app-heading: #F1F5F9;
+  --app-text: #E2E8F0;
+  --app-muted: #9FB1C6;
+  --app-primary: #30649C;
+  --app-primary-hover: #3C79BA;
+  --app-text-on-accent: #FFFFFF;
+  --app-gold: #F97316;
+  --app-border: #233E5C;
+  --app-border-strong: #32547B;
+  --app-hover: #1A314A;
+  --app-success: #1F8B55;
+  --app-danger: #B5302F;
+
   --nav-bar-bg: #152D47;
+  --nav-bar-border: rgba(255, 255, 255, 0.10);
   --nav-bar-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
   --nav-active-bg: #FFFFFF;
   --nav-active-icon: #F97316;
   --nav-active-glow: 0 8px 24px rgba(249, 115, 22, 0.45);
-  --primary-glow: 0 6px 22px rgba(78, 143, 224, 0.32);
+  --nav-label-inactive: rgba(255, 255, 255, 0.72);
+  --nav-label-active: #FFFFFF;
+
+  --primary-glow: 0 6px 22px rgba(78, 143, 224, 0.34);
   --error-glow: 0 0 0 3px rgba(248, 113, 113, 0.25), 0 4px 18px rgba(181, 48, 47, 0.35);
   --success-glow: 0 8px 26px rgba(52, 211, 153, 0.28);
+
+  --scroll-track: rgba(255, 255, 255, 0.04);
+  --scroll-thumb: rgba(123, 180, 245, 0.30);
+  --scroll-thumb-hover: rgba(123, 180, 245, 0.55);
 }
 
-/* Harmonize white/slate surfaces cleanly when Sand theme is active */
-.sand .bg-white,
-.sand .bg-white\/95 {
-  background-color: #FDF8EE;
+/* =========================================================
+   THEME 3: ملكي فرعوني (Pharaonic Royal — User Provided Tokens)
+   ========================================================= */
+[data-theme="pharaonic"] {
+  color-scheme: light;
+  --app-bg: #F4D7A2;            /* desert-sand */
+  --app-shell-bg: #EAD09B;
+  --app-surface: #F9E7C5;       /* warm-sand */
+  --app-surface-elevated: #FCF0D8; /* warm-sand-elevated */
+  --app-surface-2: #EED097;     /* warm-sand-surface-2 */
+  --app-heading: #062F4A;       /* royal-navy */
+  --app-text: #092F4A;          /* dark-text */
+  --app-muted: #53677A;         /* muted-text */
+  --app-text-on-accent: #FFFDF7;
+  --app-primary: #07558B;       /* egyptian-blue */
+  --app-primary-hover: #062F4A;
+  --app-navy-deep: #03263B;     /* deep-navy */
+  --app-gold: #D9A441;          /* royal-gold */
+  --app-border: rgba(217, 164, 65, 0.48);
+  --app-border-strong: rgba(217, 164, 65, 0.85);
+  --app-hover: #F2DBAE;
+  --app-success: #08734A;       /* egyptian-green */
+  --app-danger: #B71919;        /* pharaoh-red */
+  --app-amber: #B45309;
+
+  --nav-bar-bg: #03263B;
+  --nav-bar-border: rgba(217, 164, 65, 0.55);
+  --nav-bar-shadow: 0 12px 32px rgba(6, 47, 74, 0.36);
+  --nav-active-bg: #D9A441;
+  --nav-active-icon: #03263B;
+  --nav-active-glow: 0 6px 22px rgba(217, 164, 65, 0.50);
+  --nav-label-inactive: rgba(252, 240, 216, 0.72);
+  --nav-label-active: #D9A441;
+
+  --primary-glow: 0 6px 22px rgba(7, 85, 139, 0.32);
+  --error-glow: 0 0 0 3px rgba(183, 25, 25, 0.20), 0 4px 16px rgba(183, 25, 25, 0.26);
+  --success-glow: 0 8px 24px rgba(8, 115, 74, 0.34);
+
+  --scroll-track: rgba(6, 47, 74, 0.08);
+  --scroll-thumb: rgba(7, 85, 139, 0.35);
+  --scroll-thumb-hover: rgba(6, 47, 74, 0.65);
 }
-.sand .bg-\[\#F8FAFC\],
-.sand .bg-\[\#F1F5F9\],
-.sand .bg-\[\#F7F9FC\],
-.sand .bg-\[\#EBF0F5\] {
-  background-color: #F5ECDA;
+
+/* =========================================================
+   THEME 4: ملكي أوروبي (Crest LDN Dark — #0D1B2A / #1B263B / #D4AF37)
+   ========================================================= */
+[data-theme="crest_dark"] {
+  color-scheme: dark;
+  --app-bg: #0D1B2A;
+  --app-shell-bg: #08121D;
+  --app-surface: #132235;
+  --app-surface-elevated: #1B263B;
+  --app-surface-2: #1E2E47;
+  --app-heading: #F5F1E6;
+  --app-text: #EFEAD9;
+  --app-muted: #A6B2C4;
+  --app-primary: #D4AF37;
+  --app-primary-hover: #E0BE4F;
+  --app-text-on-accent: #0D1B2A;
+  --app-gold: #D4AF37;
+  --app-border: rgba(212, 175, 55, 0.26);
+  --app-border-strong: rgba(212, 175, 55, 0.62);
+  --app-hover: #1E2E47;
+  --app-success: #22A06B;
+  --app-danger: #DC4B4B;
+
+  --nav-bar-bg: #132033;
+  --nav-bar-border: rgba(212, 175, 55, 0.36);
+  --nav-bar-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  --nav-active-bg: #D4AF37;
+  --nav-active-icon: #0D1B2A;
+  --nav-active-glow: 0 6px 24px rgba(212, 175, 55, 0.50);
+  --nav-label-inactive: rgba(245, 241, 230, 0.68);
+  --nav-label-active: #D4AF37;
+
+  --primary-glow: 0 6px 24px rgba(212, 175, 55, 0.38);
+  --error-glow: 0 0 0 3px rgba(220, 75, 75, 0.28), 0 4px 18px rgba(220, 75, 75, 0.35);
+  --success-glow: 0 8px 26px rgba(34, 160, 107, 0.32);
+
+  --scroll-track: rgba(245, 241, 230, 0.05);
+  --scroll-thumb: rgba(212, 175, 55, 0.35);
+  --scroll-thumb-hover: rgba(212, 175, 55, 0.65);
 }
-.sand .bg-slate-50,
-.sand .bg-slate-50\/90,
-.sand .bg-slate-100,
-.sand .bg-slate-100\/90 {
-  background-color: #EFE2C8;
+
+/* =========================================================
+   THEME 5: عاجي ملكي (Crest Champagne Cream — #F5F1E6 / #0D1B2A / #D4AF37)
+   ========================================================= */
+[data-theme="crest_cream"] {
+  color-scheme: light;
+  --app-bg: #F5F1E6;
+  --app-shell-bg: #EBE4D3;
+  --app-surface: #FFFDF8;
+  --app-surface-elevated: #FFFFFF;
+  --app-surface-2: #EDE6D6;
+  --app-heading: #0D1B2A;
+  --app-text: #1B263B;
+  --app-muted: #5C6573;
+  --app-primary: #1B263B;
+  --app-primary-hover: #0D1B2A;
+  --app-text-on-accent: #F5F1E6;
+  --app-gold: #C49A2C;
+  --app-border: rgba(27, 38, 59, 0.14);
+  --app-border-strong: rgba(212, 175, 55, 0.70);
+  --app-hover: #F2ECE0;
+  --app-success: #1F8B55;
+  --app-danger: #B5302F;
+
+  --nav-bar-bg: #0D1B2A;
+  --nav-bar-border: rgba(212, 175, 55, 0.40);
+  --nav-bar-shadow: 0 12px 30px rgba(13, 27, 42, 0.34);
+  --nav-active-bg: #D4AF37;
+  --nav-active-icon: #0D1B2A;
+  --nav-active-glow: 0 6px 22px rgba(212, 175, 55, 0.45);
+  --nav-label-inactive: rgba(245, 241, 230, 0.72);
+  --nav-label-active: #D4AF37;
+
+  --primary-glow: 0 6px 20px rgba(13, 27, 42, 0.26);
+  --error-glow: 0 0 0 3px rgba(181, 48, 47, 0.18), 0 4px 16px rgba(181, 48, 47, 0.22);
+  --success-glow: 0 8px 24px rgba(31, 139, 85, 0.30);
+
+  --scroll-track: rgba(13, 27, 42, 0.06);
+  --scroll-thumb: rgba(27, 38, 59, 0.28);
+  --scroll-thumb-hover: rgba(13, 27, 42, 0.55);
 }
-.sand .bg-slate-200\/70 {
-  background-color: #E6D5B4;
+
+/* =========================================================
+   THEME 6: زمردي ليلي (Luxury Nile Emerald Dark)
+   ========================================================= */
+[data-theme="nile_emerald"] {
+  color-scheme: dark;
+  --app-bg: #071916;
+  --app-shell-bg: #04100E;
+  --app-surface: #0D2621;
+  --app-surface-elevated: #12332C;
+  --app-surface-2: #153A32;
+  --app-heading: #ECFDF5;
+  --app-text: #D9F5EA;
+  --app-muted: #8EB8AA;
+  --app-primary: #10B981;
+  --app-primary-hover: #059669;
+  --app-text-on-accent: #04100E;
+  --app-gold: #E5B94C;
+  --app-border: rgba(16, 185, 129, 0.22);
+  --app-border-strong: rgba(229, 185, 76, 0.55);
+  --app-hover: #153A32;
+  --app-success: #10B981;
+  --app-danger: #EF4444;
+
+  --nav-bar-bg: #0A201C;
+  --nav-bar-border: rgba(16, 185, 129, 0.35);
+  --nav-bar-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+  --nav-active-bg: #E5B94C;
+  --nav-active-icon: #071916;
+  --nav-active-glow: 0 6px 24px rgba(229, 185, 76, 0.48);
+  --nav-label-inactive: rgba(236, 253, 245, 0.72);
+  --nav-label-active: #E5B94C;
+
+  --primary-glow: 0 6px 22px rgba(16, 185, 129, 0.34);
+  --error-glow: 0 0 0 3px rgba(239, 68, 68, 0.25), 0 4px 18px rgba(239, 68, 68, 0.32);
+  --success-glow: 0 8px 26px rgba(16, 185, 129, 0.32);
+
+  --scroll-track: rgba(236, 253, 245, 0.05);
+  --scroll-thumb: rgba(16, 185, 129, 0.32);
+  --scroll-thumb-hover: rgba(16, 185, 129, 0.58);
 }
-.sand .border-slate-200,
-.sand .border-slate-200\/80,
-.sand .border-slate-200\/90,
-.sand .border-slate-300 {
-  border-color: #DECBA6;
+
+/* =========================================================
+   Semantic Surface / Text / Border Mapping across ALL 6 Themes
+   ========================================================= */
+[data-theme="pharaonic"] .bg-white,
+[data-theme="pharaonic"] .bg-white\/95,
+[data-theme="crest_cream"] .bg-white,
+[data-theme="crest_cream"] .bg-white\/95 {
+  background-color: var(--app-surface);
 }
-.sand .divide-slate-200 > :not(:first-child),
-.sand .divide-slate-100 > :not(:first-child) {
-  border-color: #E5D4B3;
+
+[data-theme="pharaonic"] .bg-\[\#F8FAFC\],
+[data-theme="pharaonic"] .bg-\[\#F1F5F9\],
+[data-theme="pharaonic"] .bg-\[\#F7F9FC\],
+[data-theme="pharaonic"] .bg-\[\#EBF0F5\],
+[data-theme="pharaonic"] .bg-\[\#EAF1F8\],
+[data-theme="crest_cream"] .bg-\[\#F8FAFC\],
+[data-theme="crest_cream"] .bg-\[\#F1F5F9\],
+[data-theme="crest_cream"] .bg-\[\#F7F9FC\],
+[data-theme="crest_cream"] .bg-\[\#EBF0F5\],
+[data-theme="crest_cream"] .bg-\[\#EAF1F8\] {
+  background-color: var(--app-bg);
 }
-.sand .text-\[\#062F4A\],
-.sand .text-\[\#0E1A2B\] {
-  color: #2A1F14;
+
+[data-theme="pharaonic"] .bg-slate-50,
+[data-theme="pharaonic"] .bg-slate-50\/90,
+[data-theme="pharaonic"] .bg-slate-100,
+[data-theme="pharaonic"] .bg-slate-100\/90,
+[data-theme="pharaonic"] .bg-slate-200\/70,
+[data-theme="crest_cream"] .bg-slate-50,
+[data-theme="crest_cream"] .bg-slate-50\/90,
+[data-theme="crest_cream"] .bg-slate-100,
+[data-theme="crest_cream"] .bg-slate-100\/90,
+[data-theme="crest_cream"] .bg-slate-200\/70 {
+  background-color: var(--app-surface-2);
 }
-.sand .text-slate-500,
-.sand .text-slate-600 {
-  color: #6E5840;
+
+[data-theme="pharaonic"] .border-slate-200,
+[data-theme="pharaonic"] .border-slate-200\/80,
+[data-theme="pharaonic"] .border-slate-200\/90,
+[data-theme="pharaonic"] .border-slate-300,
+[data-theme="pharaonic"] .border-\[\#E5EAF0\],
+[data-theme="crest_cream"] .border-slate-200,
+[data-theme="crest_cream"] .border-slate-200\/80,
+[data-theme="crest_cream"] .border-slate-200\/90,
+[data-theme="crest_cream"] .border-slate-300,
+[data-theme="crest_cream"] .border-\[\#E5EAF0\] {
+  border-color: var(--app-border);
 }
-.sand .bg-\[\#062F4A\],
-.sand .bg-\[\#1F4571\] {
-  background-color: #263E59;
+
+[data-theme="pharaonic"] .divide-slate-200 > :not(:first-child),
+[data-theme="pharaonic"] .divide-slate-100 > :not(:first-child),
+[data-theme="crest_cream"] .divide-slate-200 > :not(:first-child),
+[data-theme="crest_cream"] .divide-slate-100 > :not(:first-child) {
+  border-color: var(--app-border);
 }
-.sand .hover\:bg-slate-50:hover,
-.sand .hover\:bg-slate-100:hover {
-  background-color: #EADBC0;
+
+[data-theme="pharaonic"] .text-\[\#062F4A\],
+[data-theme="pharaonic"] .text-\[\#0E1A2B\],
+[data-theme="crest_cream"] .text-\[\#062F4A\],
+[data-theme="crest_cream"] .text-\[\#0E1A2B\] {
+  color: var(--app-heading);
+}
+
+[data-theme="pharaonic"] .text-slate-500,
+[data-theme="pharaonic"] .text-slate-600,
+[data-theme="pharaonic"] .text-\[\#6B7587\],
+[data-theme="crest_cream"] .text-slate-500,
+[data-theme="crest_cream"] .text-slate-600,
+[data-theme="crest_cream"] .text-\[\#6B7587\] {
+  color: var(--app-muted);
+}
+
+[data-theme="pharaonic"] .hover\:bg-slate-50:hover,
+[data-theme="pharaonic"] .hover\:bg-slate-100:hover,
+[data-theme="crest_cream"] .hover\:bg-slate-50:hover,
+[data-theme="crest_cream"] .hover\:bg-slate-100:hover {
+  background-color: var(--app-hover);
+}
+
+[data-theme="pharaonic"] .bg-\[\#30649C\],
+[data-theme="pharaonic"] .bg-\[\#062F4A\] {
+  background-color: var(--app-primary);
+  color: var(--app-text-on-accent);
+}
+
+[data-theme="crest_cream"] .bg-\[\#30649C\],
+[data-theme="crest_cream"] .bg-\[\#062F4A\] {
+  background-color: var(--app-primary);
+  color: var(--app-text-on-accent);
+}
+
+/* Dark-polarity Luxury Theme Overrides (Crest European Dark & Nile Emerald) */
+[data-theme="crest_dark"] .dark\:bg-\[\#0D202E\],
+[data-theme="crest_dark"] .dark\:bg-\[\#122336\],
+[data-theme="crest_dark"] .dark\:bg-\[\#122336\]\/95,
+[data-theme="crest_dark"] .dark\:bg-\[\#0D202E\]\/95,
+[data-theme="nile_emerald"] .dark\:bg-\[\#0D202E\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#122336\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#122336\]\/95,
+[data-theme="nile_emerald"] .dark\:bg-\[\#0D202E\]\/95 {
+  background-color: var(--app-surface);
+}
+
+[data-theme="crest_dark"] .dark\:bg-\[\#07131C\],
+[data-theme="crest_dark"] .dark\:bg-\[\#0B1623\],
+[data-theme="crest_dark"] .dark\:bg-\[\#07111C\],
+[data-theme="crest_dark"] .dark\:bg-\[\#081520\],
+[data-theme="crest_dark"] .dark\:bg-\[\#040B11\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#07131C\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#0B1623\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#07111C\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#081520\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#040B11\] {
+  background-color: var(--app-bg);
+}
+
+[data-theme="crest_dark"] .dark\:bg-\[\#132C3E\],
+[data-theme="crest_dark"] .dark\:bg-\[\#1A314A\],
+[data-theme="crest_dark"] .dark\:bg-\[\#0A1924\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#132C3E\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#1A314A\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#0A1924\] {
+  background-color: var(--app-surface-2);
+}
+
+[data-theme="crest_dark"] .dark\:border-\[\#1D3A4F\],
+[data-theme="crest_dark"] .dark\:border-\[\#233E5C\],
+[data-theme="crest_dark"] .dark\:border-\[\#244861\],
+[data-theme="crest_dark"] .dark\:divide-\[\#1D3A4F\] > :not(:first-child),
+[data-theme="crest_dark"] .dark\:divide-\[\#233E5C\] > :not(:first-child),
+[data-theme="nile_emerald"] .dark\:border-\[\#1D3A4F\],
+[data-theme="nile_emerald"] .dark\:border-\[\#233E5C\],
+[data-theme="nile_emerald"] .dark\:border-\[\#244861\],
+[data-theme="nile_emerald"] .dark\:divide-\[\#1D3A4F\] > :not(:first-child),
+[data-theme="nile_emerald"] .dark\:divide-\[\#233E5C\] > :not(:first-child) {
+  border-color: var(--app-border);
+}
+
+[data-theme="crest_dark"] .dark\:hover\:bg-\[\#132C3E\]:hover,
+[data-theme="crest_dark"] .dark\:hover\:bg-\[\#1B3A52\]:hover,
+[data-theme="nile_emerald"] .dark\:hover\:bg-\[\#132C3E\]:hover,
+[data-theme="nile_emerald"] .dark\:hover\:bg-\[\#1B3A52\]:hover {
+  background-color: var(--app-hover);
+}
+
+[data-theme="crest_dark"] .bg-\[\#30649C\],
+[data-theme="crest_dark"] .bg-\[\#062F4A\],
+[data-theme="crest_dark"] .dark\:bg-\[\#07558B\],
+[data-theme="nile_emerald"] .bg-\[\#30649C\],
+[data-theme="nile_emerald"] .bg-\[\#062F4A\],
+[data-theme="nile_emerald"] .dark\:bg-\[\#07558B\] {
+  background-color: var(--app-primary);
+  color: var(--app-text-on-accent);
+}
+
+[data-theme="crest_dark"] .dark\:text-\[\#60A5FA\],
+[data-theme="crest_dark"] .dark\:text-\[\#7BB4F5\] {
+  color: #D4AF37;
+}
+
+[data-theme="nile_emerald"] .dark\:text-\[\#60A5FA\],
+[data-theme="nile_emerald"] .dark\:text-\[\#7BB4F5\] {
+  color: #34D399;
 }
 
 @layer base {
   html,
   body {
     font-family: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--app-bg);
+    color: var(--app-text);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.22s ease, color 0.22s ease;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
   }
 
   button,
@@ -191,7 +523,7 @@
 }
 
 .input-error-glow {
-  border-color: #B5302F !important;
+  border-color: var(--app-danger) !important;
   box-shadow: var(--error-glow);
 }
 

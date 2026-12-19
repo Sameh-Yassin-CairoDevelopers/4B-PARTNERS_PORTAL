@@ -48,7 +48,10 @@ export function CurvedBottomNav({
         style={{ filter: 'drop-shadow(var(--nav-bar-shadow))' }}
       >
         {/* Background floating pill with dynamic curved dip over the active tab */}
-        <div className="relative h-[68px] w-full rounded-[34px] overflow-hidden">
+        <div
+          className="relative h-[68px] w-full rounded-[34px] overflow-hidden"
+          style={{ border: '1px solid var(--nav-bar-border)' }}
+        >
           <svg
             viewBox="0 0 1000 68"
             preserveAspectRatio="none"
@@ -114,10 +117,19 @@ export function CurvedBottomNav({
                 aria-current={active ? 'page' : undefined}
               >
                 {!active && (
-                  <span className="relative mb-1 text-white/80 transition-opacity">
+                  <span
+                    className="relative mb-1 transition-opacity"
+                    style={{ color: 'var(--nav-label-inactive)' }}
+                  >
                     <Icon className="w-[21px] h-[21px]" strokeWidth={1.85} />
                     {item.badgeCount !== undefined && item.badgeCount > 0 && (
-                      <span className="absolute -top-1.5 -start-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#F97316] text-white text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums shadow">
+                      <span
+                        className="absolute -top-1.5 -start-2.5 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums shadow"
+                        style={{
+                          backgroundColor: 'var(--nav-active-bg)',
+                          color: 'var(--nav-active-icon)',
+                        }}
+                      >
                         {item.badgeCount > 99 ? '99+' : item.badgeCount}
                       </span>
                     )}
@@ -125,8 +137,11 @@ export function CurvedBottomNav({
                 )}
                 <span
                   className={`text-[11px] leading-none whitespace-nowrap transition-colors ${
-                    active ? 'font-bold text-white' : 'font-medium text-white/75'
+                    active ? 'font-bold' : 'font-medium'
                   }`}
+                  style={{
+                    color: active ? 'var(--nav-label-active)' : 'var(--nav-label-inactive)',
+                  }}
                 >
                   {item.label}
                 </span>

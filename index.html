@@ -37,10 +37,12 @@
       (function () {
         try {
           var saved = localStorage.getItem('4b-portal-theme');
-          if (saved === 'dark') {
+          if (saved === 'sand') saved = 'pharaonic';
+          var valid = ['light', 'dark', 'pharaonic', 'crest_dark', 'crest_cream', 'nile_emerald'];
+          var chosen = valid.indexOf(saved) !== -1 ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', chosen);
+          if (chosen === 'dark' || chosen === 'crest_dark' || chosen === 'nile_emerald') {
             document.documentElement.classList.add('dark');
-          } else if (saved === 'sand') {
-            document.documentElement.classList.add('sand');
           }
         } catch (e) {}
 

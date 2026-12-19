@@ -60,7 +60,10 @@ export default function App() {
   const [theme, setTheme] = useState<PortalTheme>(() => {
     try {
       const saved = localStorage.getItem('4b-portal-theme');
-      if (saved === 'dark' || saved === 'sand' || saved === 'light') return saved;
+      if (saved === 'sand') return 'pharaonic';
+      if (saved === 'light' || saved === 'dark' || saved === 'pharaonic' || saved === 'crest_dark' || saved === 'crest_cream' || saved === 'nile_emerald') {
+        return saved;
+      }
       return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
     } catch {
       return 'light';
@@ -86,6 +89,8 @@ export default function App() {
 
   useEffect(() => {
     initTelegramMiniApp();
+    applyPortalTheme(theme);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChangeTheme = useCallback((nextTheme: PortalTheme) => {
@@ -609,7 +614,7 @@ export default function App() {
           <div className="space-y-5">
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                مظهر التطبيق (نهاري · رملي فرعوني · ليلي)
+                مظهر التطبيق (6 ثيمات فاخرة)
               </div>
               <ThemeSwitcher theme={theme} onChange={handleChangeTheme} />
             </div>

@@ -128,7 +128,7 @@ export function PartnerProfileTab({
       <section className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl divide-y divide-slate-200 dark:divide-[#233E5C] overflow-hidden">
         <div className="p-4 sm:px-5 space-y-2.5">
           <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            مظهر التطبيق (نهاري · رملي فرعوني · ليلي)
+            مظهر التطبيق (6 ثيمات فاخرة)
           </div>
           <ThemeSwitcher theme={theme} onChange={onChangeTheme} />
         </div>
