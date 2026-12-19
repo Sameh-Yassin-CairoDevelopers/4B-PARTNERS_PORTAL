@@ -13,7 +13,6 @@ import {
   Trash2,
   Upload,
   Wrench,
-  X,
   XCircle,
 } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
@@ -61,6 +60,30 @@ interface NewInspectionTabProps {
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
 
+type FormSectionKey =
+  | 'captain'
+  | 'vehicle'
+  | 'checks'
+  | 'photos'
+  | 'notes'
+  | 'centerWork'
+  | 'verdict';
+
+type DraftCheckStatus = 'pending' | 'pass' | 'note';
+
+interface DraftCheckItem extends Omit<InspectionCheckItem, 'status'> {
+  status: DraftCheckStatus;
+}
+
+function createInitialDraftChecks(): DraftCheckItem[] {
+  return DEFAULT_INSPECTION_CHECKS.map((c) => ({
+    ...c,
+    status: 'pending',
+    selected_notes: [],
+    note: '',
+  }));
+}
+
 const OTHER_OPTION = '__other__';
 const currentYear = new Date().getFullYear();
 const VEHICLE_YEARS = getVehicleYears();
@@ -69,13 +92,24 @@ function SectionHeader({
   title,
   complete,
   counter,
+  open,
+  onToggle,
+  showCircle = true,
 }: {
   title: string;
   complete: boolean;
   counter?: string;
+  open: boolean;
+  onToggle: () => void;
+  showCircle?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="w-full flex items-center justify-between gap-2 text-start py-0.5 select-none"
+    >
       <h2
         className={`text-xs font-bold transition-colors ${
           complete
@@ -102,11 +136,17 @@ function SectionHeader({
             className="w-4 h-4 text-[#1F8B55] dark:text-[#34D399] transition-transform duration-200 scale-105"
             aria-hidden="true"
           />
-        ) : (
+        ) : showCircle ? (
           <Circle className="w-4 h-4 text-slate-300 dark:text-slate-600" aria-hidden="true" />
-        )}
+        ) : null}
+        <ChevronDown
+          className={`w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -148,12 +188,25 @@ export function NewInspectionTab({
   const [odometerKm, setOdometerKm] = useState('');
   const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>('سيدان اقتصادي');
 
-  // Detailed 9-point checks with percentages + multi-select advisories popup
-  const [checks, setChecks] = useState<InspectionCheckItem[]>(() =>
-    DEFAULT_INSPECTION_CHECKS.map((c) => ({ ...c, selected_notes: [] }))
-  );
+  // Collapsible sections state
+  const [openSections, setOpenSections] = useState<Record<FormSectionKey, boolean>>({
+    captain: true,
+    vehicle: false,
+    checks: false,
+    photos: false,
+    notes: false,
+    centerWork: false,
+    verdict: false,
+  });
+
+  const toggleSection = (key: FormSectionKey) => {
+    triggerHaptic('select');
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Detailed 9-point checks starting unselected ('pending') so it never auto-completes to 9/9
+  const [checks, setChecks] = useState<DraftCheckItem[]>(() => createInitialDraftChecks());
   const [popupCheckKey, setPopupCheckKey] = useState<InspectionCheckKey | null>(null);
-  const [customCheckNotes, setCustomCheckNotes] = useState<Record<string, string>>({});
 
   // Notes, Center Services + Invoice, then Final Verdict before Submit
   const [technicianNotes, setTechnicianNotes] = useState('');
@@ -210,7 +263,7 @@ export function NewInspectionTab({
   const vehicleComplete = vehicleDoneCount === 5;
 
   const completedChecksCount = checks.filter(
-    (c) => c.status === 'pass' || c.note.trim().length > 0
+    (c) => c.status === 'pass' || (c.status === 'note' && c.note.trim().length > 0)
   ).length;
   const checksComplete = completedChecksCount === checks.length;
 
@@ -238,22 +291,6 @@ export function NewInspectionTab({
   ].filter(Boolean).length;
   const progressPct = Math.round((completedSections / totalSections) * 100);
 
-  const syncCheckCombinedNote = (
-    key: InspectionCheckKey,
-    selectedIds: string[],
-    customText: string
-  ): string => {
-    const presets = CHECK_PRESET_OPTIONS[key] || [];
-    const presetLabels = selectedIds
-      .map((id) => {
-        const found = presets.find((p) => p.id === id);
-        return found ? (isEn ? found.en : found.ar) : '';
-      })
-      .filter(Boolean);
-    const trimmedCustom = customText.trim();
-    return [...presetLabels, ...(trimmedCustom ? [trimmedCustom] : [])].join(' · ');
-  };
-
   const setCheckStatus = (key: InspectionCheckKey, status: 'pass' | 'note') => {
     triggerHaptic('select');
     setChecks((prev) =>
@@ -265,15 +302,11 @@ export function NewInspectionTab({
         return { ...item, status: 'note' };
       })
     );
-    if (status === 'pass') {
-      setCustomCheckNotes((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      if (popupCheckKey === key) setPopupCheckKey(null);
-    } else {
-      setPopupCheckKey(key);
+    if (status === 'pass' && popupCheckKey === key) {
+      setPopupCheckKey(null);
+    }
+    if (invalidFields[`check_${key}`]) {
+      setInvalidFields((p) => ({ ...p, [`check_${key}`]: false }));
     }
   };
 
@@ -296,9 +329,32 @@ export function NewInspectionTab({
     );
   };
 
+  const updateInlineCheckNote = (key: InspectionCheckKey, text: string) => {
+    const presets = CHECK_PRESET_OPTIONS[key] || [];
+    setChecks((prev) =>
+      prev.map((item) => {
+        if (item.key !== key) return item;
+        const matchingIds = presets
+          .filter((p) => text.includes(isEn ? p.en : p.ar))
+          .map((p) => p.id);
+        return {
+          ...item,
+          status: 'note',
+          selected_notes: matchingIds,
+          note: text,
+        };
+      })
+    );
+    if (invalidFields[`check_${key}`] && text.trim().length > 0) {
+      setInvalidFields((p) => ({ ...p, [`check_${key}`]: false }));
+    }
+  };
+
   const togglePresetOption = (key: InspectionCheckKey, optionId: string) => {
     triggerHaptic('select');
-    const customText = customCheckNotes[key] || '';
+    const presets = CHECK_PRESET_OPTIONS[key] || [];
+    const target = presets.find((p) => p.id === optionId);
+    const labelText = target ? (isEn ? target.en : target.ar) : '';
     setChecks((prev) =>
       prev.map((item) => {
         if (item.key !== key) return item;
@@ -307,31 +363,27 @@ export function NewInspectionTab({
         const nextIds = exists
           ? currentIds.filter((id) => id !== optionId)
           : [...currentIds, optionId];
-        const combined = syncCheckCombinedNote(key, nextIds, customText);
+        const parts = item.note
+          .split(' · ')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        let nextParts: string[];
+        if (exists) {
+          nextParts = parts.filter((part) => part !== labelText);
+        } else {
+          nextParts = labelText && !parts.includes(labelText) ? [...parts, labelText] : parts;
+        }
         return {
           ...item,
-          status: combined.length > 0 ? 'note' : item.status,
+          status: 'note',
           selected_notes: nextIds,
-          note: combined,
+          note: nextParts.join(' · '),
         };
       })
     );
-  };
-
-  const updateCustomCheckNote = (key: InspectionCheckKey, text: string) => {
-    setCustomCheckNotes((prev) => ({ ...prev, [key]: text }));
-    setChecks((prev) =>
-      prev.map((item) => {
-        if (item.key !== key) return item;
-        const nextIds = item.selected_notes || [];
-        const combined = syncCheckCombinedNote(key, nextIds, text);
-        return {
-          ...item,
-          status: combined.length > 0 ? 'note' : item.status,
-          note: combined,
-        };
-      })
-    );
+    if (invalidFields[`check_${key}`]) {
+      setInvalidFields((p) => ({ ...p, [`check_${key}`]: false }));
+    }
   };
 
   const handlePhotoSelect = async (
@@ -426,9 +478,8 @@ export function NewInspectionTab({
     setVehicleColor('');
     setOdometerKm('');
     setVehicleCategory('سيدان اقتصادي');
-    setChecks(DEFAULT_INSPECTION_CHECKS.map((c) => ({ ...c, selected_notes: [] })));
+    setChecks(createInitialDraftChecks());
     setPopupCheckKey(null);
-    setCustomCheckNotes({});
     setTechnicianNotes('');
     setSelectedServices([]);
     setCustomService('');
@@ -438,6 +489,15 @@ export function NewInspectionTab({
     setVerdict(null);
     setPhotos({});
     setInvalidFields({});
+    setOpenSections({
+      captain: true,
+      vehicle: false,
+      checks: false,
+      photos: false,
+      notes: false,
+      centerWork: false,
+      verdict: false,
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -458,11 +518,23 @@ export function NewInspectionTab({
     if (!hasModel) missing.vehicleModel = true;
     if (!hasValidYear) missing.vehicleYear = true;
     if (!hasColor) missing.vehicleColor = true;
+    let hasPendingChecks = false;
+    let hasEmptyAlertNotes = false;
+    for (const chk of checks) {
+      if (chk.status === 'pending') {
+        missing[`check_${chk.key}`] = true;
+        hasPendingChecks = true;
+      } else if (chk.status === 'note' && !chk.note.trim()) {
+        missing[`check_${chk.key}`] = true;
+        hasEmptyAlertNotes = true;
+      }
+    }
     if (invoiceIssued && !invoiceNumber.trim()) missing.invoiceNumber = true;
     if (!verdict) missing.verdict = true;
     setInvalidFields(missing);
 
     if (missing.captainName || missing.captainPhone) {
+      setOpenSections((p) => ({ ...p, captain: true }));
       triggerHaptic('error');
       onNotify(
         'error',
@@ -477,6 +549,7 @@ export function NewInspectionTab({
       missing.vehicleYear ||
       missing.vehicleColor
     ) {
+      setOpenSections((p) => ({ ...p, vehicle: true }));
       triggerHaptic('error');
       onNotify(
         'error',
@@ -488,11 +561,35 @@ export function NewInspectionTab({
     }
     const parsedOdo = parseInt(odometerKm || '0', 10);
     if (!Number.isFinite(parsedOdo) || parsedOdo < 0) {
+      setOpenSections((p) => ({ ...p, vehicle: true }));
       triggerHaptic('error');
       onNotify('error', isEn ? 'Enter a valid odometer reading' : 'أدخل قراءة عداد صحيحة');
       return;
     }
+    if (hasPendingChecks) {
+      setOpenSections((p) => ({ ...p, checks: true }));
+      triggerHaptic('error');
+      onNotify(
+        'error',
+        isEn
+          ? 'Mark every inspection item as Pass or Alert'
+          : 'يرجى تحديد حالة كل بنود الفحص (سليم أو تنبيه)'
+      );
+      return;
+    }
+    if (hasEmptyAlertNotes) {
+      setOpenSections((p) => ({ ...p, checks: true }));
+      triggerHaptic('error');
+      onNotify(
+        'error',
+        isEn
+          ? 'Write a note for every item marked as Alert'
+          : 'يرجى كتابة ملاحظة لكل بند تم اختيار (تنبيه) له'
+      );
+      return;
+    }
     if (missing.invoiceNumber) {
+      setOpenSections((p) => ({ ...p, centerWork: true }));
       triggerHaptic('error');
       onNotify(
         'error',
@@ -503,10 +600,16 @@ export function NewInspectionTab({
       return;
     }
     if (!verdict) {
+      setOpenSections((p) => ({ ...p, verdict: true }));
       triggerHaptic('error');
       onNotify('error', isEn ? 'Select final verdict' : 'اختر التقييم الفني النهائي');
       return;
     }
+
+    const finalizedChecks: InspectionCheckItem[] = checks.map((c) => ({
+      ...c,
+      status: c.status === 'note' ? 'note' : 'pass',
+    }));
 
     const parsedInvAmount = parseFloat(invoiceAmount);
     const centerWorkPayload: CenterWorkReport = {
@@ -537,7 +640,7 @@ export function NewInspectionTab({
         vehicle_color: vehicleColor,
         odometer_km: parsedOdo,
         vehicle_category: vehicleCategory,
-        checks,
+        checks: finalizedChecks,
         verdict,
         technician_notes: technicianNotes || null,
         center_work: centerWorkPayload,
@@ -601,62 +704,69 @@ export function NewInspectionTab({
         </div>
 
         {/* 1. Captain info (Name + Phone only) */}
-        <section className={`${baseCardClass} space-y-2.5 ${captainComplete ? 'card-completed' : ''}`}>
+        <section className={`${baseCardClass} ${captainComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={isEn ? 'Captain Details' : 'بيانات الكابتن'}
             complete={captainComplete}
             counter={`${captainDoneCount}/2`}
+            open={openSections.captain}
+            onToggle={() => toggleSection('captain')}
           />
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className={labelClass}>{isEn ? 'Captain Name *' : 'اسم الكابتن *'}</label>
-              <input
-                type="text"
-                value={captainName}
-                onChange={(e) => {
-                  setCaptainName(e.target.value);
-                  if (invalidFields.captainName)
-                    setInvalidFields((p) => ({ ...p, captainName: false }));
-                }}
-                placeholder={isEn ? 'Full name' : 'الاسم الثلاثي'}
-                className={`${inputBaseClass} ${
-                  invalidFields.captainName
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
-                }`}
-              />
+          {openSections.captain && (
+            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+              <div>
+                <label className={labelClass}>{isEn ? 'Captain Name *' : 'اسم الكابتن *'}</label>
+                <input
+                  type="text"
+                  value={captainName}
+                  onChange={(e) => {
+                    setCaptainName(e.target.value);
+                    if (invalidFields.captainName)
+                      setInvalidFields((p) => ({ ...p, captainName: false }));
+                  }}
+                  placeholder={isEn ? 'Full name' : 'الاسم الثلاثي'}
+                  className={`${inputBaseClass} ${
+                    invalidFields.captainName
+                      ? 'input-error-glow'
+                      : 'border-slate-300 dark:border-[#244861]'
+                  }`}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>{isEn ? 'Phone *' : 'رقم الهاتف *'}</label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  dir="ltr"
+                  value={captainPhone}
+                  onChange={(e) => {
+                    setCaptainPhone(e.target.value);
+                    if (invalidFields.captainPhone)
+                      setInvalidFields((p) => ({ ...p, captainPhone: false }));
+                  }}
+                  placeholder="01XXXXXXXXX"
+                  className={`${inputBaseClass} text-start tabular-nums ${
+                    invalidFields.captainPhone
+                      ? 'input-error-glow'
+                      : 'border-slate-300 dark:border-[#244861]'
+                  }`}
+                />
+              </div>
             </div>
-            <div>
-              <label className={labelClass}>{isEn ? 'Phone *' : 'رقم الهاتف *'}</label>
-              <input
-                type="tel"
-                inputMode="tel"
-                dir="ltr"
-                value={captainPhone}
-                onChange={(e) => {
-                  setCaptainPhone(e.target.value);
-                  if (invalidFields.captainPhone)
-                    setInvalidFields((p) => ({ ...p, captainPhone: false }));
-                }}
-                placeholder="01XXXXXXXXX"
-                className={`${inputBaseClass} text-start tabular-nums ${
-                  invalidFields.captainPhone
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
-                }`}
-              />
-            </div>
-          </div>
+          )}
         </section>
 
         {/* 2. Vehicle info (50 makes, cascading models, 2012+ year, 20 colors) */}
-        <section className={`${baseCardClass} space-y-2.5 ${vehicleComplete ? 'card-completed' : ''}`}>
+        <section className={`${baseCardClass} ${vehicleComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={isEn ? 'Vehicle Details' : 'بيانات السيارة'}
             complete={vehicleComplete}
             counter={`${vehicleDoneCount}/5`}
+            open={openSections.vehicle}
+            onToggle={() => toggleSection('vehicle')}
           />
-          <div className="grid grid-cols-2 gap-2.5">
+          {openSections.vehicle && (
+            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
             <div>
               <label className={labelClass}>{isEn ? 'Make *' : 'الماركة *'}</label>
               <select
@@ -873,64 +983,95 @@ export function NewInspectionTab({
                 className={`${inputBaseClass} tabular-nums border-slate-300 dark:border-[#244861]`}
               />
             </div>
-          </div>
+            </div>
+          )}
         </section>
 
-        {/* 3. Detailed Technical Table: Checkbox (✓/✗) + % Stepper + Multi-select Advisories Popup */}
-        <section className={`${baseCardClass} space-y-2 ${checksComplete ? 'card-completed' : ''}`}>
+        {/* 3. Detailed Technical Table: Two-dot selector (سليم / تنبيه) + % Stepper + Conditional Inline Textbox */}
+        <section className={`${baseCardClass} ${checksComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={isEn ? 'Detailed Inspection Table' : 'جدول الفحص التفصيلي'}
             complete={checksComplete}
             counter={`${completedChecksCount}/${checks.length}`}
+            open={openSections.checks}
+            onToggle={() => toggleSection('checks')}
           />
 
-          <div className="divide-y divide-slate-200/80 dark:divide-[#1D3A4F]">
-            {checks.map((item, idx) => {
-              const scoreVal = typeof item.score === 'number' ? item.score : 90;
-              const isNote = item.status === 'note';
-              const selectedCount = item.selected_notes?.length || 0;
-              return (
-                <div key={item.key} className="py-3 first:pt-1 last:pb-0.5 space-y-2">
-                  {/* Line 1: Full check title without truncation */}
-                  <div className="text-[13px] font-semibold text-[#062F4A] dark:text-slate-100 leading-snug">
-                    {idx + 1}. {getCheckItemLabel(item, lang)}
-                  </div>
-
-                  {/* Line 2: Pass/Alert segmented control + % stepper + Multi-select alerts button */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-[#081520] p-0.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setCheckStatus(item.key, 'pass')}
-                        aria-label={isEn ? 'Pass' : 'سليم'}
-                        className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors ${
-                          !isNote
-                            ? 'bg-[#08734A] text-white'
-                            : 'text-slate-500 hover:text-[#08734A]'
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
-                        <span>{isEn ? 'Pass' : 'سليم'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCheckStatus(item.key, 'note')}
-                        aria-label={isEn ? 'Has Alert' : 'تنبيه'}
-                        className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors ${
-                          isNote
-                            ? 'bg-[#D9A441] text-[#062F4A]'
-                            : 'text-slate-500 hover:text-[#D9A441]'
-                        }`}
-                      >
-                        <X className="w-3.5 h-3.5" strokeWidth={2.5} />
-                        <span>{isEn ? 'Alert' : 'تنبيه'}</span>
-                      </button>
+          {openSections.checks && (
+            <div className="divide-y divide-slate-200/80 dark:divide-[#1D3A4F] mt-2">
+              {checks.map((item, idx) => {
+                const scoreVal = typeof item.score === 'number' ? item.score : 90;
+                const isPass = item.status === 'pass';
+                const isNote = item.status === 'note';
+                const hasError = Boolean(invalidFields[`check_${item.key}`]);
+                const selectedCount = item.selected_notes?.length || 0;
+                return (
+                  <div
+                    key={item.key}
+                    className={`py-3 first:pt-1 last:pb-0.5 space-y-2 ${
+                      hasError ? 'rounded-xl px-2 bg-[#B71919]/6' : ''
+                    }`}
+                  >
+                    {/* Line 1: Full check title without truncation */}
+                    <div className="text-[13px] font-semibold text-[#062F4A] dark:text-slate-100 leading-snug">
+                      {idx + 1}. {getCheckItemLabel(item, lang)}
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 shrink-0">
+                    {/* Line 2: Two radio-dot choices (Pass / Alert) + % stepper */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setCheckStatus(item.key, 'pass')}
+                          aria-pressed={isPass}
+                          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                            isPass
+                              ? 'bg-[#08734A] text-white border-[#08734A]'
+                              : hasError && item.status === 'pending'
+                                ? 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-[#B71919]/60'
+                                : 'bg-[#F8FAFC] dark:bg-[#081520] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#244861] hover:border-[#08734A]/50'
+                          }`}
+                        >
+                          <span
+                            className={`w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
+                              isPass
+                                ? 'border-white bg-white/20'
+                                : 'border-slate-400 dark:border-slate-500'
+                            }`}
+                          >
+                            {isPass && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          </span>
+                          <span>{isEn ? 'Pass' : 'سليم'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setCheckStatus(item.key, 'note')}
+                          aria-pressed={isNote}
+                          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                            isNote
+                              ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441]'
+                              : hasError && item.status === 'pending'
+                                ? 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-[#B71919]/60'
+                                : 'bg-[#F8FAFC] dark:bg-[#081520] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#244861] hover:border-[#D9A441]/60'
+                          }`}
+                        >
+                          <span
+                            className={`w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
+                              isNote
+                                ? 'border-[#062F4A] bg-[#062F4A]/15'
+                                : 'border-slate-400 dark:border-slate-500'
+                            }`}
+                          >
+                            {isNote && <span className="w-1.5 h-1.5 rounded-full bg-[#062F4A]" />}
+                          </span>
+                          <span>{isEn ? 'Alert' : 'تنبيه'}</span>
+                        </button>
+                      </div>
+
                       <div
                         dir="ltr"
-                        className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] overflow-hidden"
+                        className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] overflow-hidden shrink-0"
                       >
                         <button
                           type="button"
@@ -965,164 +1106,178 @@ export function NewInspectionTab({
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('select');
-                          setPopupCheckKey((prev) => (prev === item.key ? null : item.key));
-                        }}
-                        className={`min-h-[34px] px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                          isNote || selectedCount > 0
-                            ? 'border-[#D9A441]/70 bg-[#D9A441]/15 text-[#9A6B12] dark:text-[#FBBF24]'
-                            : 'border-slate-200 dark:border-[#244861] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                        }`}
-                      >
-                        <span>
-                          {selectedCount > 0
-                            ? isEn
-                              ? `Alerts (${selectedCount})`
-                              : `التنبيهات (${selectedCount})`
-                            : isEn
-                              ? 'Alerts'
-                              : 'التنبيهات'}
-                        </span>
-                        <ChevronDown className="w-3 h-3" />
-                      </button>
                     </div>
-                  </div>
 
-                  {/* Line 3: Selected advisories preview or prompt if marked X without reason */}
-                  {item.note ? (
-                    <button
-                      type="button"
-                      onClick={() => setPopupCheckKey(item.key)}
-                      className="w-full text-start text-[11px] text-[#9A6B12] dark:text-[#FBBF24] bg-[#D9A441]/10 rounded-lg px-2.5 py-1.5 leading-snug hover:bg-[#D9A441]/15 transition-colors"
-                    >
-                      {item.note}
-                    </button>
-                  ) : isNote ? (
-                    <button
-                      type="button"
-                      onClick={() => setPopupCheckKey(item.key)}
-                      className="w-full text-start text-[11px] font-medium text-[#B71919] dark:text-[#FCA5A5] bg-[#B71919]/8 rounded-lg px-2.5 py-1.5"
-                    >
-                      {isEn
-                        ? 'Tap to select advisories for this alert'
-                        : 'اضغط لاختيار سبب التنبيه من القائمة'}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
+                    {/* Line 3: Inline textbox shown ONLY when Alert ("تنبيه") is selected */}
+                    {isNote && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <input
+                          type="text"
+                          value={item.note}
+                          onChange={(e) => updateInlineCheckNote(item.key, e.target.value)}
+                          placeholder={
+                            isEn ? 'Write alert details...' : 'اكتب ملاحظة التنبيه هنا...'
+                          }
+                          className={`flex-1 min-w-0 min-h-[38px] px-3 rounded-xl border bg-[#F8FAFC] dark:bg-[#081520] text-xs text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D9A441] ${
+                            hasError
+                              ? 'input-error-glow'
+                              : 'border-[#D9A441]/60 dark:border-[#D9A441]/45'
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('select');
+                            setPopupCheckKey((prev) => (prev === item.key ? null : item.key));
+                          }}
+                          className="min-h-[38px] px-2.5 rounded-xl border border-[#D9A441]/60 bg-[#D9A441]/12 text-[#9A6B12] dark:text-[#FBBF24] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap hover:bg-[#D9A441]/20 transition-colors"
+                        >
+                          <span>
+                            {selectedCount > 0
+                              ? isEn
+                                ? `Presets (${selectedCount})`
+                                : `جاهز (${selectedCount})`
+                              : isEn
+                                ? 'Presets'
+                                : 'جاهز'}
+                          </span>
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* 4. Photos (up to 4) */}
-        <section className={`${baseCardClass} space-y-2.5 ${photosComplete ? 'card-completed' : ''}`}>
+        <section className={`${baseCardClass} ${photosComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={isEn ? 'Vehicle Photos' : 'صور المركبة'}
             complete={photosComplete}
             counter={`${photosCount}/${PHOTO_SLOTS.length}`}
+            open={openSections.photos}
+            onToggle={() => toggleSection('photos')}
           />
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {PHOTO_SLOTS.map(({ slot, label }) => {
-              const photo = photos[slot];
-              const isCompressing = compressingSlot === slot;
-              const slotLabel = getPhotoSlotLabel(slot, label, lang);
-              return (
-                <div
-                  key={slot}
-                  className={`rounded-xl border overflow-hidden transition-colors ${
-                    photo
-                      ? 'border-[#1F8B55]/60 bg-[#F8FAFC] dark:bg-[#081520]'
-                      : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]'
-                  }`}
-                >
-                  <input
-                    ref={(el) => {
-                      fileInputRefs.current[slot] = el;
-                    }}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    onChange={(e) => handlePhotoSelect(slot, label, e.target.files?.[0])}
-                  />
+          {openSections.photos && (
+            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+              {PHOTO_SLOTS.map(({ slot, label }) => {
+                const photo = photos[slot];
+                const isCompressing = compressingSlot === slot;
+                const slotLabel = getPhotoSlotLabel(slot, label, lang);
+                return (
+                  <div
+                    key={slot}
+                    className={`rounded-xl border overflow-hidden transition-colors ${
+                      photo
+                        ? 'border-[#1F8B55]/60 bg-[#F8FAFC] dark:bg-[#081520]'
+                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]'
+                    }`}
+                  >
+                    <input
+                      ref={(el) => {
+                        fileInputRefs.current[slot] = el;
+                      }}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => handlePhotoSelect(slot, label, e.target.files?.[0])}
+                    />
 
-                  {photo ? (
-                    <div className="relative aspect-[16/10]">
-                      <img
-                        src={photo.dataUrl}
-                        alt={slotLabel}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5 flex items-end justify-between gap-1.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-medium text-white truncate">
-                            {slotLabel}
+                    {photo ? (
+                      <div className="relative aspect-[16/10]">
+                        <img
+                          src={photo.dataUrl}
+                          alt={slotLabel}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5 flex items-end justify-between gap-1.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-white truncate">
+                              {slotLabel}
+                            </div>
+                            <div className="text-[10px] text-white/80 tabular-nums">
+                              {photo.sizeKb} KB
+                            </div>
                           </div>
-                          <div className="text-[10px] text-white/80 tabular-nums">
-                            {photo.sizeKb} KB
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removePhoto(slot)}
+                            className="min-w-[32px] min-h-[32px] rounded-lg bg-black/55 hover:bg-[#B71919] text-white inline-flex items-center justify-center shrink-0 transition-colors"
+                            aria-label={isEn ? `Remove ${slotLabel}` : `حذف صورة ${slotLabel}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => removePhoto(slot)}
-                          className="min-w-[32px] min-h-[32px] rounded-lg bg-black/55 hover:bg-[#B71919] text-white inline-flex items-center justify-center shrink-0 transition-colors"
-                          aria-label={isEn ? `Remove ${slotLabel}` : `حذف صورة ${slotLabel}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
                       </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isCompressing}
-                      onClick={() => fileInputRefs.current[slot]?.click()}
-                      className="w-full aspect-[16/10] flex flex-col items-center justify-center gap-1 px-2 text-center hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors disabled:opacity-60"
-                    >
-                      {isCompressing ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-[#07558B]" />
-                      ) : (
-                        <Camera className="w-5 h-5 text-[#07558B] dark:text-[#60A5FA]" />
-                      )}
-                      <span className="text-[11px] font-medium text-[#062F4A] dark:text-slate-200 leading-tight">
-                        {slotLabel}
-                      </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
-                        <Upload className="w-2.5 h-2.5" />
-                        {isEn ? 'Upload' : 'رفع صورة'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isCompressing}
+                        onClick={() => fileInputRefs.current[slot]?.click()}
+                        className="w-full aspect-[16/10] flex flex-col items-center justify-center gap-1 px-2 text-center hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors disabled:opacity-60"
+                      >
+                        {isCompressing ? (
+                          <Loader2 className="w-5 h-5 animate-spin text-[#07558B]" />
+                        ) : (
+                          <Camera className="w-5 h-5 text-[#07558B] dark:text-[#60A5FA]" />
+                        )}
+                        <span className="text-[11px] font-medium text-[#062F4A] dark:text-slate-200 leading-tight">
+                          {slotLabel}
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                          <Upload className="w-2.5 h-2.5" />
+                          {isEn ? 'Upload' : 'رفع صورة'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        {/* 5. Technician Notes (BEFORE Center Work & Final Verdict) */}
-        <section className={`${baseCardClass} space-y-2`}>
-          <label htmlFor="tech-notes" className="block text-xs font-bold text-[#062F4A] dark:text-slate-100">
-            {isEn ? 'Technician Notes' : 'ملاحظات الفني'}
-          </label>
-          <textarea
-            id="tech-notes"
-            rows={2}
-            value={technicianNotes}
-            onChange={(e) => setTechnicianNotes(e.target.value)}
-            placeholder={isEn ? 'Additional notes...' : 'أي ملاحظات إضافية عن حالة السيارة...'}
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+        {/* 5. Technician Notes (Collapsible optional card) */}
+        <section
+          className={`${baseCardClass} ${technicianNotes.trim().length > 0 ? 'card-completed' : ''}`}
+        >
+          <SectionHeader
+            title={isEn ? 'Technician Notes (Optional)' : 'ملاحظات الفني (اختياري)'}
+            complete={technicianNotes.trim().length > 0}
+            counter={
+              technicianNotes.trim().length > 0
+                ? isEn
+                  ? 'Added'
+                  : 'تمت الإضافة'
+                : undefined
+            }
+            open={openSections.notes}
+            onToggle={() => toggleSection('notes')}
+            showCircle={false}
           />
+          {openSections.notes && (
+            <div className="mt-2.5">
+              <textarea
+                id="tech-notes"
+                rows={2}
+                value={technicianNotes}
+                onChange={(e) => setTechnicianNotes(e.target.value)}
+                placeholder={
+                  isEn ? 'Additional notes...' : 'أي ملاحظات إضافية عن حالة السيارة...'
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+              />
+            </div>
+          )}
         </section>
 
         {/* 6. Services Performed by Center & Enforced Invoice Tracking */}
-        <section
-          className={`${baseCardClass} space-y-3 ${centerWorkComplete ? 'card-completed' : ''}`}
-        >
+        <section className={`${baseCardClass} ${centerWorkComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={
               isEn
@@ -1141,169 +1296,175 @@ export function NewInspectionTab({
                     : 'فحص فقط'
                   : undefined
             }
+            open={openSections.centerWork}
+            onToggle={() => toggleSection('centerWork')}
           />
 
-          {/* Quick Multi-Select Services Grid */}
-          <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-2">
-              <Wrench className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
-              <span>
-                {isEn
-                  ? 'Select any work/service done for the captain (optional):'
-                  : 'اختر الأعمال أو الصيانة المنفذة للكابتن بالمركز (إن وجدت):'}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {CENTER_SERVICE_OPTIONS.map((svc) => {
-                const active = selectedServices.includes(svc.id);
-                return (
-                  <button
-                    key={svc.id}
-                    type="button"
-                    onClick={() => toggleCenterService(svc.id)}
-                    className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold flex items-center gap-2 transition-colors ${
-                      active
-                        ? 'border-[#30649C] bg-[#30649C]/12 text-[#062F4A] dark:text-white'
-                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                    }`}
-                  >
-                    <span
-                      className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                        active
-                          ? 'bg-[#30649C] border-[#30649C] text-white'
-                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0D202E]'
-                      }`}
-                    >
-                      {active && <Check className="w-3 h-3" strokeWidth={3} />}
-                    </span>
-                    <span className="leading-snug">{isEn ? svc.en : svc.ar}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {openSections.centerWork && (
+            <div className="space-y-3 mt-2.5">
+              {/* Quick Multi-Select Services Grid */}
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-2">
+                  <Wrench className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+                  <span>
+                    {isEn
+                      ? 'Select any work/service done for the captain (optional):'
+                      : 'اختر الأعمال أو الصيانة المنفذة للكابتن بالمركز (إن وجدت):'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {CENTER_SERVICE_OPTIONS.map((svc) => {
+                    const active = selectedServices.includes(svc.id);
+                    return (
+                      <button
+                        key={svc.id}
+                        type="button"
+                        onClick={() => toggleCenterService(svc.id)}
+                        className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold flex items-center gap-2 transition-colors ${
+                          active
+                            ? 'border-[#30649C] bg-[#30649C]/12 text-[#062F4A] dark:text-white'
+                            : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                            active
+                              ? 'bg-[#30649C] border-[#30649C] text-white'
+                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0D202E]'
+                          }`}
+                        >
+                          {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                        </span>
+                        <span className="leading-snug">{isEn ? svc.en : svc.ar}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Custom Service Input */}
-          <div>
-            <label className={labelClass}>
-              {isEn ? 'Other Service Performed (Optional)' : 'خدمة إضافية أخرى (اختياري)'}
-            </label>
-            <input
-              type="text"
-              value={customService}
-              onChange={(e) => {
-                const val = e.target.value;
-                setCustomService(val);
-                if (val.trim().length > 0 || selectedServices.length > 0) {
-                  setInvoiceChoice('issued');
-                }
-              }}
-              placeholder={
-                isEn ? 'e.g. Battery replacement or wiper blades' : 'مثال: تغيير بطارية أو مساحات'
-              }
-              className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
-            />
-          </div>
-
-          {/* Invoice Toggle + Enforced Invoice Fields */}
-          <div className="pt-2 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#062F4A] dark:text-slate-200">
-              <Receipt className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
-              <span>
-                {isEn ? 'Was an invoice issued to the captain?' : 'هل تم إصدار فاتورة للكابتن؟'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={hasAnyCenterService}
-                onClick={() => {
-                  triggerHaptic('select');
-                  setInvoiceChoice('none');
-                  if (invalidFields.invoiceNumber) {
-                    setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
+              {/* Custom Service Input */}
+              <div>
+                <label className={labelClass}>
+                  {isEn ? 'Other Service Performed (Optional)' : 'خدمة إضافية أخرى (اختياري)'}
+                </label>
+                <input
+                  type="text"
+                  value={customService}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCustomService(val);
+                    if (val.trim().length > 0 || selectedServices.length > 0) {
+                      setInvoiceChoice('issued');
+                    }
+                  }}
+                  placeholder={
+                    isEn ? 'e.g. Battery replacement or wiper blades' : 'مثال: تغيير بطارية أو مساحات'
                   }
-                }}
-                className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
-                  !invoiceIssued && invoiceChoice === 'none'
-                    ? 'border-[#08734A] bg-[#08734A] text-white'
-                    : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
-                }`}
-              >
-                {isEn ? 'No — Inspection Only' : 'لا — فحص فقط'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('select');
-                  setInvoiceChoice('issued');
-                }}
-                className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors ${
-                  invoiceIssued
-                    ? 'border-[#30649C] bg-[#30649C] text-white'
-                    : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
-                }`}
-              >
-                {isEn ? 'Yes — Invoice Issued' : 'نعم — صدرت فاتورة'}
-              </button>
-            </div>
+                  className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
+                />
+              </div>
 
-            {hasAnyCenterService && (
-              <p className="text-[11px] font-medium text-[#9A6B12] dark:text-[#FBBF24] bg-[#D9A441]/12 rounded-lg px-2.5 py-1.5 leading-snug">
-                {isEn
-                  ? 'An invoice number is required whenever center services are performed.'
-                  : 'إدخال رقم الفاتورة إلزامي طالما تم تنفيذ خدمات أو صيانة بالمركز.'}
-              </p>
-            )}
+              {/* Invoice Toggle + Enforced Invoice Fields */}
+              <div className="pt-2 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#062F4A] dark:text-slate-200">
+                  <Receipt className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+                  <span>
+                    {isEn ? 'Was an invoice issued to the captain?' : 'هل تم إصدار فاتورة للكابتن؟'}
+                  </span>
+                </div>
 
-            {invoiceIssued && (
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div>
-                  <label className={labelClass}>
-                    {isEn ? 'Invoice Number *' : 'رقم الفاتورة *'}
-                  </label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={invoiceNumber}
-                    onChange={(e) => {
-                      setInvoiceNumber(e.target.value);
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={hasAnyCenterService}
+                    onClick={() => {
+                      triggerHaptic('select');
+                      setInvoiceChoice('none');
                       if (invalidFields.invoiceNumber) {
                         setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
                       }
                     }}
-                    placeholder="INV-1042"
-                    className={`${inputBaseClass} text-start tabular-nums ${
-                      invalidFields.invoiceNumber
-                        ? 'input-error-glow'
-                        : 'border-slate-300 dark:border-[#244861]'
+                    className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                      !invoiceIssued && invoiceChoice === 'none'
+                        ? 'border-[#08734A] bg-[#08734A] text-white'
+                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
                     }`}
-                  />
+                  >
+                    {isEn ? 'No — Inspection Only' : 'لا — فحص فقط'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('select');
+                      setInvoiceChoice('issued');
+                    }}
+                    className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                      invoiceIssued
+                        ? 'border-[#30649C] bg-[#30649C] text-white'
+                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
+                    }`}
+                  >
+                    {isEn ? 'Yes — Invoice Issued' : 'نعم — صدرت فاتورة'}
+                  </button>
                 </div>
-                <div>
-                  <label className={labelClass}>
-                    {isEn ? 'Amount (EGP)' : 'إجمالي الفاتورة (ج.م)'}
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    dir="ltr"
-                    value={invoiceAmount}
-                    onChange={(e) => setInvoiceAmount(e.target.value)}
-                    placeholder="450"
-                    className={`${inputBaseClass} text-start tabular-nums border-slate-300 dark:border-[#244861]`}
-                  />
-                </div>
+
+                {hasAnyCenterService && (
+                  <p className="text-[11px] font-medium text-[#9A6B12] dark:text-[#FBBF24] bg-[#D9A441]/12 rounded-lg px-2.5 py-1.5 leading-snug">
+                    {isEn
+                      ? 'An invoice number is required whenever center services are performed.'
+                      : 'إدخال رقم الفاتورة إلزامي طالما تم تنفيذ خدمات أو صيانة بالمركز.'}
+                  </p>
+                )}
+
+                {invoiceIssued && (
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label className={labelClass}>
+                        {isEn ? 'Invoice Number *' : 'رقم الفاتورة *'}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={invoiceNumber}
+                        onChange={(e) => {
+                          setInvoiceNumber(e.target.value);
+                          if (invalidFields.invoiceNumber) {
+                            setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
+                          }
+                        }}
+                        placeholder="INV-1042"
+                        className={`${inputBaseClass} text-start tabular-nums ${
+                          invalidFields.invoiceNumber
+                            ? 'input-error-glow'
+                            : 'border-slate-300 dark:border-[#244861]'
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>
+                        {isEn ? 'Amount (EGP)' : 'إجمالي الفاتورة (ج.م)'}
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        dir="ltr"
+                        value={invoiceAmount}
+                        onChange={(e) => setInvoiceAmount(e.target.value)}
+                        placeholder="450"
+                        className={`${inputBaseClass} text-start tabular-nums border-slate-300 dark:border-[#244861]`}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </section>
 
-        {/* 6. Final Verdict (LAST card right before Submit button) */}
+        {/* 7. Final Verdict (Collapsible LAST card right before Submit button) */}
         <section
-          className={`${baseCardClass} space-y-2.5 ${verdictComplete ? 'card-completed' : ''} ${
+          className={`${baseCardClass} ${verdictComplete ? 'card-completed' : ''} ${
             invalidFields.verdict ? 'input-error-glow' : ''
           }`}
         >
@@ -1311,39 +1472,43 @@ export function NewInspectionTab({
             title={isEn ? 'Final Technical Verdict' : 'التقييم الفني النهائي'}
             complete={verdictComplete}
             counter={verdictComplete ? '1/1' : '0/1'}
+            open={openSections.verdict}
+            onToggle={() => toggleSection('verdict')}
           />
-          <div className="grid grid-cols-3 gap-2">
-            {(['fit', 'conditional', 'unfit'] as InspectionVerdict[]).map((value) => {
-              const active = verdict === value;
-              const activeClasses =
-                value === 'fit'
-                  ? 'bg-[#08734A] text-white border-[#08734A]'
-                  : value === 'conditional'
-                    ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441]'
-                    : 'bg-[#B71919] text-white border-[#B71919]';
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('select');
-                    setVerdict(value);
-                    if (invalidFields.verdict) setInvalidFields((p) => ({ ...p, verdict: false }));
-                  }}
-                  className={`min-h-[42px] px-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap truncate ${
-                    active
-                      ? activeClasses
-                      : 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-slate-200 dark:border-[#244861] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                  }`}
-                >
-                  {value === 'fit' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-                  {value === 'conditional' && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
-                  {value === 'unfit' && <XCircle className="w-3.5 h-3.5 shrink-0" />}
-                  <span className="truncate">{getVerdictLabel(value, lang)}</span>
-                </button>
-              );
-            })}
-          </div>
+          {openSections.verdict && (
+            <div className="grid grid-cols-3 gap-2 mt-2.5">
+              {(['fit', 'conditional', 'unfit'] as InspectionVerdict[]).map((value) => {
+                const active = verdict === value;
+                const activeClasses =
+                  value === 'fit'
+                    ? 'bg-[#08734A] text-white border-[#08734A]'
+                    : value === 'conditional'
+                      ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441]'
+                      : 'bg-[#B71919] text-white border-[#B71919]';
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('select');
+                      setVerdict(value);
+                      if (invalidFields.verdict) setInvalidFields((p) => ({ ...p, verdict: false }));
+                    }}
+                    className={`min-h-[42px] px-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap truncate ${
+                      active
+                        ? activeClasses
+                        : 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-slate-200 dark:border-[#244861] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    }`}
+                  >
+                    {value === 'fit' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                    {value === 'conditional' && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
+                    {value === 'unfit' && <XCircle className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="truncate">{getVerdictLabel(value, lang)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Final Submit Button right after Final Verdict */}
@@ -1427,13 +1592,13 @@ export function NewInspectionTab({
 
             <div className="pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
               <label className={labelClass}>
-                {isEn ? 'Additional Custom Note (Optional)' : 'ملاحظة إضافية أخرى (اختياري)'}
+                {isEn ? 'Alert Note Text' : 'نص التنبيه'}
               </label>
               <input
                 type="text"
-                value={customCheckNotes[activePopupItem.key] || ''}
-                onChange={(e) => updateCustomCheckNote(activePopupItem.key, e.target.value)}
-                placeholder={isEn ? 'Type custom remark...' : 'أضف تنبيه إضافي إن وجد...'}
+                value={activePopupItem.note}
+                onChange={(e) => updateInlineCheckNote(activePopupItem.key, e.target.value)}
+                placeholder={isEn ? 'Type custom remark...' : 'اكتب أو عدّل نص التنبيه...'}
                 className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
               />
             </div>

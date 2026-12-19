@@ -196,7 +196,10 @@ const CHECK_ITEM_EN: Record<InspectionCheckItem['key'], string> = {
   body_clean: 'Exterior Body & Cleanliness',
 };
 
-export function getCheckItemLabel(item: InspectionCheckItem, lang: PortalLang): string {
+export function getCheckItemLabel(
+  item: Pick<InspectionCheckItem, 'key' | 'label'>,
+  lang: PortalLang
+): string {
   return lang === 'en' ? CHECK_ITEM_EN[item.key] || item.label : item.label;
 }
 
