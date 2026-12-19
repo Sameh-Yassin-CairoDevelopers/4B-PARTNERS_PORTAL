@@ -182,11 +182,18 @@ export function getVehicleCategoryLabel(category: VehicleCategory, lang: PortalL
 }
 
 const CHECK_ITEM_EN: Record<InspectionCheckItem['key'], string> = {
-  engine: 'Engine & Cooling System',
-  brakes: 'Brakes, Tires & Suspension',
+  engine: 'Engine',
+  cooling: 'Cooling System',
+  brakes: 'Brakes & Suspension',
+  tires: 'Tires',
+  ac: 'Air Conditioning',
+  electric_lights: 'Electrical & Lighting',
+  body: 'Exterior Body',
+  cleanliness: 'General Cleanliness',
+  safety_kit: 'Fire Extinguisher, Triangle & Spare',
+  // Legacy keys
   ac_electric: 'A/C, Electrical & Lighting',
   body_clean: 'Exterior Body & Cleanliness',
-  safety_kit: 'Fire Extinguisher, Triangle & Spare',
 };
 
 export function getCheckItemLabel(item: InspectionCheckItem, lang: PortalLang): string {

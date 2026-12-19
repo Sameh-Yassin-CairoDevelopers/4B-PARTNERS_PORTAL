@@ -307,10 +307,10 @@ export function InspectionDetailSheet({
                   </dl>
                 </section>
 
-                {/* 5 checks */}
+                {/* Detailed checks */}
                 <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
                   <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                    {isEn ? '5-Point Checklist' : 'بنود الفحص الخمسة'}
+                    {isEn ? 'Detailed Inspection Checklist' : 'جدول الفحص التفصيلي'}
                   </h3>
                   <ul className="divide-y divide-slate-100 dark:divide-[#173042]">
                     {inspection.checks.map((item) => {
@@ -321,20 +321,27 @@ export function InspectionDetailSheet({
                             <span className="text-[#062F4A] dark:text-slate-100">
                               {getCheckItemLabel(item, lang)}
                             </span>
-                            <span
-                              className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
-                                passed
-                                  ? 'text-[#08734A] dark:text-[#34D399]'
-                                  : 'text-[#9A6B12] dark:text-[#D9A441]'
-                              }`}
-                            >
-                              {passed ? (
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              ) : (
-                                <AlertTriangle className="w-3.5 h-3.5" />
+                            <div className="inline-flex items-center gap-2 shrink-0">
+                              {typeof item.score === 'number' && (
+                                <span className="text-xs font-bold tabular-nums text-[#062F4A] dark:text-slate-200">
+                                  {item.score}%
+                                </span>
                               )}
-                              {passed ? (isEn ? 'Pass' : 'ناجح') : isEn ? 'Note' : 'يحتاج ملاحظة'}
-                            </span>
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                                  passed
+                                    ? 'text-[#08734A] dark:text-[#34D399]'
+                                    : 'text-[#9A6B12] dark:text-[#D9A441]'
+                                }`}
+                              >
+                                {passed ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                ) : (
+                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                )}
+                                {passed ? (isEn ? 'Pass' : 'سليم') : isEn ? 'Alert' : 'تنبيه'}
+                              </span>
+                            </div>
                           </div>
                           {item.note && (
                             <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{item.note}</p>

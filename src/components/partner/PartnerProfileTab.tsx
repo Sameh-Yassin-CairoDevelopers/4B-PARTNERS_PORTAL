@@ -1,4 +1,4 @@
-import { LogOut, MapPin, Phone } from 'lucide-react';
+import { CheckCircle2, Circle, LogOut, MapPin, Phone } from 'lucide-react';
 import {
   getPartnerCategoryLabel,
   getPartnerDisplayName,
@@ -16,6 +16,8 @@ interface PartnerProfileTabProps {
   user: PortalUser;
   partner: Partner | null;
   branches: PartnerBranch[];
+  selectedBranchId: string;
+  onSelectBranch: (branchId: string) => void;
   theme: PortalTheme;
   onChangeTheme: (theme: PortalTheme) => void;
   onLogout: () => void;
@@ -26,6 +28,8 @@ export function PartnerProfileTab({
   user,
   partner,
   branches,
+  selectedBranchId,
+  onSelectBranch,
   theme,
   onChangeTheme,
   onLogout,
@@ -93,44 +97,72 @@ export function PartnerProfileTab({
         )}
       </section>
 
-      {/* Branches */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5">
-        <h2 className="text-xs font-bold text-[#062F4A] dark:text-slate-100 mb-2">
-          {lang === 'ar' ? `الفروع (${branches.length})` : `Branches (${branches.length})`}
-        </h2>
+      {/* Branches — selectable working branch */}
+      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold text-[#062F4A] dark:text-slate-100">
+            {lang === 'ar' ? `فرع العمل (${branches.length})` : `Working Branch (${branches.length})`}
+          </h2>
+          {branches.length > 1 && (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {lang === 'ar' ? 'اختر فرع الفحص' : 'Tap to switch'}
+            </span>
+          )}
+        </div>
         {branches.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {lang === 'ar' ? 'لا توجد فروع مسجلة' : 'No registered branches'}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-[#1D3A4F]">
-            {branches.map((branch) => (
-              <li key={branch.id} className="py-2.5 first:pt-1 last:pb-0.5 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs sm:text-sm font-semibold text-[#062F4A] dark:text-slate-100">
-                    {branch.branch_name}
-                  </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums" dir="ltr">
-                    {branch.branch_code}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span>
-                    {branch.governorate}
-                    {branch.area ? ` — ${branch.area}` : ''}
-                    {branch.address ? ` · ${branch.address}` : ''}
-                  </span>
-                </p>
-                {branch.phone && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 tabular-nums">
-                    <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                    <span dir="ltr">{branch.phone}</span>
-                    {branch.working_hours && <span>· {branch.working_hours}</span>}
-                  </p>
-                )}
-              </li>
-            ))}
+          <ul className="space-y-2">
+            {branches.map((branch) => {
+              const isSelected = branch.id === selectedBranchId;
+              return (
+                <li key={branch.id}>
+                  <button
+                    type="button"
+                    disabled={!branch.is_active}
+                    onClick={() => onSelectBranch(branch.id)}
+                    className={`w-full text-start rounded-xl border p-2.5 transition-colors flex items-start gap-2.5 disabled:opacity-50 ${
+                      isSelected
+                        ? 'card-completed'
+                        : 'border-slate-200 dark:border-[#1D3A4F] bg-[#F8FAFC] dark:bg-[#081520] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    }`}
+                  >
+                    {isSelected ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#1F8B55] dark:text-[#34D399] shrink-0 mt-0.5" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+                          {branch.branch_name}
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0" dir="ltr">
+                          {branch.branch_code}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate">
+                          {branch.governorate}
+                          {branch.area ? ` — ${branch.area}` : ''}
+                          {branch.address ? ` · ${branch.address}` : ''}
+                        </span>
+                      </p>
+                      {branch.phone && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 tabular-nums">
+                          <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span dir="ltr">{branch.phone}</span>
+                          {branch.working_hours && <span>· {branch.working_hours}</span>}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

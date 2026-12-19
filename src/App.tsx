@@ -105,6 +105,7 @@ export default function App() {
   const [adPartners, setAdPartners] = useState<AdvertisingPartner[]>([]);
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   useEffect(() => {
@@ -186,6 +187,51 @@ export default function App() {
     }
   }, [user, loadWorkspaceData]);
 
+  useEffect(() => {
+    if (!user || user.role !== 'field_partner') return;
+    const active = branches.filter((b) => b.is_active);
+    if (active.length === 0) {
+      setSelectedBranchId('');
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`4b-partner-branch-${user.id}`);
+      if (saved && active.some((b) => b.id === saved)) {
+        setSelectedBranchId(saved);
+        return;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setSelectedBranchId((prev) =>
+      prev && active.some((b) => b.id === prev) ? prev : active[0].id
+    );
+  }, [user, branches]);
+
+  const handleSelectBranch = useCallback(
+    (branchId: string) => {
+      setSelectedBranchId(branchId);
+      triggerHaptic('select');
+      if (user) {
+        try {
+          localStorage.setItem(`4b-partner-branch-${user.id}`, branchId);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      const chosen = branches.find((b) => b.id === branchId);
+      if (chosen) {
+        notify(
+          'success',
+          isEn
+            ? `Active branch set to ${chosen.branch_name}`
+            : `تم تحديد فرع العمل: ${chosen.branch_name}`
+        );
+      }
+    },
+    [user, branches, notify, isEn]
+  );
+
   const handleLogout = useCallback(() => {
     if (user) {
       logActivity({
@@ -204,6 +250,7 @@ export default function App() {
     setUsers([]);
     setAdPartners([]);
     setAccountSheetOpen(false);
+    setSelectedBranchId('');
     setPartnerTab('new');
     setAdminTab('inspections');
   }, [user]);
@@ -438,6 +485,7 @@ export default function App() {
           <NewInspectionTab
             user={user}
             branches={branches}
+            selectedBranchId={selectedBranchId}
             onCreated={handleInspectionCreated}
             onNotify={notify}
           />
@@ -454,6 +502,8 @@ export default function App() {
             user={user}
             partner={currentPartner}
             branches={branches}
+            selectedBranchId={selectedBranchId}
+            onSelectBranch={handleSelectBranch}
             theme={theme}
             onChangeTheme={handleChangeTheme}
             onLogout={handleLogout}

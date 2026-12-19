@@ -19,10 +19,17 @@ export type VehicleCategory =
 
 export type InspectionCheckKey =
   | 'engine'
+  | 'cooling'
   | 'brakes'
+  | 'tires'
+  | 'ac'
+  | 'electric_lights'
+  | 'body'
+  | 'cleanliness'
+  | 'safety_kit'
+  // Legacy keys preserved for reading older saved records
   | 'ac_electric'
-  | 'body_clean'
-  | 'safety_kit';
+  | 'body_clean';
 
 export type InspectionCheckStatus = 'pass' | 'note';
 
@@ -108,6 +115,8 @@ export interface InspectionCheckItem {
   label: string;
   status: InspectionCheckStatus;
   note: string;
+  score?: number;
+  selected_notes?: string[];
 }
 
 export interface InspectionPhotoItem {
@@ -176,11 +185,15 @@ export const VEHICLE_CATEGORIES: VehicleCategory[] = [
 ];
 
 export const DEFAULT_INSPECTION_CHECKS: InspectionCheckItem[] = [
-  { key: 'engine', label: 'المحرك ودورة التبريد', status: 'pass', note: '' },
-  { key: 'brakes', label: 'المكابح والإطارات والعفشة', status: 'pass', note: '' },
-  { key: 'ac_electric', label: 'التكييف والكهرباء والإضاءة', status: 'pass', note: '' },
-  { key: 'body_clean', label: 'الهيكل والنظافة العامة', status: 'pass', note: '' },
-  { key: 'safety_kit', label: 'طفاية الحريق والمثلث والإستبن', status: 'pass', note: '' },
+  { key: 'engine', label: 'المحرك', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'cooling', label: 'دورة التبريد', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'brakes', label: 'المكابح والعفشة', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'tires', label: 'الإطارات', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'ac', label: 'التكييف', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'electric_lights', label: 'الكهرباء والإضاءة', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'body', label: 'الهيكل الخارجي', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'cleanliness', label: 'النظافة العامة', status: 'pass', score: 90, selected_notes: [], note: '' },
+  { key: 'safety_kit', label: 'طفاية الحريق والمثلث والإستبن', status: 'pass', score: 100, selected_notes: [], note: '' },
 ];
 
 export const PHOTO_SLOTS: {
