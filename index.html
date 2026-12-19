@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" href="./assets/aistudio/4B_2b153a4a.png" />
     <link rel="apple-touch-icon" href="./assets/aistudio/4B_2b153a4a.png" />
     <title>بوابة شركاء 4B</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <meta
       name="description"
       content="بوابة مستقلة لإدارة الشركاء الميدانيين وكشوفات فحص سيارات الكباتن لتطبيق 4B — شركة مشاوير للمنصات الرقمية (القاهرة)."
@@ -36,6 +36,34 @@
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}
+
+        function showFatalError(msg) {
+          var root = document.getElementById('root');
+          if (!root || root.children.length > 0) return;
+          var box = document.createElement('div');
+          box.setAttribute('dir', 'rtl');
+          box.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#F8FAFC;color:#062F4A;font-family:sans-serif;text-align:center;';
+          var card = document.createElement('div');
+          card.style.cssText = 'max-width:360px;width:100%;background:#fff;border:1px solid #CBD5E1;border-radius:16px;padding:20px;';
+          var title = document.createElement('h1');
+          title.textContent = 'تعذر تحميل التطبيق';
+          title.style.cssText = 'font-size:18px;font-weight:700;margin:0 0 8px;';
+          var desc = document.createElement('p');
+          desc.textContent = msg || 'حدث خطأ أثناء تشغيل الملفات.';
+          desc.style.cssText = 'font-size:13px;color:#475569;margin:0;word-break:break-word;';
+          card.appendChild(title);
+          card.appendChild(desc);
+          box.appendChild(card);
+          root.appendChild(box);
+        }
+
+        window.addEventListener('error', function (ev) {
+          showFatalError(ev && ev.message ? ev.message : 'خطأ في تحميل أحد ملفات التطبيق');
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+          var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'خطأ غير معالج';
+          showFatalError(reason);
+        });
       })();
     </script>
   </head>
