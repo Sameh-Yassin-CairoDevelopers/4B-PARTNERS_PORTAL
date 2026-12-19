@@ -77,7 +77,7 @@
 }
 
 .bottom-nav-clearance {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .tabular-nums {

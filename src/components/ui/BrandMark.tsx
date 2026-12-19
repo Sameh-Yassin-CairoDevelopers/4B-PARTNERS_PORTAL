@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 interface BrandMarkProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'header' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
@@ -13,13 +13,20 @@ export function BrandMark({ size = 'md', className = '' }: BrandMarkProps) {
   const dims =
     size === 'sm'
       ? 'w-10 h-10 rounded-xl'
-      : size === 'lg'
-        ? 'w-24 h-24 rounded-3xl'
-        : size === 'xl'
-          ? 'w-28 h-28 rounded-3xl'
-          : 'w-14 h-14 rounded-2xl';
+      : size === 'header'
+        ? 'w-12 h-12 rounded-2xl'
+        : size === 'lg'
+          ? 'w-24 h-24 rounded-3xl'
+          : size === 'xl'
+            ? 'w-28 h-28 rounded-3xl'
+            : 'w-14 h-14 rounded-2xl';
 
-  const imgScale = size === 'sm' ? 'scale-[1.45]' : 'scale-[1.35]';
+  const imgScale =
+    size === 'header'
+      ? 'scale-[1.52]'
+      : size === 'sm'
+        ? 'scale-[1.45]'
+        : 'scale-[1.38]';
 
   if (failed) {
     return (
@@ -36,7 +43,7 @@ export function BrandMark({ size = 'md', className = '' }: BrandMarkProps) {
 
   return (
     <div
-      className={`${dims} inline-flex items-center justify-center bg-white border border-slate-200/80 dark:border-white/15 overflow-hidden shrink-0 select-none ${className}`}
+      className={`${dims} inline-flex items-center justify-center bg-white border border-slate-200/90 dark:border-white/15 shadow-xs overflow-hidden shrink-0 select-none ${className}`}
     >
       <img
         src={LOGO_SRC}
