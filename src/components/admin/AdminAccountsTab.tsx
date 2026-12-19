@@ -1,6 +1,7 @@
 import { KeyRound, Loader2, Plus, Power } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
+import { logActivity } from '../../lib/activityLog.ts';
 import { portalService } from '../../lib/portalService.ts';
 import {
   formatArabicDateTime,
@@ -69,6 +70,14 @@ export function AdminAccountsTab({
         must_change_password: true,
       });
       await onDataChanged();
+      logActivity({
+        category: 'accounts',
+        action: 'user_created',
+        actor_name: currentUser.display_name,
+        actor_role: currentUser.role,
+        summary: `إنشاء حساب "${displayName.trim()}" (${username.trim().toLowerCase()})`,
+        details: `الصلاحية: ${ROLE_LABELS[role]}${partner ? ` · الشريك: ${partner.name_ar}` : ''}`,
+      });
       setCreateOpen(false);
       setUsername('');
       setDisplayName('');
@@ -92,6 +101,15 @@ export function AdminAccountsTab({
     try {
       await portalService.updateUserMeta(target.id, { is_active: !target.is_active });
       await onDataChanged();
+      logActivity({
+        category: 'accounts',
+        action: 'user_updated',
+        actor_name: currentUser.display_name,
+        actor_role: currentUser.role,
+        summary: target.is_active
+          ? `تعطيل حساب "${target.display_name}" (${target.username})`
+          : `تفعيل حساب "${target.display_name}" (${target.username})`,
+      });
       onNotify('success', target.is_active ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'تعذر تحديث حالة الحساب');
@@ -112,6 +130,14 @@ export function AdminAccountsTab({
         mustChangeAfter: true,
       });
       await onDataChanged();
+      logActivity({
+        category: 'accounts',
+        action: 'password_changed',
+        actor_name: currentUser.display_name,
+        actor_role: currentUser.role,
+        summary: `إعادة تعيين كلمة المرور لحساب "${resetTarget.display_name}" (${resetTarget.username})`,
+        details: 'مع إلزام التغيير عند أول دخول تالٍ',
+      });
       setResetTarget(null);
       setResetPassword('');
       onNotify('success', 'تمت إعادة تعيين كلمة المرور مع إلزام التغيير عند الدخول التالي');
@@ -145,7 +171,7 @@ export function AdminAccountsTab({
         {users.map((u) => (
           <div
             key={u.id}
-            className="p-4 flex flex-col gap-3"
+            className="p-4 lg:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">

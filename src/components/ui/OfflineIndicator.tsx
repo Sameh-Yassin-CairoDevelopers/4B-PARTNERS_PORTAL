@@ -1,0 +1,33 @@
+import { WifiOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+export function OfflineIndicator() {
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  if (isOnline) return null;
+
+  return (
+    <div
+      role="status"
+      className="fixed top-3 inset-x-4 z-[60] mx-auto max-w-sm rounded-xl border border-[#D9A441]/60 bg-[#062F4A] text-white px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-semibold shadow-lg"
+    >
+      <WifiOff className="w-4 h-4 text-[#D9A441] shrink-0" />
+      <span>لا يوجد اتصال بالإنترنت — وضع التصفح المحلي</span>
+    </div>
+  );
+}

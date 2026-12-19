@@ -5,6 +5,7 @@ export interface ToastMessage {
   id: number;
   type: 'success' | 'error';
   text: string;
+  durationMs?: number;
 }
 
 interface ToastProps {
@@ -13,11 +14,13 @@ interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const duration = toast?.durationMs ?? (toast?.type === 'error' ? 4400 : 3800);
+
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(onDismiss, 3600);
+    const timer = window.setTimeout(onDismiss, duration);
     return () => window.clearTimeout(timer);
-  }, [toast, onDismiss]);
+  }, [toast, duration, onDismiss]);
 
   if (!toast) return null;
 
@@ -29,26 +32,38 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       className="fixed top-4 inset-x-4 z-[80] flex justify-center pointer-events-none pt-safe"
     >
       <div
-        className={`pointer-events-auto fade-enter max-w-md w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium ${
+        key={toast.id}
+        className={`pointer-events-auto fade-enter max-w-md w-full rounded-2xl border overflow-hidden text-white ${
           isSuccess
-            ? 'bg-[#08734A] text-white border-[#08734A]'
-            : 'bg-[#B71919] text-white border-[#B71919]'
+            ? 'bg-[#1F8B55] border-[#1F8B55]/80 toast-success-glow'
+            : 'bg-[#B5302F] border-[#B5302F]/80 toast-error-glow'
         }`}
       >
-        {isSuccess ? (
-          <CheckCircle2 className="w-5 h-5 shrink-0" />
-        ) : (
-          <AlertCircle className="w-5 h-5 shrink-0" />
-        )}
-        <span className="flex-1 leading-snug">{toast.text}</span>
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="min-w-[36px] min-h-[36px] -m-1.5 inline-flex items-center justify-center rounded-lg hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-          aria-label="إغلاق الإشعار"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-3 px-4 py-3.5 text-sm font-semibold">
+          <span className="w-8 h-8 rounded-full bg-white/18 inline-flex items-center justify-center shrink-0">
+            {isSuccess ? (
+              <CheckCircle2 className="w-5 h-5" />
+            ) : (
+              <AlertCircle className="w-5 h-5" />
+            )}
+          </span>
+          <span className="flex-1 leading-snug">{toast.text}</span>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-w-[36px] min-h-[36px] -m-1 inline-flex items-center justify-center rounded-xl hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-white"
+            aria-label="إغلاق الإشعار"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        {/* Animated remaining time bar */}
+        <div className="h-1 w-full bg-black/15 overflow-hidden">
+          <div
+            className="h-full w-full bg-white/85 toast-progress"
+            style={{ animationDuration: `${duration}ms` }}
+          />
+        </div>
       </div>
     </div>
   );

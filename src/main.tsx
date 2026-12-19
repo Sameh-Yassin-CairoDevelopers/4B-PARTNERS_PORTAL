@@ -55,3 +55,12 @@ if (rootEl) {
     </AppErrorBoundary>
   );
 }
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // Non-fatal: app continues working online without service worker
+    });
+  });
+}
+

@@ -1,13 +1,15 @@
-import { LogOut, MapPin, Moon, Phone, Sun } from 'lucide-react';
+import { LogOut, MapPin, Phone } from 'lucide-react';
 import { PasswordChangeForm } from '../shared/PasswordChangeForm.tsx';
+import { PWAInstallButton } from '../ui/PWAInstallButton.tsx';
+import { ThemeSwitcher, type PortalTheme } from '../ui/ThemeSwitcher.tsx';
 import type { Partner, PartnerBranch, PortalUser } from '../../types/portal.ts';
 
 interface PartnerProfileTabProps {
   user: PortalUser;
   partner: Partner | null;
   branches: PartnerBranch[];
-  isDark: boolean;
-  onToggleTheme: () => void;
+  theme: PortalTheme;
+  onChangeTheme: (theme: PortalTheme) => void;
   onLogout: () => void;
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
@@ -16,8 +18,8 @@ export function PartnerProfileTab({
   user,
   partner,
   branches,
-  isDark,
-  onToggleTheme,
+  theme,
+  onChangeTheme,
   onLogout,
   onNotify,
 }: PartnerProfileTabProps) {
@@ -122,16 +124,15 @@ export function PartnerProfileTab({
         />
       </section>
 
-      {/* Theme & logout */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="w-full min-h-[52px] px-4 sm:px-5 flex items-center justify-between text-sm font-medium text-[#062F4A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#132C3E] transition-colors"
-        >
-          <span>{isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}</span>
-          {isDark ? <Sun className="w-5 h-5 text-[#D9A441]" /> : <Moon className="w-5 h-5 text-[#07558B]" />}
-        </button>
+      {/* App install, theme & logout */}
+      <section className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl divide-y divide-slate-200 dark:divide-[#233E5C] overflow-hidden">
+        <div className="p-4 sm:px-5 space-y-2.5">
+          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            مظهر التطبيق (نهاري · رملي فرعوني · ليلي)
+          </div>
+          <ThemeSwitcher theme={theme} onChange={onChangeTheme} />
+        </div>
+        <PWAInstallButton variant="row" />
         <button
           type="button"
           onClick={onLogout}

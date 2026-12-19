@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { compressInspectionPhoto } from '../../lib/imageCompressor.ts';
+import { logActivity } from '../../lib/activityLog.ts';
 import { portalService, type UploadedDraftPhoto } from '../../lib/portalService.ts';
 import { triggerHaptic } from '../../lib/telegram.ts';
 import {
@@ -63,6 +64,7 @@ export function NewInspectionTab({
   const [photos, setPhotos] = useState<Record<string, UploadedDraftPhoto>>({});
   const [compressingSlot, setCompressingSlot] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({});
 
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -105,6 +107,16 @@ export function NewInspectionTab({
         },
       }));
       triggerHaptic('select');
+      logActivity({
+        category: 'inspections',
+        action: 'photo_added',
+        actor_name: user.display_name,
+        actor_role: user.role,
+        summary: `رفع صورة "${label}" (${compressed.sizeKb} KB)`,
+        details: plateNumber.trim() ? `للمركبة: ${plateNumber.trim()}` : 'أثناء تجهيز طلب فحص جديد',
+        plate_number: plateNumber.trim() || undefined,
+        captain_name: captainName.trim() || undefined,
+      });
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'تعذر تجهيز الصورة');
     } finally {
@@ -115,11 +127,24 @@ export function NewInspectionTab({
   };
 
   const removePhoto = (slot: string) => {
+    const removed = photos[slot];
     setPhotos((prev) => {
       const next = { ...prev };
       delete next[slot];
       return next;
     });
+    if (removed) {
+      logActivity({
+        category: 'inspections',
+        action: 'photo_removed',
+        actor_name: user.display_name,
+        actor_role: user.role,
+        summary: `حذف صورة "${removed.label}" قبل الإرسال`,
+        details: plateNumber.trim() ? `للمركبة: ${plateNumber.trim()}` : undefined,
+        plate_number: plateNumber.trim() || undefined,
+        captain_name: captainName.trim() || undefined,
+      });
+    }
   };
 
   const resetForm = () => {
@@ -145,21 +170,34 @@ export function NewInspectionTab({
       onNotify('error', 'هذا الحساب غير مرتبط بشريك ميداني');
       return;
     }
-    if (!captainName.trim() || !captainPhone.trim()) {
+    const missing: Record<string, boolean> = {};
+    if (!captainName.trim()) missing.captainName = true;
+    if (!captainPhone.trim()) missing.captainPhone = true;
+    if (!plateNumber.trim()) missing.plateNumber = true;
+    if (!vehicleMake.trim()) missing.vehicleMake = true;
+    if (!vehicleModel.trim()) missing.vehicleModel = true;
+    if (!vehicleColor.trim()) missing.vehicleColor = true;
+    setInvalidFields(missing);
+
+    if (missing.captainName || missing.captainPhone) {
+      triggerHaptic('error');
       onNotify('error', 'أدخل اسم الكابتن ورقم الهاتف');
       return;
     }
-    if (!plateNumber.trim() || !vehicleMake.trim() || !vehicleModel.trim() || !vehicleColor.trim()) {
+    if (missing.plateNumber || missing.vehicleMake || missing.vehicleModel || missing.vehicleColor) {
+      triggerHaptic('error');
       onNotify('error', 'أكمل بيانات المركبة الأساسية (اللوحة، الماركة، الموديل، اللون)');
       return;
     }
     const parsedYear = parseInt(vehicleYear, 10);
     if (!Number.isFinite(parsedYear) || parsedYear < 1995 || parsedYear > currentYear + 1) {
+      triggerHaptic('error');
       onNotify('error', 'أدخل سنة صنع صحيحة');
       return;
     }
     const parsedOdo = parseInt(odometerKm || '0', 10);
     if (!Number.isFinite(parsedOdo) || parsedOdo < 0) {
+      triggerHaptic('error');
       onNotify('error', 'أدخل قراءة عداد صحيحة');
       return;
     }
@@ -240,9 +278,14 @@ export function NewInspectionTab({
             <input
               type="text"
               value={captainName}
-              onChange={(e) => setCaptainName(e.target.value)}
+              onChange={(e) => {
+                setCaptainName(e.target.value);
+                if (invalidFields.captainName) setInvalidFields((p) => ({ ...p, captainName: false }));
+              }}
               placeholder="الاسم الثلاثي"
-              className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+              className={`w-full min-h-[46px] px-3.5 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] transition-shadow ${
+                invalidFields.captainName ? 'input-error-glow' : 'border-[#E5EAF0] dark:border-[#233E5C]'
+              }`}
             />
           </div>
           <div>
@@ -254,9 +297,14 @@ export function NewInspectionTab({
               inputMode="tel"
               dir="ltr"
               value={captainPhone}
-              onChange={(e) => setCaptainPhone(e.target.value)}
+              onChange={(e) => {
+                setCaptainPhone(e.target.value);
+                if (invalidFields.captainPhone) setInvalidFields((p) => ({ ...p, captainPhone: false }));
+              }}
               placeholder="01XXXXXXXXX"
-              className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right tabular-nums placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+              className={`w-full min-h-[46px] px-3.5 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 text-right tabular-nums placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] transition-shadow ${
+                invalidFields.captainPhone ? 'input-error-glow' : 'border-[#E5EAF0] dark:border-[#233E5C]'
+              }`}
             />
           </div>
           <div>
@@ -270,15 +318,15 @@ export function NewInspectionTab({
               value={captainNationalId}
               onChange={(e) => setCaptainNationalId(e.target.value.replace(/\D/g, ''))}
               placeholder="14 رقم"
-              className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 tabular-nums placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#E5EAF0] dark:border-[#233E5C] bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 tabular-nums placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
             />
           </div>
         </div>
       </section>
 
       {/* Vehicle info */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-4 sm:p-5 space-y-3.5">
-        <h2 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
+      <section className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <h2 className="text-sm font-semibold text-[#0E1A2B] dark:text-slate-100">
           بيانات السيارة
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -289,9 +337,14 @@ export function NewInspectionTab({
             <input
               type="text"
               value={plateNumber}
-              onChange={(e) => setPlateNumber(e.target.value)}
+              onChange={(e) => {
+                setPlateNumber(e.target.value);
+                if (invalidFields.plateNumber) setInvalidFields((p) => ({ ...p, plateNumber: false }));
+              }}
               placeholder="أ ب ج 1234"
-              className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+              className={`w-full min-h-[46px] px-3.5 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] transition-shadow ${
+                invalidFields.plateNumber ? 'input-error-glow' : 'border-[#E5EAF0] dark:border-[#233E5C]'
+              }`}
             />
           </div>
           <div>
@@ -572,7 +625,7 @@ export function NewInspectionTab({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full min-h-[50px] px-5 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+          className="btn-glow w-full min-h-[50px] px-5 rounded-xl bg-[#30649C] hover:bg-[#28557F] active:bg-[#1F4571] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {submitting && <Loader2 className="w-4.5 h-4.5 animate-spin" />}
           <span>إرسال كشف الفحص</span>

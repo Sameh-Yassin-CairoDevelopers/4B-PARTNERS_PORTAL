@@ -1,6 +1,7 @@
 import { Building2, Edit3, Loader2, MapPin, Plus, Search, Trash2, Users } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
+import { logActivity } from '../../lib/activityLog.ts';
 import {
   portalService,
   type AdPartnerUpsertInput,
@@ -22,6 +23,7 @@ import {
 } from '../../types/portal.ts';
 
 interface AdminPartnersTabProps {
+  actorName?: string;
   partners: Partner[];
   branches: PartnerBranch[];
   staff: PartnerStaff[];
@@ -63,6 +65,7 @@ const EMPTY_AD_FORM: AdPartnerUpsertInput = {
 };
 
 export function AdminPartnersTab({
+  actorName = 'الإدارة',
   partners,
   branches,
   staff,
@@ -183,6 +186,16 @@ export function AdminPartnersTab({
         internal_account_manager: partnerForm.internal_account_manager?.trim() || null,
       });
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'partner_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: partnerForm.id
+          ? `تحديث بيانات الشريك "${partnerForm.name_ar.trim()}"`
+          : `إضافة شريك جديد "${partnerForm.name_ar.trim()}"`,
+        details: `كود الشريك: ${partnerForm.partner_code.trim().toUpperCase()}`,
+      });
       setPartnerSheetOpen(false);
       onNotify('success', partnerForm.id ? 'تم تحديث بيانات الشريك' : 'تمت إضافة الشريك بنجاح');
     } catch (err) {
@@ -223,6 +236,16 @@ export function AdminPartnersTab({
         daily_capacity: Number(branchForm.daily_capacity) || 0,
       });
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'branch_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: branchForm.id
+          ? `تعديل فرع "${branchForm.branch_name.trim()}"`
+          : `إضافة فرع "${branchForm.branch_name.trim()}"`,
+        details: activePartner ? `تابع لشريك: ${activePartner.name_ar}` : undefined,
+      });
       setBranchForm(null);
       onNotify('success', 'تم حفظ بيانات الفرع');
     } catch (err) {
@@ -233,10 +256,19 @@ export function AdminPartnersTab({
   };
 
   const handleDeleteBranch = async (branchId: string) => {
+    const target = branches.find((b) => b.id === branchId);
     setBusyDetail(true);
     try {
       await portalService.deleteBranch(branchId);
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'branch_deleted',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: `حذف فرع "${target?.branch_name || branchId}"`,
+        details: activePartner ? `من شريك: ${activePartner.name_ar}` : undefined,
+      });
       onNotify('success', 'تم حذف الفرع');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'تعذر حذف الفرع');
@@ -261,6 +293,16 @@ export function AdminPartnersTab({
         branch_id: staffForm.branch_id || null,
       });
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'staff_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: staffForm.id
+          ? `تعديل موظف الشريك "${staffForm.full_name.trim()}"`
+          : `إضافة موظف الشريك "${staffForm.full_name.trim()}"`,
+        details: activePartner ? `شريك: ${activePartner.name_ar}` : undefined,
+      });
       setStaffForm(null);
       onNotify('success', 'تم حفظ بيانات الموظف');
     } catch (err) {
@@ -271,10 +313,19 @@ export function AdminPartnersTab({
   };
 
   const handleDeleteStaff = async (staffId: string) => {
+    const target = staff.find((s) => s.id === staffId);
     setBusyDetail(true);
     try {
       await portalService.deleteStaff(staffId);
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'staff_deleted',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: `حذف موظف الشريك "${target?.full_name || staffId}"`,
+        details: activePartner ? `شريك: ${activePartner.name_ar}` : undefined,
+      });
       onNotify('success', 'تم حذف الموظف');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'تعذر حذف الموظف');
@@ -300,6 +351,15 @@ export function AdminPartnersTab({
         status_label: adForm.status_label.trim() || 'قيد الدراسة',
       });
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'ad_partner_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: adForm.id
+          ? `تعديل شريك الترويج "${adForm.name_ar.trim()}"`
+          : `إضافة شريك ترويج "${adForm.name_ar.trim()}"`,
+      });
       setAdSheetOpen(false);
       onNotify('success', 'تم حفظ سجل الترويج المشترك');
     } catch (err) {
@@ -310,9 +370,17 @@ export function AdminPartnersTab({
   };
 
   const handleDeleteAdPartner = async (id: string) => {
+    const target = adPartners.find((a) => a.id === id);
     try {
       await portalService.deleteAdPartner(id);
       await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'ad_partner_deleted',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: `حذف شريك الترويج "${target?.name_ar || id}"`,
+      });
       onNotify('success', 'تم حذف السجل');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'تعذر الحذف');
@@ -322,8 +390,8 @@ export function AdminPartnersTab({
   return (
     <div className="space-y-4">
       {/* Sub-view switch + primary add CTA */}
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D202E] border border-slate-200/80 dark:border-[#1D3A4F]">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="grid grid-cols-2 lg:w-auto lg:inline-grid p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D202E] border border-slate-200/80 dark:border-[#1D3A4F]">
           <button
             type="button"
             onClick={() => setSubView('field')}
@@ -374,7 +442,7 @@ export function AdminPartnersTab({
 
       {subView === 'field' ? (
         <>
-          <div className="relative">
+          <div className="relative lg:max-w-md">
             <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
             <input
               type="search"
@@ -397,7 +465,7 @@ export function AdminPartnersTab({
                 return (
                   <div
                     key={partner.id}
-                    className="p-4 flex flex-col gap-3"
+                    className="p-4 lg:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">

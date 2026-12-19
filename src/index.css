@@ -1,38 +1,131 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant sand (&:where(.sand, .sand *));
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-navy: #062F4A;
-  --color-brand-blue: #07558B;
-  --color-approve: #08734A;
-  --color-gold: #D9A441;
-  --color-reject: #B71919;
-  --color-canvas: #F8FAFC;
+  /* Official 4B / Tripr Figma Design System Tokens (#30649C) */
+  --color-navy: #1F4571;
+  --color-brand-blue: #30649C;
+  --color-brand-hover: #28557F;
+  --color-brand-pressed: #1F4571;
+  --color-brand-light: #EAF1F8;
+  --color-brand-surface: #F2F8FB;
+  --color-approve: #1F8B55;
+  --color-approve-soft: #E6F6EE;
+  --color-gold: #A86A00;
+  --color-gold-soft: #FFF6E5;
+  --color-reject: #B5302F;
+  --color-reject-soft: #FCEAEA;
+  --color-accent-orange: #F97316;
+  --color-canvas: #F7F9FC;
 }
 
 :root {
   color-scheme: light;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --bg-canvas: #F8FAFC;
+  --bg-canvas: #F7F9FC;
   --bg-surface: #FFFFFF;
-  --bg-muted: #F1F5F9;
-  --border-subtle: #E2E8F0;
-  --text-primary: #062F4A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --bg-muted: #EAF1F8;
+  --border-subtle: #E5EAF0;
+  --text-primary: #0E1A2B;
+  --text-secondary: #6B7587;
+  --text-muted: #8892A2;
+  --nav-bar-bg: #1F4571;
+  --nav-bar-shadow: 0 12px 30px rgba(31, 69, 113, 0.30);
+  --nav-active-bg: #FFFFFF;
+  --nav-active-icon: #F97316;
+  --nav-active-glow: 0 8px 22px rgba(249, 115, 22, 0.36);
+  --primary-glow: 0 6px 20px rgba(48, 100, 156, 0.28);
+  --error-glow: 0 0 0 3px rgba(181, 48, 47, 0.18), 0 4px 16px rgba(181, 48, 47, 0.22);
+  --success-glow: 0 8px 24px rgba(31, 139, 85, 0.30);
+}
+
+/* Warm Pharaonic Sand Theme ("رملي فرعوني") */
+.sand {
+  color-scheme: light;
+  --bg-canvas: #F5ECDA;
+  --bg-surface: #FDF8EE;
+  --bg-muted: #EDE0C6;
+  --border-subtle: #DECBA6;
+  --text-primary: #2A1F14;
+  --text-secondary: #6E5840;
+  --text-muted: #8C7355;
+  --nav-bar-bg: #263E59;
+  --nav-bar-shadow: 0 12px 30px rgba(42, 31, 20, 0.28);
+  --nav-active-bg: #FDF8EE;
+  --nav-active-icon: #D97706;
+  --nav-active-glow: 0 8px 22px rgba(217, 119, 6, 0.38);
+  --primary-glow: 0 6px 20px rgba(180, 115, 24, 0.28);
+  --error-glow: 0 0 0 3px rgba(181, 48, 47, 0.18), 0 4px 16px rgba(181, 48, 47, 0.24);
+  --success-glow: 0 8px 24px rgba(31, 139, 85, 0.30);
 }
 
 .dark {
   color-scheme: dark;
-  --bg-canvas: #07131C;
-  --bg-surface: #0D202E;
-  --bg-muted: #132C3E;
-  --border-subtle: #1D3A4F;
+  --bg-canvas: #0B1623;
+  --bg-surface: #122336;
+  --bg-muted: #1A314A;
+  --border-subtle: #233E5C;
   --text-primary: #F1F5F9;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
+  --text-secondary: #9FB1C6;
+  --text-muted: #7C92AB;
+  --nav-bar-bg: #152D47;
+  --nav-bar-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  --nav-active-bg: #FFFFFF;
+  --nav-active-icon: #F97316;
+  --nav-active-glow: 0 8px 24px rgba(249, 115, 22, 0.45);
+  --primary-glow: 0 6px 22px rgba(78, 143, 224, 0.32);
+  --error-glow: 0 0 0 3px rgba(248, 113, 113, 0.25), 0 4px 18px rgba(181, 48, 47, 0.35);
+  --success-glow: 0 8px 26px rgba(52, 211, 153, 0.28);
+}
+
+/* Harmonize white/slate surfaces cleanly when Sand theme is active */
+.sand .bg-white,
+.sand .bg-white\/95 {
+  background-color: #FDF8EE;
+}
+.sand .bg-\[\#F8FAFC\],
+.sand .bg-\[\#F1F5F9\],
+.sand .bg-\[\#F7F9FC\],
+.sand .bg-\[\#EBF0F5\] {
+  background-color: #F5ECDA;
+}
+.sand .bg-slate-50,
+.sand .bg-slate-50\/90,
+.sand .bg-slate-100,
+.sand .bg-slate-100\/90 {
+  background-color: #EFE2C8;
+}
+.sand .bg-slate-200\/70 {
+  background-color: #E6D5B4;
+}
+.sand .border-slate-200,
+.sand .border-slate-200\/80,
+.sand .border-slate-200\/90,
+.sand .border-slate-300 {
+  border-color: #DECBA6;
+}
+.sand .divide-slate-200 > :not(:first-child),
+.sand .divide-slate-100 > :not(:first-child) {
+  border-color: #E5D4B3;
+}
+.sand .text-\[\#062F4A\],
+.sand .text-\[\#0E1A2B\] {
+  color: #2A1F14;
+}
+.sand .text-slate-500,
+.sand .text-slate-600 {
+  color: #6E5840;
+}
+.sand .bg-\[\#062F4A\],
+.sand .bg-\[\#1F4571\] {
+  background-color: #263E59;
+}
+.sand .hover\:bg-slate-50:hover,
+.sand .hover\:bg-slate-100:hover {
+  background-color: #EADBC0;
 }
 
 @layer base {
@@ -43,6 +136,7 @@
     color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   button,
@@ -77,23 +171,62 @@
 }
 
 .bottom-nav-clearance {
-  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Luminous interactive press & status highlight utilities */
+.btn-glow {
+  transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.18s ease;
+}
+.btn-glow:hover:not(:disabled) {
+  box-shadow: var(--primary-glow);
+}
+.btn-glow:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: var(--primary-glow);
+}
+
+.input-error-glow {
+  border-color: #B5302F !important;
+  box-shadow: var(--error-glow);
+}
+
+.toast-success-glow {
+  box-shadow: var(--success-glow);
+}
+
+.toast-error-glow {
+  box-shadow: 0 8px 24px rgba(181, 48, 47, 0.34);
+}
+
 .sheet-enter {
-  animation: sheetSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .fade-enter {
-  animation: fadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .drawer-enter {
   animation: drawerSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast-progress {
+  transform-origin: right center;
+  animation: toastShrink linear forwards;
+}
+
+@keyframes toastShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @keyframes drawerSlideIn {
@@ -130,7 +263,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet-enter,
   .fade-enter,
-  .drawer-enter {
+  .drawer-enter,
+  .toast-progress {
     animation: none;
   }
 }

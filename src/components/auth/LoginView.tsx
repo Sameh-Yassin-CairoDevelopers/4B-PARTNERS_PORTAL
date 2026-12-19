@@ -1,18 +1,20 @@
-import { Eye, EyeOff, Loader2, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { BrandMark } from '../ui/BrandMark.tsx';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
+import { PWAInstallButton } from '../ui/PWAInstallButton.tsx';
+import { ThemeSwitcher, type PortalTheme } from '../ui/ThemeSwitcher.tsx';
 import { DEMO_ACCOUNTS_INFO } from '../../lib/seedData.ts';
 import { portalService } from '../../lib/portalService.ts';
 import { ROLE_LABELS, type PortalUser } from '../../types/portal.ts';
 
 interface LoginViewProps {
   onSuccess: (user: PortalUser) => void;
-  isDark: boolean;
-  onToggleTheme: () => void;
+  theme: PortalTheme;
+  onChangeTheme: (theme: PortalTheme) => void;
 }
 
-export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) {
+export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -44,40 +46,33 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
   };
 
   return (
-    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] flex justify-center">
-      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] flex flex-col px-5 py-6 pt-safe pb-safe">
+    <div className="min-h-dvh bg-[#EAF1F8] dark:bg-[#07111C] flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh bg-[#F7F9FC] dark:bg-[#0B1623] sm:border-x sm:border-slate-200 dark:sm:border-[#233E5C] flex flex-col px-5 py-6 pt-safe pb-safe">
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] transition-colors"
-            aria-label={isDark ? 'التبديل للوضع الفاتح' : 'التبديل للوضع الداكن'}
-          >
-            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
+          <ThemeSwitcher theme={theme} onChange={onChangeTheme} variant="icon" />
         </div>
 
         <main className="flex-1 flex items-center justify-center py-4">
           <div className="w-full max-w-sm">
             <div className="flex flex-col items-center text-center mb-7">
               <BrandMark size="xl" />
-              <h1 className="mt-4 text-2xl font-bold text-[#062F4A] dark:text-slate-100">
+              <h1 className="mt-4 text-2xl font-bold text-[#0E1A2B] dark:text-slate-100">
                 بوابة شركاء 4B
               </h1>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-[#6B7587] dark:text-slate-400">
                 شركة مشاوير للمنصات الرقمية
               </p>
             </div>
 
           <form
             onSubmit={handleSubmit}
-            className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-5 space-y-4"
+            className="bg-white dark:bg-[#122336] border border-[#E5EAF0] dark:border-[#233E5C] rounded-2xl p-5 space-y-4 shadow-sm"
             noValidate
           >
             <div>
               <label
                 htmlFor="login-username"
-                className="block text-sm font-medium text-[#062F4A] dark:text-slate-200 mb-1.5"
+                className="block text-sm font-medium text-[#0E1A2B] dark:text-slate-200 mb-1.5"
               >
                 اسم المستخدم
               </label>
@@ -89,16 +84,23 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
                 spellCheck={false}
                 dir="ltr"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (error) setError('');
+                }}
                 placeholder="username"
-                className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B] focus:border-[#07558B]"
+                className={`w-full min-h-[46px] px-3.5 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 text-right placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] focus:border-[#30649C] transition-shadow ${
+                  error && !username.trim()
+                    ? 'input-error-glow'
+                    : 'border-[#E5EAF0] dark:border-[#233E5C]'
+                }`}
               />
             </div>
 
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-sm font-medium text-[#062F4A] dark:text-slate-200 mb-1.5"
+                className="block text-sm font-medium text-[#0E1A2B] dark:text-slate-200 mb-1.5"
               >
                 كلمة المرور
               </label>
@@ -109,14 +111,21 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
                   autoComplete="current-password"
                   dir="ltr"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
                   placeholder="••••••••"
-                  className="w-full min-h-[46px] ps-3.5 pe-12 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B] focus:border-[#07558B]"
+                  className={`w-full min-h-[46px] ps-3.5 pe-12 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 text-right placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] focus:border-[#30649C] transition-shadow ${
+                    error && !password
+                      ? 'input-error-glow'
+                      : 'border-[#E5EAF0] dark:border-[#233E5C]'
+                  }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#062F4A] dark:hover:text-white"
+                  className="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#0E1A2B] dark:hover:text-white"
                   aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 >
                   {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
@@ -127,7 +136,7 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
             {error && (
               <p
                 role="alert"
-                className="text-sm text-[#B71919] dark:text-[#FCA5A5] bg-[#B71919]/8 dark:bg-[#B71919]/20 rounded-xl px-3.5 py-2.5"
+                className="text-sm font-medium text-[#B5302F] dark:text-[#FCA5A5] bg-[#FCEAEA] dark:bg-[#B5302F]/22 border border-[#B5302F]/35 rounded-xl px-3.5 py-2.5"
               >
                 {error}
               </p>
@@ -136,15 +145,19 @@ export function LoginView({ onSuccess, isDark, onToggleTheme }: LoginViewProps) 
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white font-semibold text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              className="btn-glow w-full min-h-[48px] px-4 rounded-xl bg-[#30649C] hover:bg-[#28557F] active:bg-[#1F4571] text-white font-semibold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4.5 h-4.5 animate-spin" />}
               <span>تسجيل الدخول</span>
             </button>
           </form>
 
+          <div className="mt-4 flex justify-center">
+            <PWAInstallButton variant="subtle" />
+          </div>
+
           {!portalService.isRemote && (
-            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>وضع المعاينة المحلية</span>
               <span aria-hidden="true">·</span>
               <button

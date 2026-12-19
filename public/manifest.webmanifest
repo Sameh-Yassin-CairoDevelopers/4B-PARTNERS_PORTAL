@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "بوابة شركاء 4B",
+  "short_name": "شركاء 4B",
+  "description": "بوابة مستقلة لإدارة الشركاء الميدانيين وكشوفات فحص سيارات الكباتن لتطبيق 4B — شركة مشاوير للمنصات الرقمية (القاهرة).",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#062F4A",
+  "background_color": "#F8FAFC",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
