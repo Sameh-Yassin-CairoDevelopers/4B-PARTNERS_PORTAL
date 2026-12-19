@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '../../lib/i18n.ts';
 
 interface BrandMarkProps {
   size?: 'sm' | 'header' | 'md' | 'lg' | 'xl';
@@ -8,6 +9,7 @@ interface BrandMarkProps {
 const LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/4B_2b153a4a.png`;
 
 export function BrandMark({ size = 'md', className = '' }: BrandMarkProps) {
+  const { lang } = useI18n();
   const [failed, setFailed] = useState(false);
 
   const dims =
@@ -47,7 +49,7 @@ export function BrandMark({ size = 'md', className = '' }: BrandMarkProps) {
     >
       <img
         src={LOGO_SRC}
-        alt="شعار تطبيق 4B"
+        alt={lang === 'en' ? '4B Logo' : 'شعار 4B'}
         onError={() => setFailed(true)}
         className={`w-full h-full object-contain ${imgScale}`}
       />

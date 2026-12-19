@@ -22,11 +22,14 @@ import {
   type ActivityLogEntry,
 } from '../../lib/activityLog.ts';
 import {
-  formatArabicDateTime,
-  ROLE_LABELS,
-  type Partner,
-  type VehicleInspection,
-} from '../../types/portal.ts';
+  formatPortalDateTime,
+  getActivityActionLabel,
+  getActivityCategoryLabel,
+  getPartnerDisplayName,
+  getRoleLabel,
+  useI18n,
+} from '../../lib/i18n.ts';
+import type { Partner, VehicleInspection } from '../../types/portal.ts';
 
 interface AdminActivityLogTabProps {
   inspections: VehicleInspection[];
@@ -86,6 +89,8 @@ function getActionMeta(action: ActivityActionType) {
 }
 
 export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogTabProps) {
+  const { lang } = useI18n();
+  const isEn = lang === 'en';
   const [localLogs, setLocalLogs] = useState<ActivityLogEntry[]>(() => readActivityLogs());
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ActivityCategory>('all');
@@ -100,7 +105,10 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
     };
   }, []);
 
-  const partnerMap = useMemo(() => new Map(partners.map((p) => [p.id, p.name_ar])), [partners]);
+  const partnerMap = useMemo(
+    () => new Map(partners.map((p) => [p.id, getPartnerDisplayName(p, lang, p.name_ar)])),
+    [partners, lang]
+  );
 
   const timeline = useMemo(
     () => buildMergedTimeline(localLogs, inspections, partnerMap),
@@ -138,38 +146,47 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
         row.captain_name,
         row.captain_phone,
         ACTIVITY_ACTION_LABELS[row.action],
+        getActivityActionLabel(row.action, ACTIVITY_ACTION_LABELS[row.action], lang),
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
         .includes(q);
     });
-  }, [timeline, category, query]);
+  }, [timeline, category, query, lang]);
 
   return (
     <div className="space-y-4 lg:space-y-5">
       {/* Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">إجمالي الأحداث</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? 'Total Events' : 'إجمالي الأحداث'}
+          </div>
           <div className="mt-1.5 text-2xl font-bold text-[#0E1A2B] dark:text-slate-100 tabular-nums">
             {counts.total}
           </div>
         </div>
         <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">كشوفات وصور</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? 'Inspections & Photos' : 'كشوفات وصور'}
+          </div>
           <div className="mt-1.5 text-2xl font-bold text-[#30649C] dark:text-[#7BB4F5] tabular-nums">
             {counts.inspections}
           </div>
         </div>
         <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">اعتماد ورفض</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? 'Approvals & Rejections' : 'اعتماد ورفض'}
+          </div>
           <div className="mt-1.5 text-2xl font-bold text-[#1F8B55] dark:text-[#34D399] tabular-nums">
             {counts.reviews}
           </div>
         </div>
         <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">الشركاء والفروع</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? 'Partners & Branches' : 'الشركاء والفروع'}
+          </div>
           <div className="mt-1.5 text-2xl font-bold text-[#A86A00] dark:text-[#FBBF24] tabular-nums">
             {counts.partners}
           </div>
@@ -184,19 +201,23 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث بالموظف أو الكود أو رقم اللوحة أو الحدث..."
+            placeholder={
+              isEn
+                ? 'Search by user, code, plate, or event...'
+                : 'ابحث بالموظف أو الكود أو رقم اللوحة أو الحدث...'
+            }
             className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
           />
         </div>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as 'all' | ActivityCategory)}
-          aria-label="تصفية نوع الحدث"
+          aria-label={isEn ? 'Filter event type' : 'تصفية نوع الحدث'}
           className="w-full lg:w-56 min-h-[46px] px-3.5 rounded-xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
         >
           {(Object.keys(ACTIVITY_CATEGORY_LABELS) as ('all' | ActivityCategory)[]).map((key) => (
             <option key={key} value={key}>
-              {ACTIVITY_CATEGORY_LABELS[key]}
+              {getActivityCategoryLabel(key, lang)}
             </option>
           ))}
         </select>
@@ -207,7 +228,7 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
         <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-10 text-center space-y-2">
           <History className="w-7 h-7 mx-auto text-slate-400" />
           <p className="text-sm font-medium text-[#0E1A2B] dark:text-slate-200">
-            لا توجد أحداث مسجلة مطابقة للبحث
+            {isEn ? 'No matching events' : 'لا توجد أحداث مسجلة مطابقة للبحث'}
           </p>
         </div>
       ) : (
@@ -225,7 +246,7 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="text-xs font-bold text-[#30649C] dark:text-[#7BB4F5]">
-                        {ACTIVITY_ACTION_LABELS[item.action]}
+                        {getActivityActionLabel(item.action, ACTIVITY_ACTION_LABELS[item.action], lang)}
                       </span>
                       {item.inspection_code && (
                         <span
@@ -242,7 +263,7 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
                       )}
                     </div>
                     <time className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                      {formatArabicDateTime(item.timestamp)}
+                      {formatPortalDateTime(item.timestamp, lang)}
                     </time>
                   </div>
 
@@ -257,9 +278,12 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
                   )}
 
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    بواسطة: <span className="font-semibold text-[#0E1A2B] dark:text-slate-200">{item.actor_name}</span>
-                    {item.actor_role ? ` · ${ROLE_LABELS[item.actor_role]}` : ''}
-                    {item.captain_name ? ` · الكابتن: ${item.captain_name}` : ''}
+                    {isEn ? 'By:' : 'بواسطة:'}{' '}
+                    <span className="font-semibold text-[#0E1A2B] dark:text-slate-200">
+                      {item.actor_name}
+                    </span>
+                    {item.actor_role ? ` · ${getRoleLabel(item.actor_role, lang)}` : ''}
+                    {item.captain_name ? ` · ${isEn ? 'Captain:' : 'الكابتن:'} ${item.captain_name}` : ''}
                   </div>
                 </div>
               </div>
@@ -267,12 +291,6 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
           })}
         </div>
       )}
-
-      {/* Subtle v2 SMS readiness note */}
-      <p className="text-xs text-slate-500 dark:text-slate-400 px-1 leading-relaxed">
-        يُسجّل النظام حركة الصور (رفع/حذف)، إنشاء الكشوفات، قرارات الاعتماد والرفض مع اسم المسؤول، والتعديلات الإدارية.
-        في الإصدار القادم (v2) يمكن ربط بوابة الرسائل (SMS / WhatsApp) مباشرةً بحدثَي الاعتماد والرفض لإشعار الكابتن تلقائياً.
-      </p>
     </div>
   );
 }

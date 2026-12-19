@@ -24,6 +24,7 @@ import { PasswordChangeForm } from './components/shared/PasswordChangeForm.tsx';
 import { BottomSheet } from './components/ui/BottomSheet.tsx';
 import { BrandMark } from './components/ui/BrandMark.tsx';
 import { CurvedBottomNav } from './components/ui/CurvedBottomNav.tsx';
+import { LanguageToggle } from './components/ui/LanguageToggle.tsx';
 import { OfflineIndicator } from './components/ui/OfflineIndicator.tsx';
 import { PWAInstallButton } from './components/ui/PWAInstallButton.tsx';
 import {
@@ -33,6 +34,15 @@ import {
 } from './components/ui/ThemeSwitcher.tsx';
 import { Toast, type ToastMessage } from './components/ui/Toast.tsx';
 import { logActivity } from './lib/activityLog.ts';
+import {
+  applyPortalLang,
+  getInitialLang,
+  getPartnerDisplayName,
+  getRoleLabel,
+  I18nContext,
+  translateServerError,
+  type PortalLang,
+} from './lib/i18n.ts';
 import { portalService } from './lib/portalService.ts';
 import { initTelegramMiniApp, triggerHaptic } from './lib/telegram.ts';
 import {
@@ -57,11 +67,21 @@ interface NavTabItem {
 }
 
 export default function App() {
+  const [lang, setLang] = useState<PortalLang>(() => getInitialLang());
+  const isEn = lang === 'en';
+
   const [theme, setTheme] = useState<PortalTheme>(() => {
     try {
       const saved = localStorage.getItem('4b-portal-theme');
       if (saved === 'sand') return 'pharaonic';
-      if (saved === 'light' || saved === 'dark' || saved === 'pharaonic' || saved === 'crest_dark' || saved === 'crest_cream' || saved === 'nile_emerald') {
+      if (
+        saved === 'light' ||
+        saved === 'dark' ||
+        saved === 'pharaonic' ||
+        saved === 'crest_dark' ||
+        saved === 'crest_cream' ||
+        saved === 'nile_emerald'
+      ) {
         return saved;
       }
       return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -90,7 +110,14 @@ export default function App() {
   useEffect(() => {
     initTelegramMiniApp();
     applyPortalTheme(theme);
+    applyPortalLang(lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleChangeLang = useCallback((nextLang: PortalLang) => {
+    setLang(nextLang);
+    applyPortalLang(nextLang);
+    triggerHaptic('select');
   }, []);
 
   const handleChangeTheme = useCallback((nextTheme: PortalTheme) => {
@@ -103,51 +130,55 @@ export default function App() {
     setToast({ id: Date.now(), type, text });
   }, []);
 
-  const loadWorkspaceData = useCallback(async (activeUser: PortalUser) => {
-    setLoadingData(true);
-    setDataError('');
-    try {
-      if (activeUser.role === 'field_partner') {
-        const pid = activeUser.linked_partner_id;
-        if (!pid) {
-          setPartners([]);
-          setBranches([]);
-          setInspections([]);
-          return;
+  const loadWorkspaceData = useCallback(
+    async (activeUser: PortalUser) => {
+      setLoadingData(true);
+      setDataError('');
+      try {
+        if (activeUser.role === 'field_partner') {
+          const pid = activeUser.linked_partner_id;
+          if (!pid) {
+            setPartners([]);
+            setBranches([]);
+            setInspections([]);
+            return;
+          }
+          const [pRows, bRows, iRows] = await Promise.all([
+            portalService.listPartners(pid),
+            portalService.listBranches(pid),
+            portalService.listInspections(pid),
+          ]);
+          setPartners(pRows);
+          setBranches(bRows);
+          setInspections(iRows);
+          setStaff([]);
+          setUsers([]);
+          setAdPartners([]);
+        } else {
+          const [pRows, bRows, sRows, iRows, adRows, uRows] = await Promise.all([
+            portalService.listPartners(),
+            portalService.listBranches(),
+            portalService.listStaff(),
+            portalService.listInspections(),
+            portalService.listAdPartners(),
+            activeUser.role === 'super_admin' ? portalService.listUsers() : Promise.resolve([]),
+          ]);
+          setPartners(pRows);
+          setBranches(bRows);
+          setStaff(sRows);
+          setInspections(iRows);
+          setAdPartners(adRows);
+          setUsers(uRows);
         }
-        const [pRows, bRows, iRows] = await Promise.all([
-          portalService.listPartners(pid),
-          portalService.listBranches(pid),
-          portalService.listInspections(pid),
-        ]);
-        setPartners(pRows);
-        setBranches(bRows);
-        setInspections(iRows);
-        setStaff([]);
-        setUsers([]);
-        setAdPartners([]);
-      } else {
-        const [pRows, bRows, sRows, iRows, adRows, uRows] = await Promise.all([
-          portalService.listPartners(),
-          portalService.listBranches(),
-          portalService.listStaff(),
-          portalService.listInspections(),
-          portalService.listAdPartners(),
-          activeUser.role === 'super_admin' ? portalService.listUsers() : Promise.resolve([]),
-        ]);
-        setPartners(pRows);
-        setBranches(bRows);
-        setStaff(sRows);
-        setInspections(iRows);
-        setAdPartners(adRows);
-        setUsers(uRows);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'تعذر تحميل البيانات';
+        setDataError(translateServerError(msg, lang));
+      } finally {
+        setLoadingData(false);
       }
-    } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'تعذر تحميل البيانات');
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
+    },
+    [lang]
+  );
 
   useEffect(() => {
     if (user && !user.must_change_password) {
@@ -250,515 +281,556 @@ export default function App() {
       triggerHaptic('success');
       notify(
         'success',
-        status === 'approved' ? 'تم اعتماد الكشف لتطبيق 4B بنجاح' : 'تم رفض الكشف وتسجيل الملاحظة'
+        status === 'approved'
+          ? isEn
+            ? 'Inspection approved for 4B'
+            : 'تم اعتماد الكشف لتطبيق 4B بنجاح'
+          : isEn
+            ? 'Inspection rejected'
+            : 'تم رفض الكشف وتسجيل الملاحظة'
       );
     },
-    [user, notify]
+    [user, notify, isEn]
   );
 
-  if (!user) {
-    return (
-      <>
-        <LoginView
-          onSuccess={handleLoginSuccess}
-          theme={theme}
-          onChangeTheme={handleChangeTheme}
-        />
-        <Toast toast={toast} onDismiss={() => setToast(null)} />
-      </>
-    );
-  }
+  const renderScreen = () => {
+    if (!user) {
+      return (
+        <>
+          <LoginView
+            onSuccess={handleLoginSuccess}
+            theme={theme}
+            onChangeTheme={handleChangeTheme}
+          />
+          <Toast toast={toast} onDismiss={() => setToast(null)} />
+        </>
+      );
+    }
 
-  if (user.must_change_password) {
-    return (
-      <>
-        <ForcePasswordChangeView
-          user={user}
-          onPasswordChanged={(updated) => {
-            logActivity({
-              category: 'accounts',
-              action: 'password_changed',
-              actor_name: updated.display_name,
-              actor_role: updated.role,
-              summary: `تم تغيير كلمة المرور الإلزامية لحساب ${updated.display_name}`,
-            });
-            setUser(updated);
-            notify('success', 'تم تعيين كلمة المرور بنجاح');
-          }}
-          onLogout={handleLogout}
-        />
-        <Toast toast={toast} onDismiss={() => setToast(null)} />
-      </>
-    );
-  }
+    if (user.must_change_password) {
+      return (
+        <>
+          <ForcePasswordChangeView
+            user={user}
+            onPasswordChanged={(updated) => {
+              logActivity({
+                category: 'accounts',
+                action: 'password_changed',
+                actor_name: updated.display_name,
+                actor_role: updated.role,
+                summary: `تم تغيير كلمة المرور الإلزامية لحساب ${updated.display_name}`,
+              });
+              setUser(updated);
+              notify('success', isEn ? 'Password saved' : 'تم تعيين كلمة المرور بنجاح');
+            }}
+            onLogout={handleLogout}
+          />
+          <Toast toast={toast} onDismiss={() => setToast(null)} />
+        </>
+      );
+    }
 
-  const isPartner = user.role === 'field_partner';
-  const isSuperAdmin = user.role === 'super_admin';
+    const isPartner = user.role === 'field_partner';
+    const isSuperAdmin = user.role === 'super_admin';
 
-  // In RTL: index 0 renders on the RIGHT, last index on the LEFT
-  const navItems: NavTabItem[] = isPartner
-    ? [
-        { id: 'new', label: 'فحص جديد', pageTitle: 'فحص جديد', icon: ClipboardPlus },
-        { id: 'profile', label: 'بياناتي', pageTitle: 'بياناتي', icon: UserCircle2 },
-        { id: 'list', label: 'كشوفاتي', pageTitle: 'كشوفاتي', icon: FileText },
-      ]
-    : isSuperAdmin
+    const navItems: NavTabItem[] = isPartner
       ? [
-          { id: 'inspections', label: 'الكشوفات', pageTitle: 'الكشوفات', icon: ClipboardCheck },
-          { id: 'partners', label: 'الشركاء', pageTitle: 'الشركاء والفروع', icon: Building2 },
-          { id: 'activity', label: 'السجل', pageTitle: 'سجل الأحداث', icon: History },
-          { id: 'accounts', label: 'الحسابات', pageTitle: 'الحسابات', icon: Users },
+          {
+            id: 'new',
+            label: isEn ? 'New' : 'فحص جديد',
+            pageTitle: isEn ? 'New Inspection' : 'فحص جديد',
+            icon: ClipboardPlus,
+          },
+          {
+            id: 'profile',
+            label: isEn ? 'Profile' : 'بياناتي',
+            pageTitle: isEn ? 'Profile' : 'بياناتي',
+            icon: UserCircle2,
+          },
+          {
+            id: 'list',
+            label: isEn ? 'Inspections' : 'كشوفاتي',
+            pageTitle: isEn ? 'My Inspections' : 'كشوفاتي',
+            icon: FileText,
+          },
         ]
-      : [
-          { id: 'inspections', label: 'الكشوفات', pageTitle: 'الكشوفات', icon: ClipboardCheck },
-          { id: 'partners', label: 'الشركاء', pageTitle: 'الشركاء والفروع', icon: Building2 },
-          { id: 'activity', label: 'السجل', pageTitle: 'سجل الأحداث', icon: History },
-        ];
+      : isSuperAdmin
+        ? [
+            {
+              id: 'inspections',
+              label: isEn ? 'Inspections' : 'الكشوفات',
+              pageTitle: isEn ? 'Inspections' : 'الكشوفات',
+              icon: ClipboardCheck,
+            },
+            {
+              id: 'partners',
+              label: isEn ? 'Partners' : 'الشركاء',
+              pageTitle: isEn ? 'Partners & Branches' : 'الشركاء والفروع',
+              icon: Building2,
+            },
+            {
+              id: 'activity',
+              label: isEn ? 'Activity' : 'السجل',
+              pageTitle: isEn ? 'Activity Log' : 'سجل الأحداث',
+              icon: History,
+            },
+            {
+              id: 'accounts',
+              label: isEn ? 'Accounts' : 'الحسابات',
+              pageTitle: isEn ? 'Accounts' : 'الحسابات',
+              icon: Users,
+            },
+          ]
+        : [
+            {
+              id: 'inspections',
+              label: isEn ? 'Inspections' : 'الكشوفات',
+              pageTitle: isEn ? 'Inspections' : 'الكشوفات',
+              icon: ClipboardCheck,
+            },
+            {
+              id: 'partners',
+              label: isEn ? 'Partners' : 'الشركاء',
+              pageTitle: isEn ? 'Partners & Branches' : 'الشركاء والفروع',
+              icon: Building2,
+            },
+            {
+              id: 'activity',
+              label: isEn ? 'Activity' : 'السجل',
+              pageTitle: isEn ? 'Activity Log' : 'سجل الأحداث',
+              icon: History,
+            },
+          ];
 
-  const activeNavId = isPartner ? partnerTab : adminTab;
-  const currentTabMeta = navItems.find((n) => n.id === activeNavId);
-  const currentPartner = isPartner ? partners[0] || null : null;
+    const activeNavId = isPartner ? partnerTab : adminTab;
+    const currentTabMeta = navItems.find((n) => n.id === activeNavId);
+    const currentPartner = isPartner ? partners[0] || null : null;
 
-  const selectTab = (id: PartnerTab | AdminTab) => {
-    triggerHaptic('select');
-    if (isPartner) setPartnerTab(id as PartnerTab);
-    else setAdminTab(id as AdminTab);
-  };
+    const selectTab = (id: PartnerTab | AdminTab) => {
+      triggerHaptic('select');
+      if (isPartner) setPartnerTab(id as PartnerTab);
+      else setAdminTab(id as AdminTab);
+    };
 
-  const pendingCount = isPartner
-    ? 0
-    : inspections.filter((row) => row.admin_review_status === 'pending').length;
+    const pendingCount = isPartner
+      ? 0
+      : inspections.filter((row) => row.admin_review_status === 'pending').length;
 
-  // Shared content renderer so both partner mobile shell and admin desktop/mobile shell stay DRY
-  const workspaceContent = loadingData ? (
-    <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-      <Loader2 className="w-6 h-6 animate-spin text-[#07558B]" />
-      <span className="text-sm">جارٍ التحميل...</span>
-    </div>
-  ) : dataError ? (
-    <div className="bg-white dark:bg-[#0D202E] border border-[#B71919]/40 rounded-2xl p-6 text-center space-y-3">
-      <p className="text-sm text-[#B71919] dark:text-[#FCA5A5]">{dataError}</p>
-      <button
-        type="button"
-        onClick={() => void loadWorkspaceData(user)}
-        className="min-h-[44px] px-5 rounded-xl bg-[#062F4A] text-white text-sm font-semibold active:scale-[0.97] transition-transform"
-      >
-        إعادة المحاولة
-      </button>
-    </div>
-  ) : isPartner ? (
-    <>
-      {partnerTab === 'new' && (
-        <NewInspectionTab
-          user={user}
-          branches={branches}
-          onCreated={handleInspectionCreated}
-          onNotify={notify}
-        />
-      )}
-      {partnerTab === 'list' && (
-        <MyInspectionsTab
-          inspections={inspections}
-          branches={branches}
-          partnerName={currentPartner?.name_ar || user.display_name}
-        />
-      )}
-      {partnerTab === 'profile' && (
-        <PartnerProfileTab
-          user={user}
-          partner={currentPartner}
-          branches={branches}
-          theme={theme}
-          onChangeTheme={handleChangeTheme}
-          onLogout={handleLogout}
-          onNotify={notify}
-        />
-      )}
-    </>
-  ) : (
-    <>
-      {adminTab === 'inspections' && (
-        <AdminInspectionsTab
-          inspections={inspections}
-          partners={partners}
-          branches={branches}
-          onReviewDecision={handleReviewDecision}
-        />
-      )}
-      {adminTab === 'partners' && (
-        <AdminPartnersTab
-          actorName={user.display_name}
-          partners={partners}
-          branches={branches}
-          staff={staff}
-          adPartners={adPartners}
-          onDataChanged={() => loadWorkspaceData(user)}
-          onNotify={notify}
-        />
-      )}
-      {adminTab === 'activity' && (
-        <AdminActivityLogTab
-          inspections={inspections}
-          partners={partners}
-        />
-      )}
-      {adminTab === 'accounts' && isSuperAdmin && (
-        <AdminAccountsTab
-          currentUser={user}
-          users={users}
-          partners={partners}
-          onDataChanged={() => loadWorkspaceData(user)}
-          onNotify={notify}
-        />
-      )}
-    </>
-  );
+    const workspaceContent = loadingData ? (
+      <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+        <Loader2 className="w-6 h-6 animate-spin text-[#07558B]" />
+        <span className="text-sm">{isEn ? 'Loading...' : 'جارٍ التحميل...'}</span>
+      </div>
+    ) : dataError ? (
+      <div className="bg-white dark:bg-[#0D202E] border border-[#B71919]/40 rounded-2xl p-6 text-center space-y-3">
+        <p className="text-sm text-[#B71919] dark:text-[#FCA5A5]">{dataError}</p>
+        <button
+          type="button"
+          onClick={() => void loadWorkspaceData(user)}
+          className="min-h-[44px] px-5 rounded-xl bg-[#062F4A] text-white text-sm font-semibold active:scale-[0.97] transition-transform"
+        >
+          {isEn ? 'Retry' : 'إعادة المحاولة'}
+        </button>
+      </div>
+    ) : isPartner ? (
+      <>
+        {partnerTab === 'new' && (
+          <NewInspectionTab
+            user={user}
+            branches={branches}
+            onCreated={handleInspectionCreated}
+            onNotify={notify}
+          />
+        )}
+        {partnerTab === 'list' && (
+          <MyInspectionsTab
+            inspections={inspections}
+            branches={branches}
+            partnerName={getPartnerDisplayName(currentPartner, lang, user.display_name)}
+          />
+        )}
+        {partnerTab === 'profile' && (
+          <PartnerProfileTab
+            user={user}
+            partner={currentPartner}
+            branches={branches}
+            theme={theme}
+            onChangeTheme={handleChangeTheme}
+            onLogout={handleLogout}
+            onNotify={notify}
+          />
+        )}
+      </>
+    ) : (
+      <>
+        {adminTab === 'inspections' && (
+          <AdminInspectionsTab
+            inspections={inspections}
+            partners={partners}
+            branches={branches}
+            onReviewDecision={handleReviewDecision}
+          />
+        )}
+        {adminTab === 'partners' && (
+          <AdminPartnersTab
+            actorName={user.display_name}
+            partners={partners}
+            branches={branches}
+            staff={staff}
+            adPartners={adPartners}
+            onDataChanged={() => loadWorkspaceData(user)}
+            onNotify={notify}
+          />
+        )}
+        {adminTab === 'activity' && (
+          <AdminActivityLogTab inspections={inspections} partners={partners} />
+        )}
+        {adminTab === 'accounts' && isSuperAdmin && (
+          <AdminAccountsTab
+            currentUser={user}
+            users={users}
+            partners={partners}
+            onDataChanged={() => loadWorkspaceData(user)}
+            onNotify={notify}
+          />
+        )}
+      </>
+    );
 
-  // Admin & Reviewer: Professional Desktop Sidebar Dashboard (lg+) + Mobile App Shell (<lg)
-  if (!isPartner) {
-    return (
-      <div className="min-h-dvh bg-[#F1F5F9] dark:bg-[#07131C] text-[#062F4A] dark:text-slate-100 flex">
-        <OfflineIndicator />
+    if (!isPartner) {
+      return (
+        <div className="min-h-dvh bg-[#F1F5F9] dark:bg-[#07131C] text-[#062F4A] dark:text-slate-100 flex">
+          <OfflineIndicator />
 
-        {/* Desktop RTL Sidebar */}
-        <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white dark:bg-[#0D202E] border-e border-slate-200 dark:border-[#1D3A4F] sticky top-0 h-dvh">
-          {/* Sidebar Brand */}
-          <div className="px-5 h-20 flex items-center gap-3 border-b border-slate-200/80 dark:border-[#1D3A4F]">
-            <BrandMark size="header" />
-            <div className="min-w-0">
+          {/* Desktop Sidebar */}
+          <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white dark:bg-[#0D202E] border-e border-slate-200 dark:border-[#1D3A4F] sticky top-0 h-dvh">
+            {/* Sidebar Brand: Logo on Left + 4B Partner */}
+            <div
+              dir="ltr"
+              className="px-5 h-20 flex items-center gap-3 border-b border-slate-200/80 dark:border-[#1D3A4F]"
+            >
+              <BrandMark size="header" />
               <div className="text-base font-bold text-[#062F4A] dark:text-slate-100 truncate">
-                بوابة شركاء 4B
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                لوحة الإدارة والمتابعة
+                4B Partner
               </div>
             </div>
-          </div>
 
-          {/* Sidebar Nav */}
-          <nav aria-label="القائمة الجانبية" className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeNavId === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectTab(item.id)}
-                  className={`w-full min-h-[46px] px-3.5 rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors ${
-                    active
-                      ? 'bg-[#062F4A] dark:bg-[#07558B] text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-3 min-w-0">
-                    <Icon className="w-5 h-5 shrink-0" strokeWidth={active ? 2.2 : 1.85} />
-                    <span className="truncate">{item.pageTitle}</span>
-                  </span>
-                  {item.id === 'inspections' && pendingCount > 0 && (
-                    <span
-                      className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-md ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#D9A441]/15 text-[#9A6B12] dark:text-[#D9A441]'
-                      }`}
-                    >
-                      {pendingCount}
+            {/* Sidebar Nav */}
+            <nav
+              aria-label={isEn ? 'Sidebar Navigation' : 'القائمة الجانبية'}
+              className="flex-1 px-3 py-5 space-y-1 overflow-y-auto"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeNavId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectTab(item.id)}
+                    className={`w-full min-h-[46px] px-3.5 rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors ${
+                      active
+                        ? 'bg-[#062F4A] dark:bg-[#07558B] text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <Icon className="w-5 h-5 shrink-0" strokeWidth={active ? 2.2 : 1.85} />
+                      <span className="truncate">{item.pageTitle}</span>
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                    {item.id === 'inspections' && pendingCount > 0 && (
+                      <span
+                        className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-md ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#D9A441]/15 text-[#9A6B12] dark:text-[#D9A441]'
+                        }`}
+                      >
+                        {pendingCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
 
-          {/* Sidebar Footer: Install, Account & Controls */}
-          <div className="p-3 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
-            <PWAInstallButton variant="compact" />
+            {/* Sidebar Footer */}
+            <div className="p-3 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
+              <PWAInstallButton variant="compact" />
 
-            <div className="px-2 py-1.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-[#0E1A2B] dark:text-slate-100 truncate">
-                  {user.display_name}
+              <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[#0E1A2B] dark:text-slate-100 truncate">
+                    {user.display_name}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {getRoleLabel(user.role, lang)}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {ROLE_LABELS[user.role]}
+                <div className="flex items-center gap-1 shrink-0">
+                  <LanguageToggle variant="compact" />
+                  <ThemeSwitcher theme={theme} onChange={handleChangeTheme} variant="icon" />
                 </div>
               </div>
-              <ThemeSwitcher theme={theme} onChange={handleChangeTheme} variant="icon" />
-            </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setAccountSheetOpen(true)}
-                className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 dark:border-[#244861] text-xs font-semibold text-[#0E1A2B] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <UserCircle2 className="w-4 h-4 shrink-0" />
-                <span>الحساب</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="min-h-[40px] px-2.5 rounded-xl border border-[#B5302F]/30 text-xs font-semibold text-[#B5302F] dark:text-[#FCA5A5] hover:bg-[#B5302F]/8 inline-flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                <span>خروج</span>
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Workspace (Responsive Desktop + Mobile) */}
-        <div className="flex-1 min-w-0 flex flex-col bg-[#F7F9FC] dark:bg-[#0B1623]">
-          {/* Mobile Header (<lg) */}
-          <header className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#122336]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#233E5C] pt-safe">
-            <div className="px-4 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <div className="flex items-center justify-start">
-                <BrandMark size="header" />
-              </div>
-              <span className="text-[17px] font-bold text-[#0E1A2B] dark:text-slate-100 whitespace-nowrap tracking-tight text-center">
-                بوابة شركاء 4B
-              </span>
-              <div className="flex items-center justify-end gap-1">
-                <ThemeSwitcher theme={theme} onChange={handleChangeTheme} variant="icon" />
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setAccountSheetOpen(true)}
-                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-200 active:scale-[0.94] inline-flex items-center justify-center transition-transform"
-                  aria-label="حسابي"
+                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 dark:border-[#244861] text-xs font-semibold text-[#0E1A2B] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <UserCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Account' : 'الحساب'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="min-h-[40px] px-2.5 rounded-xl border border-[#B5302F]/30 text-xs font-semibold text-[#B5302F] dark:text-[#FCA5A5] hover:bg-[#B5302F]/8 inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Sign Out' : 'خروج'}</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Workspace */}
+          <div className="flex-1 min-w-0 h-dvh overflow-hidden lg:h-auto lg:min-h-dvh lg:overflow-visible flex flex-col bg-[#F7F9FC] dark:bg-[#0B1623]">
+            {/* Mobile Header (<lg) — No theme icon on top; Logo Left + 4B Partner */}
+            <header className="lg:hidden shrink-0 z-30 bg-white/95 dark:bg-[#122336]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#233E5C] pt-safe">
+              <div className="px-4 h-14 flex items-center justify-between gap-2" dir="ltr">
+                <div className="inline-flex items-center gap-2.5 min-w-0">
+                  <BrandMark size="sm" />
+                  <span className="text-[17px] font-bold text-[#0E1A2B] dark:text-slate-100 whitespace-nowrap tracking-tight">
+                    4B Partner
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAccountSheetOpen(true)}
+                  className="min-w-[40px] min-h-[40px] rounded-xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-200 active:scale-[0.94] inline-flex items-center justify-center transition-transform shrink-0"
+                  aria-label={isEn ? 'Account' : 'حسابي'}
                 >
                   <UserCircle2 className="w-5 h-5" />
                 </button>
               </div>
-            </div>
-          </header>
+            </header>
 
-          {/* Desktop Top Bar (lg+) */}
-          <header className="hidden lg:flex items-center justify-between gap-4 px-8 h-20 sticky top-0 z-20 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#1D3A4F]">
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold text-[#062F4A] dark:text-slate-100 truncate">
-                {currentTabMeta?.pageTitle}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                شركة مشاوير للمنصات الرقمية · {ROLE_LABELS[user.role]}
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={loadingData}
-              onClick={() => {
-                triggerHaptic('select');
-                void loadWorkspaceData(user);
-              }}
-              className="min-h-[42px] px-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#132C3E] hover:bg-slate-50 dark:hover:bg-[#1B3A52] text-[#062F4A] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-2 shrink-0 transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
-              <span>تحديث البيانات</span>
-            </button>
-          </header>
+            {/* Desktop Top Bar (lg+) */}
+            <header className="hidden lg:flex items-center justify-between gap-4 px-8 h-20 sticky top-0 z-20 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#1D3A4F]">
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                  {currentTabMeta?.pageTitle}
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                  {getRoleLabel(user.role, lang)}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loadingData}
+                onClick={() => {
+                  triggerHaptic('select');
+                  void loadWorkspaceData(user);
+                }}
+                className="min-h-[42px] px-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#132C3E] hover:bg-slate-50 dark:hover:bg-[#1B3A52] text-[#062F4A] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-2 shrink-0 transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+                <span>{isEn ? 'Refresh' : 'تحديث البيانات'}</span>
+              </button>
+            </header>
 
-          {/* Main Scrollable Content */}
-          <main className="flex-1 px-4 py-4 bottom-nav-clearance lg:pb-8 lg:px-8 lg:py-6">
-            <div className="max-w-lg mx-auto lg:max-w-6xl">
-              {/* Mobile page heading (<lg) */}
-              <div className="lg:hidden mb-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h1 className="text-xl font-bold text-[#062F4A] dark:text-slate-100 truncate">
-                    {currentTabMeta?.pageTitle}
-                  </h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {user.display_name}
-                  </p>
+            {/* Main Scrollable Content */}
+            <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain lg:overflow-visible px-4 py-3.5 lg:pb-8 lg:px-8 lg:py-6">
+              <div className="max-w-lg mx-auto lg:max-w-6xl">
+                <div className="lg:hidden mb-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h1 className="text-xl font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                      {currentTabMeta?.pageTitle}
+                    </h1>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {user.display_name}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={loadingData}
+                    onClick={() => {
+                      triggerHaptic('select');
+                      void loadWorkspaceData(user);
+                    }}
+                    className="min-w-[44px] min-h-[44px] rounded-2xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 active:scale-[0.94] inline-flex items-center justify-center shrink-0 transition-transform disabled:opacity-50"
+                    aria-label={isEn ? 'Refresh data' : 'تحديث البيانات'}
+                    title={isEn ? 'Refresh data' : 'تحديث البيانات'}
+                  >
+                    <RefreshCw className={`w-4.5 h-4.5 ${loadingData ? 'animate-spin' : ''}`} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={loadingData}
-                  onClick={() => {
-                    triggerHaptic('select');
-                    void loadWorkspaceData(user);
-                  }}
-                  className="min-w-[44px] min-h-[44px] rounded-2xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-slate-600 dark:text-slate-300 active:scale-[0.94] inline-flex items-center justify-center shrink-0 transition-transform disabled:opacity-50"
-                  aria-label="تحديث البيانات"
-                  title="تحديث البيانات"
-                >
-                  <RefreshCw className={`w-4.5 h-4.5 ${loadingData ? 'animate-spin' : ''}`} />
-                </button>
+
+                {workspaceContent}
+              </div>
+            </main>
+
+            <CurvedBottomNav
+              className="lg:hidden"
+              docked
+              activeId={activeNavId}
+              onSelect={(id) => selectTab(id as AdminTab)}
+              items={navItems.map((item) => ({
+                id: item.id,
+                label: item.label,
+                icon: item.icon,
+                badgeCount: item.id === 'inspections' ? pendingCount : undefined,
+              }))}
+            />
+          </div>
+
+          {/* Admin / Reviewer Account Sheet (Language + Themes + Password + Logout) */}
+          <BottomSheet
+            open={accountSheetOpen}
+            onClose={() => setAccountSheetOpen(false)}
+            title={user.display_name}
+            subtitle={`${getRoleLabel(user.role, lang)} · ${user.username}`}
+            maxWidthClass="sm:max-w-md"
+          >
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Language' : 'لغة التطبيق'}
+                </div>
+                <LanguageToggle variant="segmented" />
               </div>
 
-              {workspaceContent}
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Theme' : 'المظهر'}
+                </div>
+                <ThemeSwitcher theme={theme} onChange={handleChangeTheme} />
+              </div>
+
+              <div className="lg:hidden">
+                <PWAInstallButton variant="compact" />
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
+                  {isEn ? 'Change Password' : 'تغيير كلمة المرور'}
+                </h3>
+                <PasswordChangeForm
+                  userId={user.id}
+                  onSuccess={(msg) => {
+                    notify('success', msg);
+                    setAccountSheetOpen(false);
+                  }}
+                  onError={(msg) => notify('error', msg)}
+                />
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full min-h-[46px] px-4 rounded-xl border border-[#B71919]/40 text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/8 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>{isEn ? 'Sign Out' : 'تسجيل الخروج'}</span>
+                </button>
+              </div>
             </div>
+          </BottomSheet>
+
+          <Toast toast={toast} onDismiss={() => setToast(null)} />
+        </div>
+      );
+    }
+
+    // Field Partner: Pure Mobile-App Shell — Header matched with Bottom Nav Bar + Contained scroll
+    return (
+      <div
+        className="h-dvh overflow-hidden text-[#062F4A] dark:text-slate-100 flex justify-center"
+        style={{ backgroundColor: 'var(--app-shell-bg)' }}
+      >
+        <OfflineIndicator />
+        <div
+          className="w-full max-w-lg h-dvh overflow-hidden sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] relative flex flex-col"
+          style={{ backgroundColor: 'var(--app-bg)' }}
+        >
+          {/* Matched Header: Same color surface as bottom bar; 4B Logo Left + 4B Partner centered */}
+          <header
+            className="shrink-0 z-30 border-b pt-safe shadow-xs"
+            style={{
+              backgroundColor: 'var(--nav-bar-bg)',
+              borderColor: 'var(--nav-bar-border)',
+            }}
+          >
+            <div className="px-4 h-14 flex items-center justify-center">
+              <div dir="ltr" className="inline-flex items-center gap-2.5">
+                <BrandMark size="sm" />
+                <span
+                  className="text-[17px] font-bold whitespace-nowrap tracking-tight"
+                  style={{ color: 'var(--nav-label-active)' }}
+                >
+                  4B Partner
+                </span>
+              </div>
+            </div>
+          </header>
+
+          {/* Main scrollable content — terminates strictly above the bottom nav bar */}
+          <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3.5 py-3">
+            <div className="mb-3 flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-[#0E1A2B] dark:text-slate-100 truncate">
+                  {currentTabMeta?.pageTitle}
+                </h1>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {getPartnerDisplayName(currentPartner, lang, user.display_name)}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loadingData}
+                onClick={() => {
+                  triggerHaptic('select');
+                  void loadWorkspaceData(user);
+                }}
+                className="min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-slate-600 dark:text-slate-300 active:scale-[0.94] inline-flex items-center justify-center shrink-0 transition-transform disabled:opacity-50"
+                aria-label={isEn ? 'Refresh data' : 'تحديث البيانات'}
+                title={isEn ? 'Refresh data' : 'تحديث البيانات'}
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+
+            {workspaceContent}
           </main>
 
-          {/* Mobile Animated Curved Floating Bottom Navigation (<lg) */}
           <CurvedBottomNav
-            className="lg:hidden"
+            docked
             activeId={activeNavId}
-            onSelect={(id) => selectTab(id as AdminTab)}
+            onSelect={(id) => selectTab(id as PartnerTab)}
             items={navItems.map((item) => ({
               id: item.id,
               label: item.label,
               icon: item.icon,
-              badgeCount: item.id === 'inspections' ? pendingCount : undefined,
             }))}
           />
         </div>
 
-        {/* Admin / Reviewer Account & Password Sheet */}
-        <BottomSheet
-          open={accountSheetOpen}
-          onClose={() => setAccountSheetOpen(false)}
-          title={user.display_name}
-          subtitle={`${ROLE_LABELS[user.role]} · ${user.username}`}
-          maxWidthClass="sm:max-w-md"
-        >
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                مظهر التطبيق (6 ثيمات فاخرة)
-              </div>
-              <ThemeSwitcher theme={theme} onChange={handleChangeTheme} />
-            </div>
-
-            <div className="lg:hidden">
-              <PWAInstallButton variant="compact" />
-            </div>
-
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
-                تغيير كلمة المرور
-              </h3>
-              <PasswordChangeForm
-                userId={user.id}
-                onSuccess={(msg) => {
-                  notify('success', msg);
-                  setAccountSheetOpen(false);
-                }}
-                onError={(msg) => notify('error', msg)}
-              />
-            </div>
-
-            <div className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full min-h-[46px] px-4 rounded-xl border border-[#B71919]/40 text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/8 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>تسجيل الخروج</span>
-              </button>
-            </div>
-          </div>
-        </BottomSheet>
-
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </div>
     );
-  }
+  };
 
-  // Field Partner: Pure Mobile-App Shell (designed for APK / PWA / Telegram Mini App)
   return (
-    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] text-[#062F4A] dark:text-slate-100 flex justify-center">
-      <OfflineIndicator />
-      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] relative flex flex-col">
-        {/* Clean Mobile App Header — Large 4B Logo on Right, Centered Title, Theme Toggle on Left */}
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#1D3A4F] pt-safe">
-          <div className="px-4 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            {/* Right slot (start in RTL): Prominent 4B Logo */}
-            <div className="flex items-center justify-start">
-              <BrandMark size="header" />
-            </div>
-
-            {/* Center slot: Title alone */}
-            <span className="text-[17px] font-bold text-[#062F4A] dark:text-slate-100 whitespace-nowrap tracking-tight text-center">
-              بوابة شركاء 4B
-            </span>
-
-            {/* Left slot (end in RTL): 3-mode Theme Toggle */}
-            <div className="flex items-center justify-end gap-1">
-              <ThemeSwitcher theme={theme} onChange={handleChangeTheme} variant="icon" />
-            </div>
-          </div>
-        </header>
-
-        {/* Main scrollable content */}
-        <main className="flex-1 px-4 py-4 bottom-nav-clearance">
-          {/* Clean mobile screen title row */}
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold text-[#0E1A2B] dark:text-slate-100 truncate">
-                {currentTabMeta?.pageTitle}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {user.display_name}
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={loadingData}
-              onClick={() => {
-                triggerHaptic('select');
-                void loadWorkspaceData(user);
-              }}
-              className="min-w-[44px] min-h-[44px] rounded-2xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-slate-600 dark:text-slate-300 active:scale-[0.94] inline-flex items-center justify-center shrink-0 transition-transform disabled:opacity-50"
-              aria-label="تحديث البيانات"
-              title="تحديث البيانات"
-            >
-              <RefreshCw className={`w-4.5 h-4.5 ${loadingData ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-
-          {workspaceContent}
-        </main>
-
-        {/* Animated Curved Floating Bottom Navigation Bar */}
-        <CurvedBottomNav
-          activeId={activeNavId}
-          onSelect={(id) => selectTab(id as PartnerTab)}
-          items={navItems.map((item) => ({
-            id: item.id,
-            label: item.label,
-            icon: item.icon,
-          }))}
-        />
-      </div>
-
-      {/* Admin / Reviewer Account & Password Sheet */}
-      <BottomSheet
-        open={accountSheetOpen}
-        onClose={() => setAccountSheetOpen(false)}
-        title={user.display_name}
-        subtitle={`${ROLE_LABELS[user.role]} · ${user.username}`}
-        maxWidthClass="sm:max-w-md"
-      >
-        <div className="space-y-5">
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
-              تغيير كلمة المرور
-            </h3>
-            <PasswordChangeForm
-              userId={user.id}
-              onSuccess={(msg) => {
-                notify('success', msg);
-                setAccountSheetOpen(false);
-              }}
-              onError={(msg) => notify('error', msg)}
-            />
-          </div>
-
-          <div className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="w-full min-h-[46px] px-4 rounded-xl border border-[#B71919]/40 text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/8 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>تسجيل الخروج</span>
-            </button>
-          </div>
-        </div>
-      </BottomSheet>
-
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-    </div>
+    <I18nContext.Provider
+      value={{
+        lang,
+        isRtl: lang === 'ar',
+        setLang: handleChangeLang,
+      }}
+    >
+      {renderScreen()}
+    </I18nContext.Provider>
   );
 }

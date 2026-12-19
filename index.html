@@ -36,6 +36,14 @@
     <script>
       (function () {
         try {
+          var savedLang = localStorage.getItem('4b-portal-lang');
+          if (savedLang === 'en') {
+            document.documentElement.lang = 'en';
+            document.documentElement.dir = 'ltr';
+          } else {
+            document.documentElement.lang = 'ar';
+            document.documentElement.dir = 'rtl';
+          }
           var saved = localStorage.getItem('4b-portal-theme');
           if (saved === 'sand') saved = 'pharaonic';
           var valid = ['light', 'dark', 'pharaonic', 'crest_dark', 'crest_cream', 'nile_emerald'];

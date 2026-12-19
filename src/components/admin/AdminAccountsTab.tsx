@@ -2,9 +2,15 @@ import { KeyRound, Loader2, Plus, Power } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
 import { logActivity } from '../../lib/activityLog.ts';
+import {
+  formatPortalDateTime,
+  getPartnerDisplayName,
+  getRoleLabel,
+  translateServerError,
+  useI18n,
+} from '../../lib/i18n.ts';
 import { portalService } from '../../lib/portalService.ts';
 import {
-  formatArabicDateTime,
   ROLE_LABELS,
   type Partner,
   type PortalUser,
@@ -26,6 +32,8 @@ export function AdminAccountsTab({
   onDataChanged,
   onNotify,
 }: AdminAccountsTabProps) {
+  const { lang } = useI18n();
+  const isEn = lang === 'en';
   const [createOpen, setCreateOpen] = useState(false);
   const [role, setRole] = useState<Exclude<UserRole, 'super_admin'>>('field_partner');
   const [username, setUsername] = useState('');
@@ -46,13 +54,18 @@ export function AdminAccountsTab({
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !displayName.trim() || password.trim().length < 6) {
-      onNotify('error', 'أدخل اسم المستخدم والاسم الظاهر وكلمة مرور من 6 أحرف على الأقل');
+      onNotify(
+        'error',
+        isEn
+          ? 'Enter username, display name, and a password of at least 6 characters'
+          : 'أدخل اسم المستخدم والاسم الظاهر وكلمة مرور من 6 أحرف على الأقل'
+      );
       return;
     }
     const partner =
       role === 'field_partner' ? partners.find((p) => p.id === linkedPartnerId) : undefined;
     if (role === 'field_partner' && !partner) {
-      onNotify('error', 'اختر الشريك المرتبط بهذا الحساب');
+      onNotify('error', isEn ? 'Select a linked partner' : 'اختر الشريك المرتبط بهذا الحساب');
       return;
     }
 
@@ -84,9 +97,15 @@ export function AdminAccountsTab({
       setPassword('');
       setPhone('');
       setEmail('');
-      onNotify('success', 'تم إنشاء الحساب بنجاح وسيُطلب تغيير كلمة المرور عند أول دخول');
+      onNotify(
+        'success',
+        isEn
+          ? 'Account created. Password change required on first sign-in.'
+          : 'تم إنشاء الحساب بنجاح وسيُطلب تغيير كلمة المرور عند أول دخول'
+      );
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر إنشاء الحساب');
+      const msg = err instanceof Error ? err.message : 'تعذر إنشاء الحساب';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setSaving(false);
     }
@@ -94,7 +113,7 @@ export function AdminAccountsTab({
 
   const handleToggleActive = async (target: PortalUser) => {
     if (target.id === currentUser.id) {
-      onNotify('error', 'لا يمكن تعطيل حسابك الحالي');
+      onNotify('error', isEn ? 'Cannot suspend your own account' : 'لا يمكن تعطيل حسابك الحالي');
       return;
     }
     setTogglingId(target.id);
@@ -110,9 +129,19 @@ export function AdminAccountsTab({
           ? `تعطيل حساب "${target.display_name}" (${target.username})`
           : `تفعيل حساب "${target.display_name}" (${target.username})`,
       });
-      onNotify('success', target.is_active ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب');
+      onNotify(
+        'success',
+        target.is_active
+          ? isEn
+            ? 'Account suspended'
+            : 'تم تعطيل الحساب'
+          : isEn
+            ? 'Account activated'
+            : 'تم تفعيل الحساب'
+      );
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر تحديث حالة الحساب');
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث حالة الحساب';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setTogglingId(null);
     }
@@ -121,7 +150,12 @@ export function AdminAccountsTab({
   const handleResetPassword = async (e: FormEvent) => {
     e.preventDefault();
     if (!resetTarget || resetPassword.trim().length < 6) {
-      onNotify('error', 'كلمة المرور المؤقتة يجب أن لا تقل عن 6 أحرف');
+      onNotify(
+        'error',
+        isEn
+          ? 'Temporary password must be at least 6 characters'
+          : 'كلمة المرور المؤقتة يجب أن لا تقل عن 6 أحرف'
+      );
       return;
     }
     setResetting(true);
@@ -140,9 +174,15 @@ export function AdminAccountsTab({
       });
       setResetTarget(null);
       setResetPassword('');
-      onNotify('success', 'تمت إعادة تعيين كلمة المرور مع إلزام التغيير عند الدخول التالي');
+      onNotify(
+        'success',
+        isEn
+          ? 'Password reset. Change required on next sign-in.'
+          : 'تمت إعادة تعيين كلمة المرور مع إلزام التغيير عند الدخول التالي'
+      );
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر إعادة التعيين');
+      const msg = err instanceof Error ? err.message : 'تعذر إعادة التعيين';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setResetting(false);
     }
@@ -152,7 +192,7 @@ export function AdminAccountsTab({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-[#062F4A] dark:text-slate-100">
-          إدارة الحسابات ({users.length})
+          {isEn ? `Accounts (${users.length})` : `إدارة الحسابات (${users.length})`}
         </h2>
         <button
           type="button"
@@ -163,7 +203,7 @@ export function AdminAccountsTab({
           className="min-h-[44px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
-          إنشاء حساب
+          {isEn ? 'Create Account' : 'إنشاء حساب'}
         </button>
       </div>
 
@@ -179,7 +219,7 @@ export function AdminAccountsTab({
                   {u.username}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{ROLE_LABELS[u.role]}</span>
+                <span>{getRoleLabel(u.role, lang)}</span>
                 {u.linked_partner_code && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -196,15 +236,16 @@ export function AdminAccountsTab({
                       : 'text-[#B71919] dark:text-[#F87171] font-semibold'
                   }
                 >
-                  {u.is_active ? 'نشط' : 'موقوف'}
+                  {u.is_active ? (isEn ? 'Active' : 'نشط') : isEn ? 'Suspended' : 'موقوف'}
                 </span>
               </div>
               <div className="text-sm font-semibold text-[#062F4A] dark:text-slate-100 truncate">
                 {u.display_name}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                آخر دخول: {formatArabicDateTime(u.last_login_at)}
-                {u.must_change_password && ' · بانتظار تغيير كلمة المرور'}
+                {isEn ? 'Last sign-in:' : 'آخر دخول:'} {formatPortalDateTime(u.last_login_at, lang)}
+                {u.must_change_password &&
+                  (isEn ? ' · Password change pending' : ' · بانتظار تغيير كلمة المرور')}
               </div>
             </div>
 
@@ -218,7 +259,7 @@ export function AdminAccountsTab({
                 className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                إعادة تعيين
+                {isEn ? 'Reset Password' : 'إعادة تعيين'}
               </button>
               {u.id !== currentUser.id && (
                 <button
@@ -232,7 +273,7 @@ export function AdminAccountsTab({
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
-                  {u.is_active ? 'تعطيل' : 'تفعيل'}
+                  {u.is_active ? (isEn ? 'Suspend' : 'تعطيل') : isEn ? 'Activate' : 'تفعيل'}
                 </button>
               )}
             </div>
@@ -244,7 +285,7 @@ export function AdminAccountsTab({
       <BottomSheet
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="إنشاء حساب جديد"
+        title={isEn ? 'Create New Account' : 'إنشاء حساب جديد'}
         maxWidthClass="sm:max-w-lg"
         footer={
           <button
@@ -254,7 +295,7 @@ export function AdminAccountsTab({
             className="w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>إنشاء الحساب</span>
+            <span>{isEn ? 'Create Account' : 'إنشاء الحساب'}</span>
           </button>
         }
       >
@@ -269,7 +310,7 @@ export function AdminAccountsTab({
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              حساب شريك ميداني
+              {getRoleLabel('field_partner', lang)}
             </button>
             <button
               type="button"
@@ -280,14 +321,14 @@ export function AdminAccountsTab({
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              حساب موظف متابعة
+              {getRoleLabel('staff_reviewer', lang)}
             </button>
           </div>
 
           {role === 'field_partner' && (
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الشريك المرتبط *
+                {isEn ? 'Linked Partner *' : 'الشريك المرتبط *'}
               </label>
               <select
                 value={linkedPartnerId}
@@ -295,13 +336,15 @@ export function AdminAccountsTab({
                   const nextId = e.target.value;
                   setLinkedPartnerId(nextId);
                   const found = partners.find((p) => p.id === nextId);
-                  if (found && !displayName) setDisplayName(found.name_ar);
+                  if (found && !displayName) {
+                    setDisplayName(getPartnerDisplayName(found, lang, found.name_ar));
+                  }
                 }}
                 className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
               >
                 {partners.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name_ar} ({p.partner_code})
+                    {getPartnerDisplayName(p, lang, p.name_ar)} ({p.partner_code})
                   </option>
                 ))}
               </select>
@@ -310,7 +353,7 @@ export function AdminAccountsTab({
 
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              الاسم الظاهر *
+              {isEn ? 'Display Name *' : 'الاسم الظاهر *'}
             </label>
             <input
               type="text"
@@ -323,7 +366,7 @@ export function AdminAccountsTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                اسم المستخدم *
+                {isEn ? 'Username *' : 'اسم المستخدم *'}
               </label>
               <input
                 type="text"
@@ -332,12 +375,12 @@ export function AdminAccountsTab({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="partner_name"
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-right"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                كلمة المرور المؤقتة *
+                {isEn ? 'Temporary Password *' : 'كلمة المرور المؤقتة *'}
               </label>
               <input
                 type="password"
@@ -345,32 +388,32 @@ export function AdminAccountsTab({
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="6 أحرف على الأقل"
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-right"
+                placeholder={isEn ? 'Min 6 characters' : '6 أحرف على الأقل'}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الهاتف
+                {isEn ? 'Phone' : 'الهاتف'}
               </label>
               <input
                 type="tel"
                 dir="ltr"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-right tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                البريد الإلكتروني
+                {isEn ? 'Email' : 'البريد الإلكتروني'}
               </label>
               <input
                 type="email"
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-right"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start"
               />
             </div>
           </div>
@@ -381,7 +424,7 @@ export function AdminAccountsTab({
       <BottomSheet
         open={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
-        title="إعادة تعيين كلمة المرور"
+        title={isEn ? 'Reset Password' : 'إعادة تعيين كلمة المرور'}
         subtitle={resetTarget ? `${resetTarget.display_name} (${resetTarget.username})` : undefined}
         maxWidthClass="sm:max-w-md"
         footer={
@@ -392,13 +435,15 @@ export function AdminAccountsTab({
             className="w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {resetting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>حفظ وإلزام التغيير عند الدخول</span>
+            <span>
+              {isEn ? 'Save & Require Change on Login' : 'حفظ وإلزام التغيير عند الدخول'}
+            </span>
           </button>
         }
       >
         <form id="reset-pw-form" onSubmit={handleResetPassword} className="space-y-3">
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
-            كلمة المرور المؤقتة الجديدة
+            {isEn ? 'New Temporary Password' : 'كلمة المرور المؤقتة الجديدة'}
           </label>
           <input
             type="password"
@@ -406,8 +451,8 @@ export function AdminAccountsTab({
             autoComplete="new-password"
             value={resetPassword}
             onChange={(e) => setResetPassword(e.target.value)}
-            placeholder="6 أحرف على الأقل"
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-right"
+            placeholder={isEn ? 'Min 6 characters' : '6 أحرف على الأقل'}
+            className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start"
           />
         </form>
       </BottomSheet>

@@ -1,4 +1,6 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { useI18n } from '../../lib/i18n.ts';
 
 export interface CurvedNavItem {
   id: string;
@@ -12,78 +14,249 @@ interface CurvedBottomNavProps {
   activeId: string;
   onSelect: (id: string) => void;
   className?: string;
+  docked?: boolean;
+}
+
+const BAR_HEIGHT = 62;
+const PILL_RADIUS = 24;
+const PUCK_SIZE = 46;
+const PUCK_RADIUS = PUCK_SIZE / 2;
+const PUCK_TOP_OFFSET = -16; // center Y = 7px inside bar; bottom = 30px
+const CRADLE_RADIUS = 27.5; // concentric with puck (4.5px uniform circular halo)
+const FILLET_RADIUS = 8;
+
+// Precomputed tangent geometry for circular cradle centered at (cx, 7)
+const PUCK_CENTER_Y = PUCK_TOP_OFFSET + PUCK_RADIUS; // 7
+const FILLET_DY = FILLET_RADIUS - PUCK_CENTER_Y; // 1
+const SHOULDER_DX = Math.sqrt(
+  (CRADLE_RADIUS + FILLET_RADIUS) ** 2 - FILLET_DY ** 2
+); // ~35.4859
+const TANGENT_DX = SHOULDER_DX * (CRADLE_RADIUS / (CRADLE_RADIUS + FILLET_RADIUS)); // ~27.4891
+const TANGENT_Y = FILLET_RADIUS - FILLET_DY * (FILLET_RADIUS / (CRADLE_RADIUS + FILLET_RADIUS)); // ~7.7746
+
+function buildBarFillPath(width: number, cx: number): string {
+  const x0 = cx - SHOULDER_DX;
+  const x1 = cx - TANGENT_DX;
+  const x2 = cx + TANGENT_DX;
+  const x3 = cx + SHOULDER_DX;
+  const y1 = TANGENT_Y.toFixed(2);
+
+  return [
+    `M -60 0`,
+    `L ${x0.toFixed(2)} 0`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x1.toFixed(2)} ${y1}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x2.toFixed(2)} ${y1}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x3.toFixed(2)} 0`,
+    `L ${width + 60} 0`,
+    `L ${width + 60} ${BAR_HEIGHT}`,
+    `L -60 ${BAR_HEIGHT}`,
+    `Z`,
+  ].join(' ');
+}
+
+function buildTopRimPath(width: number, cx: number): string {
+  const x0 = cx - SHOULDER_DX;
+  const x1 = cx - TANGENT_DX;
+  const x2 = cx + TANGENT_DX;
+  const x3 = cx + SHOULDER_DX;
+  const y1 = TANGENT_Y.toFixed(2);
+
+  return [
+    `M -60 0.6`,
+    `L ${x0.toFixed(2)} 0.6`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x1.toFixed(2)} ${y1}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x2.toFixed(2)} ${y1}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x3.toFixed(2)} 0.6`,
+    `L ${width + 60} 0.6`,
+  ].join(' ');
+}
+
+function easeOutBackSoft(t: number): number {
+  const c1 = 1.15;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
 /**
- * Floating navy pill bottom navigation bar modeled directly after the 4B Figma screenshot:
- * Whichever tab is ACTIVE smoothly lifts above the bar inside a floating white circular puck
- * with a crisp orange icon and subtle luminous glow, cradled by a smooth concave curved wave.
+ * Floating pill bottom navigation bar with a true 1:1 pixel circular cradle
+ * synchronized at 60fps with the lifted active circular puck across RTL & LTR.
+ * When `docked` is true, renders inside a non-overlapping shrink-0 flex dock
+ * so scrolling content terminates cleanly above the bar.
  */
 export function CurvedBottomNav({
   items,
   activeId,
   onSelect,
   className = '',
+  docked = false,
 }: CurvedBottomNavProps) {
+  const { lang, isRtl } = useI18n();
   const count = items.length;
   const activeIndex = Math.max(
     0,
     items.findIndex((item) => item.id === activeId)
   );
 
-  // Use explicit RTL slot coordinate math: index 0 is on the RIGHT (high X), index N-1 on the LEFT (low X)
-  const slotWidthPct = 100 / count;
-  // Center X of the active slot in a 0..1000 coordinate system matching RTL layout
-  const notchCenterX = (count - 1 - activeIndex + 0.5) * (1000 / count);
-  const notchHalf = count >= 4 ? 88 : 108;
-  const notchDepth = 40;
+  const clipId = `nav-pill-clip-${useId().replace(/:/g, '')}`;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const fillPathRef = useRef<SVGPathElement | null>(null);
+  const rimPathRef = useRef<SVGPathElement | null>(null);
+  const puckRef = useRef<HTMLDivElement | null>(null);
+
+  const [barWidth, setBarWidth] = useState(372);
+  const animatedXRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setBarWidth(next);
+    };
+
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  // RTL: index 0 is on the RIGHT; LTR: index 0 is on the LEFT
+  const targetX = isRtl
+    ? ((count - 1 - activeIndex + 0.5) / count) * barWidth
+    : ((activeIndex + 0.5) / count) * barWidth;
+
+  // Synchronize SVG circular cradle path & floating puck position smoothly at 60fps
+  useEffect(() => {
+    const applyPosition = (cx: number) => {
+      animatedXRef.current = cx;
+      if (fillPathRef.current) {
+        fillPathRef.current.setAttribute('d', buildBarFillPath(barWidth, cx));
+      }
+      if (rimPathRef.current) {
+        rimPathRef.current.setAttribute('d', buildTopRimPath(barWidth, cx));
+      }
+      if (puckRef.current) {
+        puckRef.current.style.transform = `translate3d(${(cx - PUCK_RADIUS).toFixed(2)}px, 0, 0)`;
+      }
+    };
+
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const startX = animatedXRef.current;
+    if (startX === null || prefersReducedMotion || Math.abs(targetX - startX) < 0.5) {
+      applyPosition(targetX);
+      return;
+    }
+
+    const duration = 280;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = easeOutBackSoft(progress);
+      const current = startX + (targetX - startX) * eased;
+      applyPosition(current);
+
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        rafRef.current = null;
+        applyPosition(targetX);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [targetX, barWidth]);
+
+  const initialX = animatedXRef.current ?? targetX;
 
   return (
     <nav
-      aria-label="التنقل السفلي"
-      className={`fixed bottom-0 inset-x-0 z-40 flex justify-center pointer-events-none px-3 pb-safe ${className}`}
+      aria-label={lang === 'ar' ? 'التنقل السفلي' : 'Bottom navigation'}
+      className={
+        docked
+          ? `relative shrink-0 z-30 flex justify-center px-3 pt-[18px] pb-safe ${className}`
+          : `fixed bottom-0 inset-x-0 z-40 flex justify-center pointer-events-none px-3 pb-safe ${className}`
+      }
+      style={docked ? { backgroundColor: 'var(--app-bg)' } : undefined}
     >
       <div
-        className="pointer-events-auto relative w-full max-w-[460px] mb-1.5 select-none"
+        ref={containerRef}
+        className="pointer-events-auto relative w-full max-w-[460px] mb-1 select-none"
         style={{ filter: 'drop-shadow(var(--nav-bar-shadow))' }}
       >
-        {/* Background floating pill with dynamic curved dip over the active tab */}
-        <div
-          className="relative h-[68px] w-full rounded-[34px] overflow-hidden"
-          style={{ border: '1px solid var(--nav-bar-border)' }}
-        >
-          <svg
-            viewBox="0 0 1000 68"
-            preserveAspectRatio="none"
-            className="w-full h-full block"
-            aria-hidden="true"
-          >
-            <path
-              d={[
-                `M 0 34`,
-                `Q 0 0 34 0`,
-                `L ${Math.max(34, notchCenterX - notchHalf)} 0`,
-                `C ${notchCenterX - notchHalf * 0.52} 0, ${notchCenterX - notchHalf * 0.42} ${notchDepth}, ${notchCenterX} ${notchDepth}`,
-                `C ${notchCenterX + notchHalf * 0.42} ${notchDepth}, ${notchCenterX + notchHalf * 0.52} 0, ${Math.min(966, notchCenterX + notchHalf)} 0`,
-                `L 966 0`,
-                `Q 1000 0 1000 34`,
-                `Q 1000 68 966 68`,
-                `L 34 68`,
-                `Q 0 68 0 34`,
-                `Z`,
-              ].join(' ')}
-              fill="var(--nav-bar-bg)"
-              className="transition-[d] duration-300 ease-[cubic-bezier(0.34,1.25,0.64,1)]"
-            />
-          </svg>
-        </div>
-
-        {/* Floating white circular active puck with orange icon & soft glow */}
-        <div
+        {/* True-aspect-ratio SVG pill with exact circular cradle around active puck */}
+        <svg
+          width={barWidth}
+          height={BAR_HEIGHT}
+          viewBox={`0 0 ${barWidth} ${BAR_HEIGHT}`}
+          className="w-full h-[62px] block overflow-visible"
           aria-hidden="true"
-          className="absolute -top-[22px] w-[54px] h-[54px] rounded-full flex items-center justify-center pointer-events-none transition-[right] duration-300 ease-[cubic-bezier(0.34,1.35,0.64,1)]"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect
+                x="0"
+                y="0"
+                width={barWidth}
+                height={BAR_HEIGHT}
+                rx={PILL_RADIUS}
+                ry={PILL_RADIUS}
+              />
+            </clipPath>
+          </defs>
+
+          <g clipPath={`url(#${clipId})`}>
+            <path
+              ref={fillPathRef}
+              d={buildBarFillPath(barWidth, initialX)}
+              fill="var(--nav-bar-bg)"
+            />
+            <path
+              ref={rimPathRef}
+              d={buildTopRimPath(barWidth, initialX)}
+              fill="none"
+              stroke="var(--nav-bar-border)"
+              strokeWidth="1.25"
+            />
+            <path
+              d={`M 0.6 0 L 0.6 ${BAR_HEIGHT - PILL_RADIUS} A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 0 ${PILL_RADIUS} ${BAR_HEIGHT - 0.6} L ${barWidth - PILL_RADIUS} ${BAR_HEIGHT - 0.6} A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 0 ${barWidth - 0.6} ${BAR_HEIGHT - PILL_RADIUS} L ${barWidth - 0.6} 0`}
+              fill="none"
+              stroke="var(--nav-bar-border)"
+              strokeWidth="1"
+            />
+          </g>
+        </svg>
+
+        {/* Floating circular active puck synchronized with the circular cradle */}
+        <div
+          ref={puckRef}
+          aria-hidden="true"
+          className="absolute left-0 rounded-full flex items-center justify-center pointer-events-none will-change-transform"
           style={{
-            right: `calc(${(activeIndex + 0.5) * slotWidthPct}% - 27px)`,
+            top: `${PUCK_TOP_OFFSET}px`,
+            width: `${PUCK_SIZE}px`,
+            height: `${PUCK_SIZE}px`,
+            transform: `translate3d(${(initialX - PUCK_RADIUS).toFixed(2)}px, 0, 0)`,
             backgroundColor: 'var(--nav-active-bg)',
             boxShadow: 'var(--nav-active-glow)',
           }}
@@ -92,7 +265,7 @@ export function CurvedBottomNav({
             const ActiveIcon = items[activeIndex]?.icon;
             return ActiveIcon ? (
               <ActiveIcon
-                className="w-6 h-6 transition-transform duration-200"
+                className="w-[20px] h-[20px] transition-transform duration-200"
                 style={{ color: 'var(--nav-active-icon)' }}
                 strokeWidth={2.3}
               />
@@ -113,7 +286,7 @@ export function CurvedBottomNav({
                 key={item.id}
                 type="button"
                 onClick={() => onSelect(item.id)}
-                className="relative h-[68px] flex flex-col items-center justify-end pb-2.5 px-1 active:scale-[0.94] transition-transform focus:outline-none"
+                className="relative h-[62px] flex flex-col items-center justify-end pb-2 px-1 active:scale-[0.94] transition-transform focus:outline-none"
                 aria-current={active ? 'page' : undefined}
               >
                 {!active && (
@@ -121,10 +294,10 @@ export function CurvedBottomNav({
                     className="relative mb-1 transition-opacity"
                     style={{ color: 'var(--nav-label-inactive)' }}
                   >
-                    <Icon className="w-[21px] h-[21px]" strokeWidth={1.85} />
+                    <Icon className="w-[19px] h-[19px]" strokeWidth={1.85} />
                     {item.badgeCount !== undefined && item.badgeCount > 0 && (
                       <span
-                        className="absolute -top-1.5 -start-2.5 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums shadow"
+                        className="absolute -top-1.5 -start-2.5 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums shadow"
                         style={{
                           backgroundColor: 'var(--nav-active-bg)',
                           color: 'var(--nav-active-icon)',
@@ -136,7 +309,7 @@ export function CurvedBottomNav({
                   </span>
                 )}
                 <span
-                  className={`text-[11px] leading-none whitespace-nowrap transition-colors ${
+                  className={`text-[10.5px] leading-none whitespace-nowrap transition-colors ${
                     active ? 'font-bold' : 'font-medium'
                   }`}
                   style={{

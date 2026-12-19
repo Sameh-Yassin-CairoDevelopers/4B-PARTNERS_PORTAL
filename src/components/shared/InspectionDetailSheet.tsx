@@ -8,7 +8,15 @@ import {
   readActivityLogs,
 } from '../../lib/activityLog.ts';
 import {
-  formatArabicDateTime,
+  formatPortalDateTime,
+  getActivityActionLabel,
+  getCheckItemLabel,
+  getPhotoSlotLabel,
+  getVehicleCategoryLabel,
+  translateServerError,
+  useI18n,
+} from '../../lib/i18n.ts';
+import {
   isSafeUrl,
   type AdminReviewStatus,
   type VehicleInspection,
@@ -41,6 +49,8 @@ export function InspectionDetailSheet({
   onClose,
   onReviewDecision,
 }: InspectionDetailSheetProps) {
+  const { lang } = useI18n();
+  const isEn = lang === 'en';
   const [reviewNote, setReviewNote] = useState('');
   const [submitting, setSubmitting] = useState<'approved' | 'rejected' | null>(null);
   const [error, setError] = useState('');
@@ -74,7 +84,9 @@ export function InspectionDetailSheet({
   const handleDecision = async (status: Exclude<AdminReviewStatus, 'pending'>) => {
     if (!inspection || !onReviewDecision) return;
     if (status === 'rejected' && !reviewNote.trim()) {
-      setError('يرجى كتابة سبب الرفض أو ملاحظة المراجع');
+      setError(
+        isEn ? 'Please enter a rejection reason or reviewer note' : 'يرجى كتابة سبب الرفض أو ملاحظة المراجع'
+      );
       return;
     }
     setError('');
@@ -82,7 +94,8 @@ export function InspectionDetailSheet({
     try {
       await onReviewDecision(inspection.id, status, reviewNote.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر حفظ القرار');
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ القرار';
+      setError(translateServerError(msg, lang));
     } finally {
       setSubmitting(null);
     }
@@ -108,14 +121,16 @@ export function InspectionDetailSheet({
                   htmlFor="review-note-input"
                   className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                 >
-                  ملاحظة المراجع (إلزامية عند الرفض)
+                  {isEn ? 'Reviewer Note (required when rejecting)' : 'ملاحظة المراجع (إلزامية عند الرفض)'}
                 </label>
                 <textarea
                   id="review-note-input"
                   rows={2}
                   value={reviewNote}
                   onChange={(e) => setReviewNote(e.target.value)}
-                  placeholder="أضف ملاحظة اعتماد أو سبب الرفض..."
+                  placeholder={
+                    isEn ? 'Add approval note or rejection reason...' : 'أضف ملاحظة اعتماد أو سبب الرفض...'
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
                 />
               </div>
@@ -134,7 +149,7 @@ export function InspectionDetailSheet({
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  <span>اعتماد لتطبيق 4B</span>
+                  <span>{isEn ? 'Approve for 4B' : 'اعتماد لتطبيق 4B'}</span>
                 </button>
                 <button
                   type="button"
@@ -147,7 +162,7 @@ export function InspectionDetailSheet({
                   ) : (
                     <XCircle className="w-4 h-4" />
                   )}
-                  <span>رفض الكشف</span>
+                  <span>{isEn ? 'Reject' : 'رفض الكشف'}</span>
                 </button>
               </div>
             </div>
@@ -170,7 +185,7 @@ export function InspectionDetailSheet({
                     <span aria-hidden="true">·</span>
                   </>
                 )}
-                <span className="tabular-nums">{formatArabicDateTime(inspection.created_at)}</span>
+                <span className="tabular-nums">{formatPortalDateTime(inspection.created_at, lang)}</span>
               </div>
             </div>
 
@@ -188,8 +203,8 @@ export function InspectionDetailSheet({
                 )}
                 {inspection.reviewed_by && (
                   <p className="text-xs opacity-80 mt-1 tabular-nums">
-                    المراجع: {inspection.reviewed_by}
-                    {inspection.reviewed_at ? ` · ${formatArabicDateTime(inspection.reviewed_at)}` : ''}
+                    {isEn ? 'Reviewer:' : 'المراجع:'} {inspection.reviewed_by}
+                    {inspection.reviewed_at ? ` · ${formatPortalDateTime(inspection.reviewed_at, lang)}` : ''}
                   </p>
                 )}
               </div>
@@ -200,24 +215,30 @@ export function InspectionDetailSheet({
                 {/* Captain & partner details */}
                 <section>
                   <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                    بيانات الكابتن والشريك
+                    {isEn ? 'Captain & Partner' : 'بيانات الكابتن والشريك'}
                   </h3>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">الكابتن</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Captain' : 'الكابتن'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
                         {inspection.captain_name}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">الهاتف</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Phone' : 'الهاتف'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums" dir="ltr">
                         {inspection.captain_phone}
                       </dd>
                     </div>
                     {inspection.captain_national_id && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">الرقم القومي</dt>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">
+                          {isEn ? 'National ID' : 'الرقم القومي'}
+                        </dt>
                         <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
                           {inspection.captain_national_id}
                         </dd>
@@ -225,7 +246,9 @@ export function InspectionDetailSheet({
                     )}
                     {(partnerName || branchName) && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">الشريك / الفرع</dt>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">
+                          {isEn ? 'Partner / Branch' : 'الشريك / الفرع'}
+                        </dt>
                         <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
                           {[partnerName, branchName].filter(Boolean).join(' · ')}
                         </dd>
@@ -237,37 +260,48 @@ export function InspectionDetailSheet({
                 {/* Vehicle details */}
                 <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
                   <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                    بيانات المركبة
+                    {isEn ? 'Vehicle Details' : 'بيانات المركبة'}
                   </h3>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">رقم اللوحة</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Plate Number' : 'رقم اللوحة'}
+                      </dt>
                       <dd className="font-semibold text-[#062F4A] dark:text-slate-100 mt-0.5">
                         {inspection.plate_number}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">الماركة والموديل</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Make & Model' : 'الماركة والموديل'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
                         {inspection.vehicle_make} {inspection.vehicle_model}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">السنة واللون</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Year & Color' : 'السنة واللون'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
                         {inspection.vehicle_year} · {inspection.vehicle_color}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">قراءة العداد</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Odometer' : 'قراءة العداد'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
-                        {inspection.odometer_km.toLocaleString('ar-EG')} كم
+                        {inspection.odometer_km.toLocaleString(isEn ? 'en-US' : 'ar-EG')}{' '}
+                        {isEn ? 'km' : 'كم'}
                       </dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">الفئة</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Category' : 'الفئة'}
+                      </dt>
                       <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
-                        {inspection.vehicle_category}
+                        {getVehicleCategoryLabel(inspection.vehicle_category, lang)}
                       </dd>
                     </div>
                   </dl>
@@ -276,7 +310,7 @@ export function InspectionDetailSheet({
                 {/* 5 checks */}
                 <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
                   <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                    بنود الفحص الخمسة
+                    {isEn ? '5-Point Checklist' : 'بنود الفحص الخمسة'}
                   </h3>
                   <ul className="divide-y divide-slate-100 dark:divide-[#173042]">
                     {inspection.checks.map((item) => {
@@ -284,7 +318,9 @@ export function InspectionDetailSheet({
                       return (
                         <li key={item.key} className="py-2.5">
                           <div className="flex items-center justify-between gap-3 text-sm">
-                            <span className="text-[#062F4A] dark:text-slate-100">{item.label}</span>
+                            <span className="text-[#062F4A] dark:text-slate-100">
+                              {getCheckItemLabel(item, lang)}
+                            </span>
                             <span
                               className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
                                 passed
@@ -297,7 +333,7 @@ export function InspectionDetailSheet({
                               ) : (
                                 <AlertTriangle className="w-3.5 h-3.5" />
                               )}
-                              {passed ? 'ناجح' : 'يحتاج ملاحظة'}
+                              {passed ? (isEn ? 'Pass' : 'ناجح') : isEn ? 'Note' : 'يحتاج ملاحظة'}
                             </span>
                           </div>
                           {item.note && (
@@ -313,7 +349,7 @@ export function InspectionDetailSheet({
                 {inspection.technician_notes && (
                   <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
                     <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-                      ملاحظات الفني
+                      {isEn ? 'Technician Notes' : 'ملاحظات الفني'}
                     </h3>
                     <p className="text-sm text-[#062F4A] dark:text-slate-200 leading-relaxed">
                       {inspection.technician_notes}
@@ -325,36 +361,39 @@ export function InspectionDetailSheet({
               {/* Photos column */}
               <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F] lg:pt-0 lg:border-t-0 lg:border-s lg:ps-5">
                 <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                  صور المركبة ({inspection.photos.length}/4)
+                  {isEn
+                    ? `Vehicle Photos (${inspection.photos.length}/4)`
+                    : `صور المركبة (${inspection.photos.length}/4)`}
                 </h3>
                 {inspection.photos.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    لا توجد صور مرفقة بهذا الكشف
+                    {isEn ? 'No photos attached' : 'لا توجد صور مرفقة بهذا الكشف'}
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 gap-2.5">
-                    {inspection.photos.map((photo, index) =>
-                      isSafeUrl(photo.url) ? (
+                    {inspection.photos.map((photo, index) => {
+                      const slotLabel = getPhotoSlotLabel(photo.slot, photo.label, lang);
+                      return isSafeUrl(photo.url) ? (
                         <button
                           key={`${photo.slot}-${index}`}
                           type="button"
                           onClick={() => setLightboxUrl(photo.url)}
-                          className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-[#081520] border border-slate-200 dark:border-[#1D3A4F] text-right"
+                          className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-[#081520] border border-slate-200 dark:border-[#1D3A4F] text-start"
                         >
                           <img
                             src={photo.url}
-                            alt={photo.label}
+                            alt={slotLabel}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2.5 py-2">
                             <span className="text-[11px] font-medium text-white block truncate">
-                              {photo.label}
+                              {slotLabel}
                             </span>
                           </div>
                         </button>
-                      ) : null
-                    )}
+                      ) : null;
+                    })}
                   </div>
                 )}
               </section>
@@ -366,18 +405,27 @@ export function InspectionDetailSheet({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-[#30649C] dark:text-[#7BB4F5] inline-flex items-center gap-1.5">
                     <History className="w-4 h-4" />
-                    <span>سجل المركبة والكابتن ({vehicleHistory.length} طلبات)</span>
+                    <span>
+                      {isEn
+                        ? `Vehicle & Captain History (${vehicleHistory.length})`
+                        : `سجل المركبة والكابتن (${vehicleHistory.length} طلبات)`}
+                    </span>
                   </h3>
                   {inspection.submitted_by_name && (
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      أُرسل بواسطة: <strong className="text-[#0E1A2B] dark:text-slate-200">{inspection.submitted_by_name}</strong>
+                      {isEn ? 'Submitted by:' : 'أُرسل بواسطة:'}{' '}
+                      <strong className="text-[#0E1A2B] dark:text-slate-200">
+                        {inspection.submitted_by_name}
+                      </strong>
                     </span>
                   )}
                 </div>
 
                 {vehicleHistory.length > 1 && (
                   <p className="text-xs text-[#A86A00] dark:text-[#FBBF24] bg-[#FFF6E5] dark:bg-[#A86A00]/20 border border-[#A86A00]/30 rounded-xl px-3 py-2">
-                    تنبيه: تم إرسال هذه المركبة أو رقم الكابتن مسبقاً — يمكنك مراجعة كل المحاولات السابقة أدناه قبل اتخاذ القرار.
+                    {isEn
+                      ? `Previous submissions found (${vehicleHistory.length} total)`
+                      : `تم إرسال هذه المركبة أو رقم الكابتن مسبقاً (${vehicleHistory.length} طلبات)`}
                   </p>
                 )}
 
@@ -385,7 +433,7 @@ export function InspectionDetailSheet({
                   <ol className="space-y-2">
                     {vehicleHistory.map((hist) => {
                       const isCurrent = hist.id === inspection.id;
-                      const histPartner = partnerMap?.get(hist.partner_id) || 'شريك';
+                      const histPartner = partnerMap?.get(hist.partner_id) || (isEn ? 'Partner' : 'شريك');
                       return (
                         <li
                           key={hist.id}
@@ -402,13 +450,13 @@ export function InspectionDetailSheet({
                               </span>
                               {isCurrent && (
                                 <span className="text-[10px] font-bold text-[#30649C] dark:text-[#7BB4F5]">
-                                  (الطلب الحالي)
+                                  {isEn ? '(Current)' : '(الطلب الحالي)'}
                                 </span>
                               )}
                               <span className="text-slate-500 dark:text-slate-400">· {histPartner}</span>
                             </div>
                             <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                              {formatArabicDateTime(hist.created_at)}
+                              {formatPortalDateTime(hist.created_at, lang)}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -417,13 +465,13 @@ export function InspectionDetailSheet({
                             <ReviewStatusText status={hist.admin_review_status} />
                             {hist.reviewed_by && (
                               <span className="text-slate-500 dark:text-slate-400">
-                                · المراجع: {hist.reviewed_by}
+                                · {isEn ? 'Reviewer:' : 'المراجع:'} {hist.reviewed_by}
                               </span>
                             )}
                           </div>
                           {hist.admin_review_note && (
                             <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                              ملاحظة الإدارة: {hist.admin_review_note}
+                              {isEn ? 'Admin note:' : 'ملاحظة الإدارة:'} {hist.admin_review_note}
                             </p>
                           )}
                         </li>
@@ -435,20 +483,20 @@ export function InspectionDetailSheet({
                 {linkedEvents.length > 0 && (
                   <div className="pt-2 space-y-1.5">
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      حركة الصور والأحداث المسجلة لهذه المركبة
+                      {isEn ? 'Activity & Photo Events' : 'حركة الصور والأحداث المسجلة لهذه المركبة'}
                     </div>
                     <ul className="divide-y divide-slate-100 dark:divide-[#1B314A] rounded-xl border border-slate-200 dark:border-[#233E5C] px-3">
                       {linkedEvents.map((ev) => (
                         <li key={ev.id} className="py-2 flex items-start justify-between gap-2 text-xs">
                           <div className="min-w-0">
                             <span className="font-semibold text-[#0E1A2B] dark:text-slate-100">
-                              {ACTIVITY_ACTION_LABELS[ev.action]}:
+                              {getActivityActionLabel(ev.action, ACTIVITY_ACTION_LABELS[ev.action], lang)}:
                             </span>{' '}
                             <span className="text-slate-600 dark:text-slate-300">{ev.summary}</span>
                             <span className="text-slate-500 dark:text-slate-400"> — {ev.actor_name}</span>
                           </div>
                           <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
-                            {formatArabicDateTime(ev.timestamp)}
+                            {formatPortalDateTime(ev.timestamp, lang)}
                           </span>
                         </li>
                       ))}
@@ -463,22 +511,22 @@ export function InspectionDetailSheet({
 
       {lightboxUrl && isSafeUrl(lightboxUrl) && (
         <div
-          className="fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="معاينة الصورة"
+          aria-label={isEn ? 'Photo Preview' : 'معاينة الصورة'}
         >
           <button
             type="button"
             onClick={() => setLightboxUrl(null)}
             className="absolute top-4 end-4 min-w-[44px] min-h-[44px] rounded-xl bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center"
-            aria-label="إغلاق معاينة الصورة"
+            aria-label={isEn ? 'Close photo preview' : 'إغلاق معاينة الصورة'}
           >
             <X className="w-5 h-5" />
           </button>
           <img
             src={lightboxUrl}
-            alt="صورة المركبة"
+            alt={isEn ? 'Vehicle photo' : 'صورة المركبة'}
             referrerPolicy="no-referrer"
             className="max-w-full max-h-[85vh] rounded-xl object-contain"
           />

@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { useI18n } from '../../lib/i18n.ts';
 
 export interface ToastMessage {
   id: number;
@@ -14,6 +15,7 @@ interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const { lang } = useI18n();
   const duration = toast?.durationMs ?? (toast?.type === 'error' ? 4400 : 3800);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
             type="button"
             onClick={onDismiss}
             className="min-w-[36px] min-h-[36px] -m-1 inline-flex items-center justify-center rounded-xl hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-white"
-            aria-label="إغلاق الإشعار"
+            aria-label={lang === 'ar' ? 'إغلاق الإشعار' : 'Dismiss'}
           >
             <X className="w-4 h-4" />
           </button>

@@ -45,6 +45,8 @@
   --app-hover: #F8FAFC;
   --app-success: #1F8B55;
   --app-danger: #B5302F;
+  --card-done-bg: #ECFDF5;
+  --card-done-border: rgba(31, 139, 85, 0.50);
 
   --nav-bar-bg: #1F4571;
   --nav-bar-border: rgba(255, 255, 255, 0.08);
@@ -87,6 +89,8 @@
   --app-hover: #1A314A;
   --app-success: #1F8B55;
   --app-danger: #B5302F;
+  --card-done-bg: #0C2920;
+  --card-done-border: rgba(52, 211, 153, 0.48);
 
   --nav-bar-bg: #152D47;
   --nav-bar-border: rgba(255, 255, 255, 0.10);
@@ -130,6 +134,8 @@
   --app-success: #08734A;       /* egyptian-green */
   --app-danger: #B71919;        /* pharaoh-red */
   --app-amber: #B45309;
+  --card-done-bg: #E4F2DB;
+  --card-done-border: rgba(8, 115, 74, 0.58);
 
   --nav-bar-bg: #03263B;
   --nav-bar-border: rgba(217, 164, 65, 0.55);
@@ -171,6 +177,8 @@
   --app-hover: #1E2E47;
   --app-success: #22A06B;
   --app-danger: #DC4B4B;
+  --card-done-bg: #0E2B25;
+  --card-done-border: rgba(34, 160, 107, 0.52);
 
   --nav-bar-bg: #132033;
   --nav-bar-border: rgba(212, 175, 55, 0.36);
@@ -212,6 +220,8 @@
   --app-hover: #F2ECE0;
   --app-success: #1F8B55;
   --app-danger: #B5302F;
+  --card-done-bg: #EAF4E4;
+  --card-done-border: rgba(31, 139, 85, 0.50);
 
   --nav-bar-bg: #0D1B2A;
   --nav-bar-border: rgba(212, 175, 55, 0.40);
@@ -253,6 +263,8 @@
   --app-hover: #153A32;
   --app-success: #10B981;
   --app-danger: #EF4444;
+  --card-done-bg: #0F342A;
+  --card-done-border: rgba(16, 185, 129, 0.58);
 
   --nav-bar-bg: #0A201C;
   --nav-bar-border: rgba(16, 185, 129, 0.35);
@@ -527,6 +539,11 @@
   box-shadow: var(--error-glow);
 }
 
+.card-completed {
+  background-color: var(--card-done-bg) !important;
+  border-color: var(--card-done-border) !important;
+}
+
 .toast-success-glow {
   box-shadow: var(--success-glow);
 }
@@ -550,6 +567,10 @@
 .toast-progress {
   transform-origin: right center;
   animation: toastShrink linear forwards;
+}
+
+[dir="ltr"] .toast-progress {
+  transform-origin: left center;
 }
 
 @keyframes toastShrink {

@@ -3,6 +3,14 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
 import { logActivity } from '../../lib/activityLog.ts';
 import {
+  getPartnerCategoryLabel,
+  getPartnerDisplayName,
+  getPartnerStatusLabel,
+  getPartnerTierLabel,
+  translateServerError,
+  useI18n,
+} from '../../lib/i18n.ts';
+import {
   portalService,
   type AdPartnerUpsertInput,
   type BranchUpsertInput,
@@ -73,6 +81,8 @@ export function AdminPartnersTab({
   onDataChanged,
   onNotify,
 }: AdminPartnersTabProps) {
+  const { lang } = useI18n();
+  const isEn = lang === 'en';
   const [subView, setSubView] = useState<'field' | 'ads'>('field');
   const [query, setQuery] = useState('');
 
@@ -159,7 +169,7 @@ export function AdminPartnersTab({
   const handleSavePartner = async (e: FormEvent) => {
     e.preventDefault();
     if (!partnerForm.name_ar.trim() || !partnerForm.partner_code.trim()) {
-      onNotify('error', 'أدخل اسم الشريك وكود الشريك');
+      onNotify('error', isEn ? 'Enter partner name and code' : 'أدخل اسم الشريك وكود الشريك');
       return;
     }
     setSavingPartner(true);
@@ -197,9 +207,19 @@ export function AdminPartnersTab({
         details: `كود الشريك: ${partnerForm.partner_code.trim().toUpperCase()}`,
       });
       setPartnerSheetOpen(false);
-      onNotify('success', partnerForm.id ? 'تم تحديث بيانات الشريك' : 'تمت إضافة الشريك بنجاح');
+      onNotify(
+        'success',
+        partnerForm.id
+          ? isEn
+            ? 'Partner updated'
+            : 'تم تحديث بيانات الشريك'
+          : isEn
+            ? 'Partner added'
+            : 'تمت إضافة الشريك بنجاح'
+      );
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر حفظ الشريك');
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ الشريك';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setSavingPartner(false);
     }
@@ -218,7 +238,7 @@ export function AdminPartnersTab({
   const handleSaveBranch = async (e: FormEvent) => {
     e.preventDefault();
     if (!branchForm || !branchForm.branch_name.trim() || !branchForm.branch_code.trim()) {
-      onNotify('error', 'أدخل اسم الفرع وكود الفرع');
+      onNotify('error', isEn ? 'Enter branch name and code' : 'أدخل اسم الفرع وكود الفرع');
       return;
     }
     setBusyDetail(true);
@@ -227,7 +247,7 @@ export function AdminPartnersTab({
         ...branchForm,
         branch_code: branchForm.branch_code.trim().toUpperCase(),
         branch_name: branchForm.branch_name.trim(),
-        governorate: branchForm.governorate.trim() || 'القاهرة',
+        governorate: branchForm.governorate.trim() || (isEn ? 'Cairo' : 'القاهرة'),
         area: branchForm.area?.trim() || null,
         address: branchForm.address?.trim() || null,
         working_hours: branchForm.working_hours?.trim() || null,
@@ -247,9 +267,10 @@ export function AdminPartnersTab({
         details: activePartner ? `تابع لشريك: ${activePartner.name_ar}` : undefined,
       });
       setBranchForm(null);
-      onNotify('success', 'تم حفظ بيانات الفرع');
+      onNotify('success', isEn ? 'Branch saved' : 'تم حفظ بيانات الفرع');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر حفظ الفرع');
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ الفرع';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setBusyDetail(false);
     }
@@ -269,9 +290,10 @@ export function AdminPartnersTab({
         summary: `حذف فرع "${target?.branch_name || branchId}"`,
         details: activePartner ? `من شريك: ${activePartner.name_ar}` : undefined,
       });
-      onNotify('success', 'تم حذف الفرع');
+      onNotify('success', isEn ? 'Branch deleted' : 'تم حذف الفرع');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر حذف الفرع');
+      const msg = err instanceof Error ? err.message : 'تعذر حذف الفرع';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setBusyDetail(false);
     }
@@ -280,7 +302,7 @@ export function AdminPartnersTab({
   const handleSaveStaff = async (e: FormEvent) => {
     e.preventDefault();
     if (!staffForm || !staffForm.full_name.trim()) {
-      onNotify('error', 'أدخل اسم الموظف');
+      onNotify('error', isEn ? 'Enter staff member name' : 'أدخل اسم الموظف');
       return;
     }
     setBusyDetail(true);
@@ -304,9 +326,10 @@ export function AdminPartnersTab({
         details: activePartner ? `شريك: ${activePartner.name_ar}` : undefined,
       });
       setStaffForm(null);
-      onNotify('success', 'تم حفظ بيانات الموظف');
+      onNotify('success', isEn ? 'Staff member saved' : 'تم حفظ بيانات الموظف');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر حفظ الموظف');
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ الموظف';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setBusyDetail(false);
     }
@@ -326,9 +349,10 @@ export function AdminPartnersTab({
         summary: `حذف موظف الشريك "${target?.full_name || staffId}"`,
         details: activePartner ? `شريك: ${activePartner.name_ar}` : undefined,
       });
-      onNotify('success', 'تم حذف الموظف');
+      onNotify('success', isEn ? 'Staff member removed' : 'تم حذف الموظف');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر حذف الموظف');
+      const msg = err instanceof Error ? err.message : 'تعذر حذف الموظف';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setBusyDetail(false);
     }
@@ -337,7 +361,7 @@ export function AdminPartnersTab({
   const handleSaveAdPartner = async (e: FormEvent) => {
     e.preventDefault();
     if (!adForm.name_ar.trim()) {
-      onNotify('error', 'أدخل اسم شريك الإعلان أو الترويج');
+      onNotify('error', isEn ? 'Enter promo partner name' : 'أدخل اسم شريك الإعلان أو الترويج');
       return;
     }
     setSavingAd(true);
@@ -348,7 +372,7 @@ export function AdminPartnersTab({
         product_or_scale: adForm.product_or_scale?.trim() || null,
         channel_type: adForm.channel_type?.trim() || null,
         proposal_summary: adForm.proposal_summary?.trim() || null,
-        status_label: adForm.status_label.trim() || 'قيد الدراسة',
+        status_label: adForm.status_label.trim() || (isEn ? 'Under Review' : 'قيد الدراسة'),
       });
       await onDataChanged();
       logActivity({
@@ -361,9 +385,10 @@ export function AdminPartnersTab({
           : `إضافة شريك ترويج "${adForm.name_ar.trim()}"`,
       });
       setAdSheetOpen(false);
-      onNotify('success', 'تم حفظ سجل الترويج المشترك');
+      onNotify('success', isEn ? 'Promo partner saved' : 'تم حفظ سجل الترويج المشترك');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر الحفظ');
+      const msg = err instanceof Error ? err.message : 'تعذر الحفظ';
+      onNotify('error', translateServerError(msg, lang));
     } finally {
       setSavingAd(false);
     }
@@ -381,9 +406,10 @@ export function AdminPartnersTab({
         actor_role: 'super_admin',
         summary: `حذف شريك الترويج "${target?.name_ar || id}"`,
       });
-      onNotify('success', 'تم حذف السجل');
+      onNotify('success', isEn ? 'Record deleted' : 'تم حذف السجل');
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'تعذر الحذف');
+      const msg = err instanceof Error ? err.message : 'تعذر الحذف';
+      onNotify('error', translateServerError(msg, lang));
     }
   };
 
@@ -401,7 +427,9 @@ export function AdminPartnersTab({
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            الشركاء الميدانيون ({partners.length})
+            {isEn
+              ? `Field Partners (${partners.length})`
+              : `الشركاء الميدانيون (${partners.length})`}
           </button>
           <button
             type="button"
@@ -412,7 +440,9 @@ export function AdminPartnersTab({
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            الإعلان والترويج ({adPartners.length})
+            {isEn
+              ? `Promo & Ads (${adPartners.length})`
+              : `الإعلان والترويج (${adPartners.length})`}
           </button>
         </div>
 
@@ -423,7 +453,7 @@ export function AdminPartnersTab({
             className="min-h-[44px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            إضافة شريك
+            {isEn ? 'Add Partner' : 'إضافة شريك'}
           </button>
         ) : (
           <button
@@ -435,7 +465,7 @@ export function AdminPartnersTab({
             className="min-h-[44px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            إضافة شريك ترويج
+            {isEn ? 'Add Promo Partner' : 'إضافة شريك ترويج'}
           </button>
         )}
       </div>
@@ -448,20 +478,23 @@ export function AdminPartnersTab({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث باسم الشريك أو الكود أو المالك..."
+              placeholder={
+                isEn ? 'Search by name, code, or owner...' : 'ابحث باسم الشريك أو الكود أو المالك...'
+              }
               className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
             />
           </div>
 
           {filteredPartners.length === 0 ? (
             <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              لا يوجد شركاء مطابقون
+              {isEn ? 'No matching partners' : 'لا يوجد شركاء مطابقون'}
             </div>
           ) : (
             <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
               {filteredPartners.map((partner) => {
                 const bCount = branchCountByPartner.get(partner.id) || 0;
                 const sCount = staffCountByPartner.get(partner.id) || 0;
+                const displayName = getPartnerDisplayName(partner, lang, partner.name_ar);
                 return (
                   <div
                     key={partner.id}
@@ -473,9 +506,9 @@ export function AdminPartnersTab({
                           {partner.partner_code}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{partner.category}</span>
+                        <span>{getPartnerCategoryLabel(partner.category, lang)}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{partner.tier}</span>
+                        <span>{getPartnerTierLabel(partner.tier, lang)}</span>
                         <span aria-hidden="true">·</span>
                         <span
                           className={
@@ -486,16 +519,22 @@ export function AdminPartnersTab({
                                 : 'text-[#B71919] dark:text-[#F87171] font-semibold'
                           }
                         >
-                          {partner.status}
+                          {getPartnerStatusLabel(partner.status, lang)}
                         </span>
                       </div>
                       <h3 className="text-base font-semibold text-[#062F4A] dark:text-slate-100 truncate">
-                        {partner.name_ar}
+                        {displayName}
                       </h3>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-                        <span>{bCount} فروع</span>
-                        <span>{sCount} موظفين</span>
-                        <span>{partner.inspections_count} كشوفات</span>
+                        <span>
+                          {bCount} {isEn ? 'branches' : 'فروع'}
+                        </span>
+                        <span>
+                          {sCount} {isEn ? 'staff' : 'موظفين'}
+                        </span>
+                        <span>
+                          {partner.inspections_count} {isEn ? 'inspections' : 'كشوفات'}
+                        </span>
                         {partner.owner_phone && <span dir="ltr">{partner.owner_phone}</span>}
                       </div>
                     </div>
@@ -511,13 +550,13 @@ export function AdminPartnersTab({
                         className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                       >
                         <Building2 className="w-4 h-4" />
-                        الفروع والموظفون
+                        {isEn ? 'Branches & Staff' : 'الفروع والموظفون'}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditPartner(partner)}
                         className="min-w-[44px] min-h-[44px] rounded-xl border border-slate-300 dark:border-[#244861] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center transition-colors"
-                        aria-label={`تعديل ${partner.name_ar}`}
+                        aria-label={isEn ? `Edit ${displayName}` : `تعديل ${displayName}`}
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -532,7 +571,7 @@ export function AdminPartnersTab({
         <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
           {adPartners.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              لا توجد سجلات ترويج مشترك حالياً
+              {isEn ? 'No promo records yet' : 'لا توجد سجلات ترويج مشترك حالياً'}
             </div>
           ) : (
             adPartners.map((ad) => (
@@ -563,7 +602,7 @@ export function AdminPartnersTab({
                       setAdSheetOpen(true);
                     }}
                     className="min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132C3E] inline-flex items-center justify-center"
-                    aria-label={`تعديل ${ad.name_ar}`}
+                    aria-label={isEn ? `Edit ${ad.name_ar}` : `تعديل ${ad.name_ar}`}
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -571,7 +610,7 @@ export function AdminPartnersTab({
                     type="button"
                     onClick={() => handleDeleteAdPartner(ad.id)}
                     className="min-w-[44px] min-h-[44px] rounded-xl text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/10 inline-flex items-center justify-center"
-                    aria-label={`حذف ${ad.name_ar}`}
+                    aria-label={isEn ? `Delete ${ad.name_ar}` : `حذف ${ad.name_ar}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -586,7 +625,15 @@ export function AdminPartnersTab({
       <BottomSheet
         open={partnerSheetOpen}
         onClose={() => setPartnerSheetOpen(false)}
-        title={partnerForm.id ? 'تعديل بيانات الشريك' : 'إضافة شريك جديد'}
+        title={
+          partnerForm.id
+            ? isEn
+              ? 'Edit Partner'
+              : 'تعديل بيانات الشريك'
+            : isEn
+              ? 'Add New Partner'
+              : 'إضافة شريك جديد'
+        }
         footer={
           <button
             type="submit"
@@ -595,7 +642,7 @@ export function AdminPartnersTab({
             className="w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {savingPartner && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>حفظ بيانات الشريك</span>
+            <span>{isEn ? 'Save Partner' : 'حفظ بيانات الشريك'}</span>
           </button>
         }
       >
@@ -603,7 +650,7 @@ export function AdminPartnersTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الاسم بالعربية *
+                {isEn ? 'Arabic Name *' : 'الاسم بالعربية *'}
               </label>
               <input
                 type="text"
@@ -614,31 +661,31 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الاسم بالإنجليزية
+                {isEn ? 'English Name' : 'الاسم بالإنجليزية'}
               </label>
               <input
                 type="text"
                 dir="ltr"
                 value={partnerForm.name_en || ''}
                 onChange={(e) => setPartnerForm({ ...partnerForm, name_en: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                كود الشريك *
+                {isEn ? 'Partner Code *' : 'كود الشريك *'}
               </label>
               <input
                 type="text"
                 dir="ltr"
                 value={partnerForm.partner_code}
                 onChange={(e) => setPartnerForm({ ...partnerForm, partner_code: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                التصنيف
+                {isEn ? 'Category' : 'التصنيف'}
               </label>
               <select
                 value={partnerForm.category}
@@ -649,14 +696,14 @@ export function AdminPartnersTab({
               >
                 {PARTNER_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {getPartnerCategoryLabel(c, lang)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الفئة
+                {isEn ? 'Tier' : 'الفئة'}
               </label>
               <select
                 value={partnerForm.tier}
@@ -667,14 +714,14 @@ export function AdminPartnersTab({
               >
                 {PARTNER_TIERS.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {getPartnerTierLabel(t, lang)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الحالة
+                {isEn ? 'Status' : 'الحالة'}
               </label>
               <select
                 value={partnerForm.status}
@@ -685,14 +732,14 @@ export function AdminPartnersTab({
               >
                 {PARTNER_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {getPartnerStatusLabel(s, lang)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                بداية العقد
+                {isEn ? 'Contract Start' : 'بداية العقد'}
               </label>
               <input
                 type="date"
@@ -705,7 +752,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                نهاية العقد
+                {isEn ? 'Contract End' : 'نهاية العقد'}
               </label>
               <input
                 type="date"
@@ -720,7 +767,7 @@ export function AdminPartnersTab({
 
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              ملخص الاتفاقية
+              {isEn ? 'Agreement Summary' : 'ملخص الاتفاقية'}
             </label>
             <textarea
               rows={2}
@@ -735,7 +782,7 @@ export function AdminPartnersTab({
           <div className="pt-3 border-t border-slate-200 dark:border-[#1D3A4F] grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                اسم المالك
+                {isEn ? 'Owner Name' : 'اسم المالك'}
               </label>
               <input
                 type="text"
@@ -746,31 +793,31 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                هاتف المالك
+                {isEn ? 'Owner Phone' : 'هاتف المالك'}
               </label>
               <input
                 type="tel"
                 dir="ltr"
                 value={partnerForm.owner_phone || ''}
                 onChange={(e) => setPartnerForm({ ...partnerForm, owner_phone: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                البريد الإلكتروني للمالك
+                {isEn ? 'Owner Email' : 'البريد الإلكتروني للمالك'}
               </label>
               <input
                 type="email"
                 dir="ltr"
                 value={partnerForm.owner_email || ''}
                 onChange={(e) => setPartnerForm({ ...partnerForm, owner_email: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                مسؤول الحساب الداخلي
+                {isEn ? 'Internal Account Manager' : 'مسؤول الحساب الداخلي'}
               </label>
               <input
                 type="text"
@@ -783,7 +830,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                مسؤول التشغيل
+                {isEn ? 'Operations Contact' : 'مسؤول التشغيل'}
               </label>
               <input
                 type="text"
@@ -796,7 +843,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                هاتف التشغيل
+                {isEn ? 'Operations Phone' : 'هاتف التشغيل'}
               </label>
               <input
                 type="tel"
@@ -805,12 +852,12 @@ export function AdminPartnersTab({
                 onChange={(e) =>
                   setPartnerForm({ ...partnerForm, ops_contact_phone: e.target.value })
                 }
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                مسؤول المالية
+                {isEn ? 'Finance Contact' : 'مسؤول المالية'}
               </label>
               <input
                 type="text"
@@ -823,7 +870,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                هاتف المالية
+                {isEn ? 'Finance Phone' : 'هاتف المالية'}
               </label>
               <input
                 type="tel"
@@ -832,12 +879,12 @@ export function AdminPartnersTab({
                 onChange={(e) =>
                   setPartnerForm({ ...partnerForm, finance_contact_phone: e.target.value })
                 }
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-right tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start tabular-nums"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                السجل التجاري
+                {isEn ? 'Commercial Registration' : 'السجل التجاري'}
               </label>
               <input
                 type="text"
@@ -850,7 +897,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                البطاقة الضريبية
+                {isEn ? 'Tax Card' : 'البطاقة الضريبية'}
               </label>
               <input
                 type="text"
@@ -863,7 +910,7 @@ export function AdminPartnersTab({
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                مواعيد العمل
+                {isEn ? 'Working Hours' : 'مواعيد العمل'}
               </label>
               <input
                 type="text"
@@ -871,13 +918,13 @@ export function AdminPartnersTab({
                 onChange={(e) =>
                   setPartnerForm({ ...partnerForm, working_hours: e.target.value })
                 }
-                placeholder="يومياً 9:00 ص – 9:00 م"
+                placeholder={isEn ? 'Daily 9:00 AM – 9:00 PM' : 'يومياً 9:00 ص – 9:00 م'}
                 className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100"
               />
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الخدمات المقدمة
+                {isEn ? 'Services Offered' : 'الخدمات المقدمة'}
               </label>
               <textarea
                 rows={2}
@@ -896,8 +943,12 @@ export function AdminPartnersTab({
       <BottomSheet
         open={Boolean(activePartner)}
         onClose={() => setActivePartner(null)}
-        title={activePartner?.name_ar || ''}
-        subtitle={activePartner ? `الفروع والموظفون · ${activePartner.partner_code}` : undefined}
+        title={activePartner ? getPartnerDisplayName(activePartner, lang, activePartner.name_ar) : ''}
+        subtitle={
+          activePartner
+            ? `${isEn ? 'Branches & Staff' : 'الفروع والموظفون'} · ${activePartner.partner_code}`
+            : undefined
+        }
       >
         {activePartner && (
           <div className="space-y-6">
@@ -906,7 +957,7 @@ export function AdminPartnersTab({
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100 inline-flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#07558B]" />
-                  الفروع ({partnerBranches.length})
+                  {isEn ? `Branches (${partnerBranches.length})` : `الفروع (${partnerBranches.length})`}
                 </h3>
                 <button
                   type="button"
@@ -915,7 +966,7 @@ export function AdminPartnersTab({
                       partner_id: activePartner.id,
                       branch_code: `BR-${String(partnerBranches.length + 1).padStart(2, '0')}`,
                       branch_name: '',
-                      governorate: 'القاهرة',
+                      governorate: isEn ? 'Cairo' : 'القاهرة',
                       area: '',
                       address: '',
                       working_hours: activePartner.working_hours || '',
@@ -928,7 +979,7 @@ export function AdminPartnersTab({
                   className="min-h-[40px] px-3 rounded-lg bg-[#07558B] text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  إضافة فرع
+                  {isEn ? 'Add Branch' : 'إضافة فرع'}
                 </button>
               </div>
 
@@ -940,7 +991,7 @@ export function AdminPartnersTab({
                   <div className="grid grid-cols-2 gap-2.5">
                     <input
                       type="text"
-                      placeholder="اسم الفرع *"
+                      placeholder={isEn ? 'Branch Name *' : 'اسم الفرع *'}
                       value={branchForm.branch_name}
                       onChange={(e) => setBranchForm({ ...branchForm, branch_name: e.target.value })}
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
@@ -948,35 +999,35 @@ export function AdminPartnersTab({
                     <input
                       type="text"
                       dir="ltr"
-                      placeholder="الكود *"
+                      placeholder={isEn ? 'Code *' : 'الكود *'}
                       value={branchForm.branch_code}
                       onChange={(e) => setBranchForm({ ...branchForm, branch_code: e.target.value })}
-                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-right"
+                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-start"
                     />
                     <input
                       type="text"
-                      placeholder="المحافظة"
+                      placeholder={isEn ? 'Governorate' : 'المحافظة'}
                       value={branchForm.governorate}
                       onChange={(e) => setBranchForm({ ...branchForm, governorate: e.target.value })}
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
                     />
                     <input
                       type="text"
-                      placeholder="المنطقة"
+                      placeholder={isEn ? 'Area' : 'المنطقة'}
                       value={branchForm.area || ''}
                       onChange={(e) => setBranchForm({ ...branchForm, area: e.target.value })}
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
                     />
                     <input
                       type="text"
-                      placeholder="العنوان"
+                      placeholder={isEn ? 'Address' : 'العنوان'}
                       value={branchForm.address || ''}
                       onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })}
                       className="col-span-2 min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
                     />
                     <input
                       type="text"
-                      placeholder="مدير الفرع"
+                      placeholder={isEn ? 'Manager Name' : 'مدير الفرع'}
                       value={branchForm.manager_name || ''}
                       onChange={(e) =>
                         setBranchForm({ ...branchForm, manager_name: e.target.value })
@@ -986,14 +1037,14 @@ export function AdminPartnersTab({
                     <input
                       type="tel"
                       dir="ltr"
-                      placeholder="الهاتف"
+                      placeholder={isEn ? 'Phone' : 'الهاتف'}
                       value={branchForm.phone || ''}
                       onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })}
-                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-right"
+                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-start"
                     />
                     <input
                       type="text"
-                      placeholder="مواعيد العمل"
+                      placeholder={isEn ? 'Working Hours' : 'مواعيد العمل'}
                       value={branchForm.working_hours || ''}
                       onChange={(e) =>
                         setBranchForm({ ...branchForm, working_hours: e.target.value })
@@ -1002,7 +1053,7 @@ export function AdminPartnersTab({
                     />
                     <input
                       type="number"
-                      placeholder="السعة اليومية"
+                      placeholder={isEn ? 'Daily Capacity' : 'السعة اليومية'}
                       value={branchForm.daily_capacity || 0}
                       onChange={(e) =>
                         setBranchForm({
@@ -1019,14 +1070,14 @@ export function AdminPartnersTab({
                       disabled={busyDetail}
                       className="min-h-[40px] px-4 rounded-lg bg-[#08734A] text-white text-xs font-semibold"
                     >
-                      حفظ الفرع
+                      {isEn ? 'Save Branch' : 'حفظ الفرع'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setBranchForm(null)}
                       className="min-h-[40px] px-3 rounded-lg text-slate-600 dark:text-slate-300 text-xs font-medium"
                     >
-                      إلغاء
+                      {isEn ? 'Cancel' : 'إلغاء'}
                     </button>
                   </div>
                 </form>
@@ -1046,8 +1097,11 @@ export function AdminPartnersTab({
                         {b.governorate} {b.area ? `· ${b.area}` : ''} {b.address ? `· ${b.address}` : ''}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        {b.manager_name ? `المدير: ${b.manager_name} · ` : ''}
-                        {b.phone ? `${b.phone} · ` : ''}السعة: {b.daily_capacity}/يوم
+                        {b.manager_name
+                          ? `${isEn ? 'Manager:' : 'المدير:'} ${b.manager_name} · `
+                          : ''}
+                        {b.phone ? `${b.phone} · ` : ''}
+                        {isEn ? `Capacity: ${b.daily_capacity}/day` : `السعة: ${b.daily_capacity}/يوم`}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -1055,7 +1109,7 @@ export function AdminPartnersTab({
                         type="button"
                         onClick={() => setBranchForm({ ...b })}
                         className="min-w-[40px] min-h-[40px] rounded-lg hover:bg-slate-100 dark:hover:bg-[#132C3E] inline-flex items-center justify-center text-slate-500"
-                        aria-label={`تعديل ${b.branch_name}`}
+                        aria-label={isEn ? `Edit ${b.branch_name}` : `تعديل ${b.branch_name}`}
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -1064,7 +1118,7 @@ export function AdminPartnersTab({
                         disabled={busyDetail}
                         onClick={() => handleDeleteBranch(b.id)}
                         className="min-w-[40px] min-h-[40px] rounded-lg hover:bg-[#B71919]/10 inline-flex items-center justify-center text-[#B71919]"
-                        aria-label={`حذف ${b.branch_name}`}
+                        aria-label={isEn ? `Delete ${b.branch_name}` : `حذف ${b.branch_name}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1073,7 +1127,7 @@ export function AdminPartnersTab({
                 ))}
                 {partnerBranches.length === 0 && (
                   <li className="py-3 text-xs text-slate-500 dark:text-slate-400">
-                    لا توجد فروع مضافة بعد
+                    {isEn ? 'No branches added yet' : 'لا توجد فروع مضافة بعد'}
                   </li>
                 )}
               </ul>
@@ -1084,7 +1138,7 @@ export function AdminPartnersTab({
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100 inline-flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-[#07558B]" />
-                  موظفو الشريك ({partnerStaffList.length})
+                  {isEn ? `Staff (${partnerStaffList.length})` : `موظفو الشريك (${partnerStaffList.length})`}
                 </h3>
                 <button
                   type="button"
@@ -1101,7 +1155,7 @@ export function AdminPartnersTab({
                   className="min-h-[40px] px-3 rounded-lg bg-[#07558B] text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  إضافة موظف
+                  {isEn ? 'Add Staff' : 'إضافة موظف'}
                 </button>
               </div>
 
@@ -1113,14 +1167,14 @@ export function AdminPartnersTab({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
-                      placeholder="اسم الموظف *"
+                      placeholder={isEn ? 'Staff Name *' : 'اسم الموظف *'}
                       value={staffForm.full_name}
                       onChange={(e) => setStaffForm({ ...staffForm, full_name: e.target.value })}
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
                     />
                     <input
                       type="text"
-                      placeholder="المسمى الوظيفي"
+                      placeholder={isEn ? 'Job Title' : 'المسمى الوظيفي'}
                       value={staffForm.job_title || ''}
                       onChange={(e) => setStaffForm({ ...staffForm, job_title: e.target.value })}
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
@@ -1128,10 +1182,10 @@ export function AdminPartnersTab({
                     <input
                       type="tel"
                       dir="ltr"
-                      placeholder="الهاتف"
+                      placeholder={isEn ? 'Phone' : 'الهاتف'}
                       value={staffForm.phone || ''}
                       onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })}
-                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-right"
+                      className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm text-start"
                     />
                     <select
                       value={staffForm.branch_id || ''}
@@ -1140,7 +1194,7 @@ export function AdminPartnersTab({
                       }
                       className="min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#0D202E] text-sm"
                     >
-                      <option value="">بدون تحديد فرع</option>
+                      <option value="">{isEn ? 'No specific branch' : 'بدون تحديد فرع'}</option>
                       {partnerBranches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.branch_name}
@@ -1154,14 +1208,14 @@ export function AdminPartnersTab({
                       disabled={busyDetail}
                       className="min-h-[40px] px-4 rounded-lg bg-[#08734A] text-white text-xs font-semibold"
                     >
-                      حفظ الموظف
+                      {isEn ? 'Save Staff' : 'حفظ الموظف'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setStaffForm(null)}
                       className="min-h-[40px] px-3 rounded-lg text-slate-600 dark:text-slate-300 text-xs font-medium"
                     >
-                      إلغاء
+                      {isEn ? 'Cancel' : 'إلغاء'}
                     </button>
                   </div>
                 </form>
@@ -1183,7 +1237,7 @@ export function AdminPartnersTab({
                       disabled={busyDetail}
                       onClick={() => handleDeleteStaff(s.id)}
                       className="min-w-[40px] min-h-[40px] rounded-lg hover:bg-[#B71919]/10 inline-flex items-center justify-center text-[#B71919]"
-                      aria-label={`حذف ${s.full_name}`}
+                      aria-label={isEn ? `Delete ${s.full_name}` : `حذف ${s.full_name}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1191,7 +1245,7 @@ export function AdminPartnersTab({
                 ))}
                 {partnerStaffList.length === 0 && (
                   <li className="py-3 text-xs text-slate-500 dark:text-slate-400">
-                    لا يوجد موظفون مضافون بعد
+                    {isEn ? 'No staff added yet' : 'لا يوجد موظفون مضافون بعد'}
                   </li>
                 )}
               </ul>
@@ -1204,7 +1258,15 @@ export function AdminPartnersTab({
       <BottomSheet
         open={adSheetOpen}
         onClose={() => setAdSheetOpen(false)}
-        title={adForm.id ? 'تعديل شريك الترويج' : 'إضافة شريك إعلان وترويج'}
+        title={
+          adForm.id
+            ? isEn
+              ? 'Edit Promo Partner'
+              : 'تعديل شريك الترويج'
+            : isEn
+              ? 'Add Promo Partner'
+              : 'إضافة شريك إعلان وترويج'
+        }
         maxWidthClass="sm:max-w-lg"
         footer={
           <button
@@ -1214,14 +1276,14 @@ export function AdminPartnersTab({
             className="w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {savingAd && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>حفظ</span>
+            <span>{isEn ? 'Save' : 'حفظ'}</span>
           </button>
         }
       >
         <form id="ad-partner-form" onSubmit={handleSaveAdPartner} className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              الاسم *
+              {isEn ? 'Name *' : 'الاسم *'}
             </label>
             <input
               type="text"
@@ -1232,7 +1294,7 @@ export function AdminPartnersTab({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              المنتج أو النطاق
+              {isEn ? 'Product or Scope' : 'المنتج أو النطاق'}
             </label>
             <input
               type="text"
@@ -1244,7 +1306,7 @@ export function AdminPartnersTab({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                القناة
+                {isEn ? 'Channel' : 'القناة'}
               </label>
               <input
                 type="text"
@@ -1255,7 +1317,7 @@ export function AdminPartnersTab({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                الحالة
+                {isEn ? 'Status' : 'الحالة'}
               </label>
               <input
                 type="text"
@@ -1267,7 +1329,7 @@ export function AdminPartnersTab({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              ملخص المقترح
+              {isEn ? 'Proposal Summary' : 'ملخص المقترح'}
             </label>
             <textarea
               rows={3}
