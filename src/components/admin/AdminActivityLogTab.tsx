@@ -6,7 +6,6 @@ import {
   History,
   LogIn,
   LogOut,
-  Search,
   ShieldCheck,
   Trash2,
   Users,
@@ -160,97 +159,51 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn ? 'Total Events' : 'إجمالي الأحداث'}
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-[#0E1A2B] dark:text-slate-100 tabular-nums">
-            {counts.total}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn ? 'Inspections & Photos' : 'كشوفات وصور'}
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-[#30649C] dark:text-[#7BB4F5] tabular-nums">
-            {counts.inspections}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn ? 'Approvals & Rejections' : 'اعتماد ورفض'}
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-[#1F8B55] dark:text-[#34D399] tabular-nums">
-            {counts.reviews}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn ? 'Partners & Branches' : 'الشركاء والفروع'}
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-[#A86A00] dark:text-[#FBBF24] tabular-nums">
-            {counts.partners}
-          </div>
-        </div>
-      </div>
-
-      {/* Filters: Search + Curved Category Tab Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-end gap-3">
-        <div className="relative flex-1 min-w-0">
-          <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              isEn
-                ? 'Search by user, code, plate, or event...'
-                : 'ابحث بالموظف أو الكود أو رقم اللوحة أو الحدث...'
-            }
-            className="w-full h-[50px] ps-10 pe-4 rounded-2xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
-          />
-        </div>
-        <CurvedTabBar
-          maxWidthClass="w-full xl:w-[560px] shrink-0"
-          ariaLabel={isEn ? 'Filter event type' : 'تصفية نوع الحدث'}
-          activeId={category}
-          onSelect={(id) => setCategory(id as 'all' | ActivityCategory)}
-          items={[
-            {
-              id: 'all',
-              label: isEn ? 'All' : 'الكل',
-              icon: History,
-              count: counts.total,
-            },
-            {
-              id: 'inspections',
-              label: isEn ? 'Inspect' : 'الكشوفات',
-              icon: ClipboardPlus,
-              count: counts.inspections,
-            },
-            {
-              id: 'reviews',
-              label: isEn ? 'Reviews' : 'الاعتماد',
-              icon: CheckCircle2,
-              count: counts.reviews,
-            },
-            {
-              id: 'partners',
-              label: isEn ? 'Partners' : 'الشركاء',
-              icon: Building2,
-              count: counts.partners,
-            },
-            {
-              id: 'accounts',
-              label: isEn ? 'Accounts' : 'الحسابات',
-              icon: Users,
-              count: counts.accounts,
-            },
-          ]}
-        />
-      </div>
+      {/* Full-width Curved Category Tab Bar with Embedded Search */}
+      <CurvedTabBar
+        ariaLabel={isEn ? 'Filter event type' : 'تصفية نوع الحدث'}
+        activeId={category}
+        onSelect={(id) => setCategory(id as 'all' | ActivityCategory)}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder: isEn
+            ? 'Search user, code, plate, event...'
+            : 'ابحث بالموظف أو الكود أو اللوحة أو الحدث...',
+        }}
+        items={[
+          {
+            id: 'all',
+            label: isEn ? 'All' : 'الكل',
+            icon: History,
+            count: counts.total,
+          },
+          {
+            id: 'inspections',
+            label: isEn ? 'Inspect' : 'الكشوفات',
+            icon: ClipboardPlus,
+            count: counts.inspections,
+          },
+          {
+            id: 'reviews',
+            label: isEn ? 'Reviews' : 'الاعتماد',
+            icon: CheckCircle2,
+            count: counts.reviews,
+          },
+          {
+            id: 'partners',
+            label: isEn ? 'Partners' : 'الشركاء',
+            icon: Building2,
+            count: counts.partners,
+          },
+          {
+            id: 'accounts',
+            label: isEn ? 'Accounts' : 'الحسابات',
+            icon: Users,
+            count: counts.accounts,
+          },
+        ]}
+      />
 
       {/* Timeline */}
       {filtered.length === 0 ? (

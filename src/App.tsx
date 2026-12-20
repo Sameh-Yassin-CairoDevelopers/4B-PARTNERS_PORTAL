@@ -116,6 +116,7 @@ export default function App() {
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('4b-sidebar-collapsed') === '1';
@@ -196,7 +197,7 @@ export default function App() {
             portalService.listStaff(),
             portalService.listInspections(),
             portalService.listAdPartners(),
-            portalService.listCouponCampaigns(),
+            portalService.listCouponCampaigns().catch(() => []),
             canManageUsers ? portalService.listUsers() : Promise.resolve([]),
           ]);
           setPartners(pRows);
@@ -269,6 +270,7 @@ export default function App() {
   );
 
   const handleLogout = useCallback(() => {
+    setLogoutConfirmOpen(false);
     if (user) {
       logActivity({
         category: 'accounts',
@@ -292,6 +294,11 @@ export default function App() {
     setPartnerTab('new');
     setAdminTab('inspections');
   }, [user]);
+
+  const requestLogout = useCallback(() => {
+    triggerHaptic('select');
+    setLogoutConfirmOpen(true);
+  }, []);
 
   const handleLoginSuccess = useCallback((loggedIn: PortalUser) => {
     logActivity({
@@ -440,7 +447,7 @@ export default function App() {
               setUser(updated);
               notify('success', isEn ? 'Password saved' : 'تم تعيين كلمة المرور بنجاح');
             }}
-            onLogout={handleLogout}
+            onLogout={requestLogout}
           />
           <Toast toast={toast} onDismiss={() => setToast(null)} />
         </>
@@ -595,7 +602,7 @@ export default function App() {
             onSelectBranch={handleSelectBranch}
             theme={theme}
             onChangeTheme={handleChangeTheme}
-            onLogout={handleLogout}
+            onLogout={requestLogout}
             onNotify={notify}
           />
         )}
@@ -843,31 +850,24 @@ export default function App() {
                     onClick={() => setAccountSheetOpen(true)}
                     title={isEn ? 'Account & Settings' : 'الحساب والإعدادات'}
                     aria-label={isEn ? 'Account & Settings' : 'الحساب والإعدادات'}
-                    className="btn-glow w-full h-10 rounded-xl border text-xs font-semibold inline-flex items-center justify-center transition-all hover:opacity-90"
+                    className="w-full h-10 rounded-xl bg-transparent border border-transparent hover:bg-[var(--sidebar-hover)] text-xs font-semibold inline-flex items-center justify-center transition-all active:scale-[0.94]"
                     style={{
-                      backgroundColor: 'var(--sidebar-btn-bg)',
-                      borderColor: 'var(--sidebar-btn-border)',
-                      color: 'var(--sidebar-text)',
+                      color: 'var(--sidebar-account-color)',
                     }}
                   >
-                    <UserCircle2
-                      className="w-4 h-4 shrink-0"
-                      style={{ color: 'var(--app-turquoise)' }}
-                    />
+                    <UserCircle2 className="w-[18px] h-[18px] shrink-0" />
                   </button>
                   <button
                     type="button"
-                    onClick={handleLogout}
+                    onClick={requestLogout}
                     title={isEn ? 'Sign Out' : 'تسجيل الخروج'}
                     aria-label={isEn ? 'Sign Out' : 'تسجيل الخروج'}
-                    className="btn-neon-crimson w-full h-10 rounded-xl border text-xs font-semibold inline-flex items-center justify-center transition-all hover:bg-[#DC2626] hover:text-white"
+                    className="w-full h-10 rounded-xl bg-transparent border border-transparent hover:bg-[#DC2626]/12 text-xs font-semibold inline-flex items-center justify-center transition-all active:scale-[0.94]"
                     style={{
-                      backgroundColor: 'var(--sidebar-logout-bg)',
-                      borderColor: 'var(--sidebar-logout-border)',
                       color: 'var(--sidebar-logout-text)',
                     }}
                   >
-                    <LogOut className="w-4 h-4 shrink-0" />
+                    <LogOut className="w-[18px] h-[18px] shrink-0" />
                   </button>
                 </div>
               ) : (
@@ -902,26 +902,19 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setAccountSheetOpen(true)}
-                      className="btn-glow h-10 px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90"
+                      className="h-10 px-2.5 rounded-xl bg-transparent border border-transparent hover:bg-[var(--sidebar-hover)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.96]"
                       style={{
-                        backgroundColor: 'var(--sidebar-btn-bg)',
-                        borderColor: 'var(--sidebar-btn-border)',
-                        color: 'var(--sidebar-text)',
+                        color: 'var(--sidebar-account-color)',
                       }}
                     >
-                      <UserCircle2
-                        className="w-4 h-4 shrink-0"
-                        style={{ color: 'var(--app-turquoise)' }}
-                      />
+                      <UserCircle2 className="w-4 h-4 shrink-0" />
                       <span className="truncate">{isEn ? 'Account' : 'الحساب'}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={handleLogout}
-                      className="btn-neon-crimson h-10 px-2.5 rounded-xl border text-xs font-semibold hover:bg-[#DC2626] hover:text-white inline-flex items-center justify-center gap-1.5 transition-all"
+                      onClick={requestLogout}
+                      className="h-10 px-2.5 rounded-xl bg-transparent border border-transparent hover:bg-[#DC2626]/12 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.96]"
                       style={{
-                        backgroundColor: 'var(--sidebar-logout-bg)',
-                        borderColor: 'var(--sidebar-logout-border)',
                         color: 'var(--sidebar-logout-text)',
                       }}
                     >
@@ -1143,7 +1136,7 @@ export default function App() {
               <div className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={requestLogout}
                   className="w-full min-h-[46px] px-4 rounded-xl border border-[#B71919]/40 text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/8 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
@@ -1352,7 +1345,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={requestLogout}
                 className="min-h-[44px] px-3 rounded-xl border border-[#B71919]/40 text-xs font-semibold text-[#B71919] dark:text-[#FCA5A5] inline-flex items-center justify-center gap-1.5"
               >
                 <LogOut className="w-4 h-4" />
@@ -1376,6 +1369,41 @@ export default function App() {
       }}
     >
       {renderScreen()}
+
+      <BottomSheet
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        title={isEn ? 'Confirm Sign Out' : 'تأكيد تسجيل الخروج'}
+        maxWidthClass="sm:max-w-sm"
+        zIndexClass="z-[90]"
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setLogoutConfirmOpen(false)}
+              className="min-h-[44px] px-4 rounded-xl border text-sm font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+              style={{
+                borderColor: 'var(--app-border-strong)',
+                color: 'var(--app-heading)',
+              }}
+            >
+              {isEn ? 'Cancel' : 'إلغاء'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn-neon-crimson min-h-[44px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>{isEn ? 'Sign Out' : 'خروج'}</span>
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm font-medium leading-relaxed" style={{ color: 'var(--app-text)' }}>
+          {isEn ? 'Are you sure you want to sign out?' : 'هل أنت متأكد من الخروج؟'}
+        </p>
+      </BottomSheet>
     </I18nContext.Provider>
   );
 }

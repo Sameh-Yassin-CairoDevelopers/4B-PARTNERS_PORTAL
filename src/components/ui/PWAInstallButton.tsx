@@ -54,24 +54,22 @@ export function PWAInstallButton({
           title={lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}
           className={`w-full h-10 ${
             iconOnly ? 'px-0' : 'px-3'
-          } rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+          } rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
             isSidebar
-              ? 'hover:opacity-90'
-              : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+              ? 'bg-transparent border border-transparent hover:bg-[var(--sidebar-hover)]'
+              : 'border bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
           }`}
           style={
             isSidebar
               ? {
-                  backgroundColor: 'var(--sidebar-btn-bg)',
-                  borderColor: 'var(--sidebar-btn-border)',
-                  color: 'var(--sidebar-text)',
+                  color: 'var(--sidebar-account-color)',
                 }
               : undefined
           }
         >
           <Download
             className="w-4 h-4 shrink-0"
-            style={{ color: isSidebar ? 'var(--app-turquoise)' : 'var(--app-primary)' }}
+            style={{ color: isSidebar ? 'var(--sidebar-account-color)' : 'var(--app-primary)' }}
           />
           {!iconOnly && <span className="truncate">{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>}
         </button>

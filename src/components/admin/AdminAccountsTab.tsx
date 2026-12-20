@@ -154,6 +154,7 @@ export function AdminAccountsTab({
   const { lang } = useI18n();
   const isEn = lang === 'en';
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [role, setRole] = useState<Exclude<UserRole, 'super_admin'>>('field_partner');
 
@@ -175,9 +176,17 @@ export function AdminAccountsTab({
   }, [users]);
 
   const filteredUsers = useMemo(() => {
-    if (roleFilter === 'all') return users;
-    return users.filter((u) => u.role === roleFilter);
-  }, [users, roleFilter]);
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (!q) return true;
+      return [u.display_name, u.username, u.linked_partner_code, u.phone, u.email]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [users, roleFilter, query]);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -406,69 +415,76 @@ export function AdminAccountsTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-        <div className="space-y-2.5 flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-[#062F4A] dark:text-slate-100">
-              {isEn ? `Accounts (${users.length})` : `إدارة الحسابات والصلاحيات (${users.length})`}
-            </h2>
-            <button
-              type="button"
-              onClick={() => {
-                setLinkedPartnerId(partners[0]?.id || '');
-                setCreatePermissions(getDefaultPermissions(role));
-                setCreateOpen(true);
-              }}
-              className="btn-glow min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              style={{
-                backgroundColor: 'var(--app-primary)',
-                color: 'var(--app-text-on-accent)',
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              {isEn ? 'Create Account' : 'إنشاء حساب'}
-            </button>
-          </div>
-
-          <CurvedTabBar
-            maxWidthClass="w-full lg:max-w-[560px]"
-            ariaLabel={isEn ? 'Filter accounts by role' : 'تصفية الحسابات حسب الدور'}
-            activeId={roleFilter}
-            onSelect={(id) => setRoleFilter(id as 'all' | UserRole)}
-            items={[
-              {
-                id: 'all',
-                label: isEn ? 'All' : 'الكل',
-                icon: Users,
-                count: roleCounts.all,
-              },
-              {
-                id: 'field_partner',
-                label: isEn ? 'Partners' : 'الشركاء',
-                icon: Building2,
-                count: roleCounts.field_partner,
-              },
-              {
-                id: 'staff_reviewer',
-                label: isEn ? 'Reviewers' : 'الموظفون',
-                icon: UserCheck,
-                count: roleCounts.staff_reviewer,
-              },
-              {
-                id: 'super_admin',
-                label: isEn ? 'Admins' : 'الإدارة',
-                icon: Shield,
-                count: roleCounts.super_admin,
-                disabled: roleCounts.super_admin === 0,
-              },
-            ]}
-          />
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-[#062F4A] dark:text-slate-100">
+          {isEn ? `Accounts (${users.length})` : `إدارة الحسابات والصلاحيات (${users.length})`}
+        </h2>
+        <button
+          type="button"
+          onClick={() => {
+            setLinkedPartnerId(partners[0]?.id || '');
+            setCreatePermissions(getDefaultPermissions(role));
+            setCreateOpen(true);
+          }}
+          className="btn-glow min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          style={{
+            backgroundColor: 'var(--app-primary)',
+            color: 'var(--app-text-on-accent)',
+          }}
+        >
+          <Plus className="w-4 h-4" />
+          {isEn ? 'Create Account' : 'إنشاء حساب'}
+        </button>
       </div>
 
+      <CurvedTabBar
+        ariaLabel={isEn ? 'Filter accounts by role' : 'تصفية الحسابات حسب الدور'}
+        activeId={roleFilter}
+        onSelect={(id) => setRoleFilter(id as 'all' | UserRole)}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder: isEn
+            ? 'Search name, username, or partner code...'
+            : 'ابحث بالاسم أو اسم المستخدم أو كود الشريك...',
+        }}
+        items={[
+          {
+            id: 'all',
+            label: isEn ? 'All' : 'الكل',
+            icon: Users,
+            count: roleCounts.all,
+          },
+          {
+            id: 'field_partner',
+            label: isEn ? 'Partners' : 'الشركاء',
+            icon: Building2,
+            count: roleCounts.field_partner,
+          },
+          {
+            id: 'staff_reviewer',
+            label: isEn ? 'Reviewers' : 'الموظفون',
+            icon: UserCheck,
+            count: roleCounts.staff_reviewer,
+          },
+          {
+            id: 'super_admin',
+            label: isEn ? 'Admins' : 'الإدارة',
+            icon: Shield,
+            count: roleCounts.super_admin,
+            disabled: roleCounts.super_admin === 0,
+          },
+        ]}
+      />
+
       {/* Separated Stacked Account Cards with Crisp Borders & Contrasting Action Buttons */}
-      <div className="space-y-3">
-        {filteredUsers.map((u) => {
+      {filteredUsers.length === 0 ? (
+        <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          {isEn ? 'No matching accounts' : 'لا توجد حسابات مطابقة للبحث'}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredUsers.map((u) => {
           const permTags = summarizeUserPermissions(u, lang);
           return (
             <article
@@ -580,7 +596,8 @@ export function AdminAccountsTab({
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
 
       {/* Create account sheet */}
       <BottomSheet

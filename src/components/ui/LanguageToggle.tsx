@@ -36,18 +36,16 @@ export function LanguageToggle({
         title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
         aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
         className={`${
-          isSidebar ? 'w-full h-10' : 'min-w-[40px] h-10 px-3'
-        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center text-xs font-bold tracking-wide transition-all border ${
+          isSidebar ? 'w-full h-10 hover:bg-[var(--sidebar-hover)]' : 'min-w-[40px] h-10 px-3'
+        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center text-xs font-extrabold tracking-wide transition-all ${
           isSidebar
-            ? 'hover:opacity-90'
-            : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+            ? 'bg-transparent border border-transparent'
+            : 'border bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
         }`}
         style={
           isSidebar
             ? {
-                backgroundColor: 'var(--sidebar-btn-bg)',
-                borderColor: 'var(--sidebar-btn-border)',
-                color: 'var(--sidebar-text)',
+                color: 'var(--sidebar-lang-color)',
               }
             : undefined
         }

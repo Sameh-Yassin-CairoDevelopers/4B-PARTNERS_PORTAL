@@ -6,7 +6,6 @@ import {
   Megaphone,
   Plus,
   RotateCcw,
-  Search,
   Ticket,
   Trash2,
   Users,
@@ -156,6 +155,18 @@ export function AdminPartnersTab({
         .includes(q)
     );
   }, [partners, query]);
+
+  const filteredAdPartners = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return adPartners;
+    return adPartners.filter((ad) =>
+      [ad.name_ar, ad.product_or_scale, ad.channel_type, ad.proposal_summary, ad.status_label]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [adPartners, query]);
 
   const filteredCampaigns = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -666,40 +677,27 @@ export function AdminPartnersTab({
 
   return (
     <div className="space-y-4">
-      {/* Sub-view Curved Tab Bar + primary add CTA */}
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-        <CurvedTabBar
-          maxWidthClass="w-full lg:w-[520px]"
-          ariaLabel={isEn ? 'Partner types' : 'تصنيفات الشركاء'}
-          activeId={subView}
-          onSelect={(id) => setSubView(id as 'field' | 'ads' | 'campaigns')}
-          items={[
-            {
-              id: 'field',
-              label: isEn ? 'Field' : 'الميدانيون',
-              icon: Building2,
-              count: partners.length,
-            },
-            {
-              id: 'ads',
-              label: isEn ? 'Promo & Ads' : 'الترويج',
-              icon: Megaphone,
-              count: adPartners.length,
-            },
-            {
-              id: 'campaigns',
-              label: isEn ? 'Coupons' : 'الكوبونات',
-              icon: Ticket,
-              count: couponCampaigns.length,
-            },
-          ]}
-        />
+      {/* Header row + Primary Add CTA */}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+          {subView === 'field'
+            ? isEn
+              ? `Field Partners (${partners.length})`
+              : `الشركاء الميدانيون (${partners.length})`
+            : subView === 'ads'
+              ? isEn
+                ? `Promo & Ads Partners (${adPartners.length})`
+                : `شركاء الإعلان والترويج (${adPartners.length})`
+              : isEn
+                ? `Coupon Campaigns (${couponCampaigns.length})`
+                : `حملات الكوبونات (${couponCampaigns.length})`}
+        </h2>
 
         {subView === 'field' ? (
           <button
             type="button"
             onClick={openNewPartner}
-            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="btn-glow min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             style={{
               backgroundColor: 'var(--app-primary)',
               color: 'var(--app-text-on-accent)',
@@ -715,7 +713,7 @@ export function AdminPartnersTab({
               setAdForm(EMPTY_AD_FORM);
               setAdSheetOpen(true);
             }}
-            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="btn-glow min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             style={{
               backgroundColor: 'var(--app-primary)',
               color: 'var(--app-text-on-accent)',
@@ -728,7 +726,7 @@ export function AdminPartnersTab({
           <button
             type="button"
             onClick={openNewCampaign}
-            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="btn-glow min-h-[42px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             style={{
               backgroundColor: 'var(--app-primary)',
               color: 'var(--app-text-on-accent)',
@@ -740,20 +738,51 @@ export function AdminPartnersTab({
         )}
       </div>
 
+      {/* Full-width Sub-view Curved Tab Bar with Embedded Search */}
+      <CurvedTabBar
+        ariaLabel={isEn ? 'Partner types' : 'تصنيفات الشركاء'}
+        activeId={subView}
+        onSelect={(id) => setSubView(id as 'field' | 'ads' | 'campaigns')}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder:
+            subView === 'field'
+              ? isEn
+                ? 'Search partner, code, owner...'
+                : 'ابحث بالشريك أو الكود أو المالك...'
+              : subView === 'ads'
+                ? isEn
+                  ? 'Search promo partner or channel...'
+                  : 'ابحث بشريك الترويج أو القناة...'
+                : isEn
+                  ? 'Search sponsor, product, code...'
+                  : 'ابحث بالراعي أو المنتج أو الكود...',
+        }}
+        items={[
+          {
+            id: 'field',
+            label: isEn ? 'Field' : 'الميدانيون',
+            icon: Building2,
+            count: partners.length,
+          },
+          {
+            id: 'ads',
+            label: isEn ? 'Promo & Ads' : 'الترويج',
+            icon: Megaphone,
+            count: adPartners.length,
+          },
+          {
+            id: 'campaigns',
+            label: isEn ? 'Coupons' : 'الكوبونات',
+            icon: Ticket,
+            count: couponCampaigns.length,
+          },
+        ]}
+      />
+
       {subView === 'field' ? (
         <>
-          <div className="relative lg:max-w-md">
-            <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                isEn ? 'Search by name, code, or owner...' : 'ابحث باسم الشريك أو الكود أو المالك...'
-              }
-              className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
-            />
-          </div>
 
           {filteredPartners.length === 0 ? (
             <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -846,12 +875,18 @@ export function AdminPartnersTab({
         </>
       ) : subView === 'ads' ? (
         <div className="space-y-3">
-          {adPartners.length === 0 ? (
+          {filteredAdPartners.length === 0 ? (
             <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              {isEn ? 'No promo records yet' : 'لا توجد سجلات ترويج مشترك حالياً'}
+              {query.trim()
+                ? isEn
+                  ? 'No matching promo records'
+                  : 'لا توجد سجلات ترويج مطابقة'
+                : isEn
+                  ? 'No promo records yet'
+                  : 'لا توجد سجلات ترويج مشترك حالياً'}
             </div>
           ) : (
-            adPartners.map((ad) => (
+            filteredAdPartners.map((ad) => (
               <article
                 key={ad.id}
                 className="row-card-interactive bg-white dark:bg-[#0D202E] border-[1.5px] border-[#0D9488]/40 dark:border-[#1D3A4F] rounded-2xl p-4 lg:px-5 flex items-start justify-between gap-3"
@@ -901,21 +936,6 @@ export function AdminPartnersTab({
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="relative lg:max-w-md">
-            <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                isEn
-                  ? 'Search sponsor, product, or campaign code...'
-                  : 'ابحث باسم الشركة الراعية أو المنتج أو كود الحملة...'
-              }
-              className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
-            />
-          </div>
-
           {filteredCampaigns.length === 0 ? (
             <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {isEn ? 'No coupon campaigns found' : 'لا توجد حملات كوبونات مطابقة'}

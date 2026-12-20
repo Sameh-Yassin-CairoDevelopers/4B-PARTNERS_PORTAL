@@ -72,6 +72,9 @@
   --sidebar-logout-bg: rgba(220, 38, 38, 0.08);
   --sidebar-logout-text: #B91C1C;
   --sidebar-logout-border: rgba(220, 38, 38, 0.30);
+  --sidebar-lang-color: #1E140B;
+  --sidebar-theme-color: #7C3F0E;
+  --sidebar-account-color: #0F5288;
 
   --nav-bar-bg: #1D4675;
   --nav-bar-border: rgba(56, 189, 248, 0.28);
@@ -87,6 +90,7 @@
   --tab-bar-shadow: 0 8px 22px rgba(16, 40, 71, 0.22);
   --tab-active-bg: #FFFFFF;
   --tab-active-icon: #F97316;
+  --tab-active-pill-text: #0E1A2B;
   --tab-active-glow: 0 6px 18px rgba(249, 115, 22, 0.36);
   --tab-active-text: #FFFFFF;
   --tab-inactive-text: rgba(255, 255, 255, 0.76);
@@ -161,6 +165,9 @@
   --sidebar-logout-bg: rgba(239, 68, 68, 0.16);
   --sidebar-logout-text: #FCA5A5;
   --sidebar-logout-border: rgba(248, 113, 113, 0.36);
+  --sidebar-lang-color: #F1F5F9;
+  --sidebar-theme-color: #FB923C;
+  --sidebar-account-color: #38BDF8;
 
   --nav-bar-bg: #152D47;
   --nav-bar-border: rgba(56, 189, 248, 0.25);
@@ -176,6 +183,7 @@
   --tab-bar-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   --tab-active-bg: #FFFFFF;
   --tab-active-icon: #F97316;
+  --tab-active-pill-text: #0E1A2B;
   --tab-active-glow: 0 6px 20px rgba(249, 115, 22, 0.42);
   --tab-active-text: #FFFFFF;
   --tab-inactive-text: rgba(255, 255, 255, 0.72);
@@ -251,6 +259,9 @@
   --sidebar-logout-bg: rgba(183, 25, 25, 0.10);
   --sidebar-logout-text: #991B1B;
   --sidebar-logout-border: rgba(183, 25, 25, 0.35);
+  --sidebar-lang-color: #2B1708;
+  --sidebar-theme-color: #8A4A0B;
+  --sidebar-account-color: #0B7285;
 
   --nav-bar-bg: #05444E;        /* deep pharaonic turquoise-teal bottom dock */
   --nav-bar-border: rgba(45, 212, 191, 0.40);
@@ -266,6 +277,7 @@
   --tab-bar-shadow: 0 10px 26px rgba(3, 38, 59, 0.30);
   --tab-active-bg: #D9A441;
   --tab-active-icon: #03263B;
+  --tab-active-pill-text: #03263B;
   --tab-active-glow: 0 6px 18px rgba(217, 164, 65, 0.48);
   --tab-active-text: #F5CE75;
   --tab-inactive-text: rgba(252, 240, 216, 0.76);
@@ -339,6 +351,9 @@
   --sidebar-logout-bg: rgba(220, 75, 75, 0.16);
   --sidebar-logout-text: #FECACA;
   --sidebar-logout-border: rgba(248, 113, 113, 0.36);
+  --sidebar-lang-color: #F5F1E6;
+  --sidebar-theme-color: #D4AF37;
+  --sidebar-account-color: #7DD3FC;
 
   --nav-bar-bg: #132033;
   --nav-bar-border: rgba(212, 175, 55, 0.36);
@@ -354,6 +369,7 @@
   --tab-bar-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
   --tab-active-bg: #D4AF37;
   --tab-active-icon: #0D1B2A;
+  --tab-active-pill-text: #0D1B2A;
   --tab-active-glow: 0 6px 20px rgba(212, 175, 55, 0.46);
   --tab-active-text: #D4AF37;
   --tab-inactive-text: rgba(245, 241, 230, 0.70);
@@ -427,6 +443,9 @@
   --sidebar-logout-bg: rgba(181, 48, 47, 0.08);
   --sidebar-logout-text: #B5302F;
   --sidebar-logout-border: rgba(181, 48, 47, 0.30);
+  --sidebar-lang-color: #1A120B;
+  --sidebar-theme-color: #7C4410;
+  --sidebar-account-color: #0D5C63;
 
   --nav-bar-bg: #182C42;
   --nav-bar-border: rgba(212, 175, 55, 0.44);
@@ -442,6 +461,7 @@
   --tab-bar-shadow: 0 10px 26px rgba(13, 27, 42, 0.24);
   --tab-active-bg: #D4AF37;
   --tab-active-icon: #0D1B2A;
+  --tab-active-pill-text: #0D1B2A;
   --tab-active-glow: 0 6px 18px rgba(212, 175, 55, 0.44);
   --tab-active-text: #D4AF37;
   --tab-inactive-text: rgba(245, 241, 230, 0.74);
@@ -515,6 +535,9 @@
   --sidebar-logout-bg: rgba(239, 68, 68, 0.18);
   --sidebar-logout-text: #FECACA;
   --sidebar-logout-border: rgba(248, 113, 113, 0.36);
+  --sidebar-lang-color: #ECFDF5;
+  --sidebar-theme-color: #E5B94C;
+  --sidebar-account-color: #2DD4BF;
 
   --nav-bar-bg: #0A2520;
   --nav-bar-border: rgba(45, 212, 191, 0.36);
@@ -530,6 +553,7 @@
   --tab-bar-shadow: 0 10px 28px rgba(0, 0, 0, 0.50);
   --tab-active-bg: #E5B94C;
   --tab-active-icon: #071916;
+  --tab-active-pill-text: #071916;
   --tab-active-glow: 0 6px 20px rgba(229, 185, 76, 0.46);
   --tab-active-text: #E5B94C;
   --tab-inactive-text: rgba(236, 253, 245, 0.72);

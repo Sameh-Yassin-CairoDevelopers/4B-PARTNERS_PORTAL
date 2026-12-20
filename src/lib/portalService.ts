@@ -957,17 +957,26 @@ export const portalService = {
         .from('coupon_campaigns')
         .select('*')
         .order('created_at', { ascending: false });
-      if (error) throw new Error('تعذر تحميل حملات الكوبونات');
-      return (data ?? []).map((row) => ({
-        ...(row as CouponCampaign),
-        total_deposit: Number(row.total_deposit) || 0,
-        fee_percent: Number(row.fee_percent) || 0,
-        fee_amount: Number(row.fee_amount) || 0,
-        net_pool: Number(row.net_pool) || 0,
-        total_coupons: Number(row.total_coupons) || 0,
-        coupon_value: Number(row.coupon_value) || 0,
-        redeemed_coupons: Number(row.redeemed_coupons) || 0,
-      }));
+      if (!error) {
+        return (data ?? []).map((row) => ({
+          ...(row as CouponCampaign),
+          total_deposit: Number(row.total_deposit) || 0,
+          fee_percent: Number(row.fee_percent) || 0,
+          fee_amount: Number(row.fee_amount) || 0,
+          net_pool: Number(row.net_pool) || 0,
+          total_coupons: Number(row.total_coupons) || 0,
+          coupon_value: Number(row.coupon_value) || 0,
+          redeemed_coupons: Number(row.redeemed_coupons) || 0,
+        }));
+      }
+      const isMissingTable =
+        error.code === '42P01' ||
+        error.code === 'PGRST205' ||
+        /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
+      if (!isMissingTable) {
+        throw new Error('تعذر تحميل حملات الكوبونات');
+      }
+      // Graceful fallback until the coupon_campaigns table is added in Supabase
     }
     const store = await getLocalStore();
     return [...(store.couponCampaigns || [])].sort((a, b) =>
@@ -1014,16 +1023,25 @@ export const portalService = {
           .eq('id', input.id)
           .select('*')
           .single();
-        if (error) throw new Error('تعذر تحديث حملة الكوبونات');
-        return data as CouponCampaign;
+        if (!error) return data as CouponCampaign;
+        const isMissingTable =
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
+        if (!isMissingTable) throw new Error('تعذر تحديث حملة الكوبونات');
+      } else {
+        const { data, error } = await supabase
+          .from('coupon_campaigns')
+          .insert(payload)
+          .select('*')
+          .single();
+        if (!error) return data as CouponCampaign;
+        const isMissingTable =
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
+        if (!isMissingTable) throw new Error('تعذر إضافة حملة الكوبونات');
       }
-      const { data, error } = await supabase
-        .from('coupon_campaigns')
-        .insert(payload)
-        .select('*')
-        .single();
-      if (error) throw new Error('تعذر إضافة حملة الكوبونات');
-      return data as CouponCampaign;
     }
 
     const store = await getLocalStore();
@@ -1056,8 +1074,12 @@ export const portalService = {
   async deleteCouponCampaign(id: string): Promise<void> {
     if (supabase) {
       const { error } = await supabase.from('coupon_campaigns').delete().eq('id', id);
-      if (error) throw new Error('تعذر حذف الحملة');
-      return;
+      if (!error) return;
+      const isMissingTable =
+        error.code === '42P01' ||
+        error.code === 'PGRST205' ||
+        /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
+      if (!isMissingTable) throw new Error('تعذر حذف الحملة');
     }
     const store = await getLocalStore();
     store.couponCampaigns = (store.couponCampaigns || []).filter((c) => c.id !== id);

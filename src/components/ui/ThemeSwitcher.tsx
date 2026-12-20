@@ -209,23 +209,24 @@ export function ThemeSwitcher({
         title={currentName}
         aria-label={lang === 'ar' ? `تغيير المظهر (${currentName})` : `Change theme (${currentName})`}
         className={`${
-          isSidebar ? 'w-full h-10' : 'w-10 h-10'
-        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center transition-all border ${
+          isSidebar ? 'w-full h-10 hover:bg-[var(--sidebar-hover)]' : 'w-10 h-10'
+        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center transition-all ${
           isSidebar
-            ? 'hover:opacity-90'
-            : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+            ? 'bg-transparent border border-transparent'
+            : 'border bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
         }`}
         style={
           isSidebar
             ? {
-                backgroundColor: 'var(--sidebar-btn-bg)',
-                borderColor: 'var(--sidebar-btn-border)',
-                color: 'var(--sidebar-text)',
+                color: 'var(--sidebar-theme-color)',
               }
             : undefined
         }
       >
-        <Palette className="w-4 h-4 shrink-0" style={{ color: 'var(--app-gold)' }} />
+        <Palette
+          className="w-[18px] h-[18px] shrink-0"
+          style={{ color: isSidebar ? 'var(--sidebar-theme-color)' : 'var(--app-gold)' }}
+        />
       </button>
 
       <BottomSheet

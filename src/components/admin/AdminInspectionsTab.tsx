@@ -9,14 +9,12 @@ import {
   Loader2,
   Phone,
   Receipt,
-  Search,
   XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   formatPortalDate,
   getPartnerDisplayName,
-  getReviewStatusLabel,
   translateServerError,
   useI18n,
 } from '../../lib/i18n.ts';
@@ -183,186 +181,48 @@ export function AdminInspectionsTab({
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      {/* Interactive KPI Strip (Mobile) */}
-      <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl grid grid-cols-4 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-[#1D3A4F] lg:hidden overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('all')}
-          className={`px-2 py-3 text-center transition-colors ${
-            statusFilter === 'all' ? 'bg-[#0E64B5]/12' : ''
-          }`}
-        >
-          <div className="text-lg font-bold text-[#062F4A] dark:text-slate-100 tabular-nums">
-            {counts.total}
-          </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {isEn ? 'Total' : 'الإجمالي'}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('pending')}
-          className={`px-2 py-3 text-center transition-colors ${
-            statusFilter === 'pending' ? 'bg-[#D9A441]/14' : ''
-          }`}
-        >
-          <div className="text-lg font-bold text-[#9A6B12] dark:text-[#D9A441] tabular-nums">
-            {counts.pending}
-          </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {isEn ? 'Pending' : 'بانتظار'}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('approved')}
-          className={`px-2 py-3 text-center transition-colors ${
-            statusFilter === 'approved' ? 'bg-[#059669]/12' : ''
-          }`}
-        >
-          <div className="text-lg font-bold text-[#08734A] dark:text-[#34D399] tabular-nums">
-            {counts.approved}
-          </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {isEn ? 'Approved' : 'معتمد'}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('rejected')}
-          className={`px-2 py-3 text-center transition-colors ${
-            statusFilter === 'rejected' ? 'bg-[#DC2626]/12' : ''
-          }`}
-        >
-          <div className="text-lg font-bold text-[#B71919] dark:text-[#F87171] tabular-nums">
-            {counts.rejected}
-          </div>
-          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {isEn ? 'Rejected' : 'مرفوض'}
-          </div>
-        </button>
-      </div>
-
-      {/* Interactive KPI Cards (Desktop) */}
-      <div className="hidden lg:grid lg:grid-cols-4 lg:gap-4">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('all')}
-          className={`text-start rounded-2xl border p-4 transition-all bg-white dark:bg-[#0D202E] ${
-            statusFilter === 'all'
-              ? 'border-[#0D9488] btn-neon-turquoise'
-              : 'border-slate-200 dark:border-[#1D3A4F] hover:border-[#0D9488]/60'
-          }`}
-        >
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {isEn ? 'Total Inspections' : 'إجمالي الكشوفات'}
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#062F4A] dark:text-slate-100 tabular-nums">
-            {counts.total}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('pending')}
-          className={`text-start rounded-2xl border p-4 transition-all bg-white dark:bg-[#0D202E] ${
-            statusFilter === 'pending'
-              ? 'border-[#D9A441] btn-neon-amber'
-              : 'border-slate-200 dark:border-[#1D3A4F] hover:border-[#D9A441]/60'
-          }`}
-        >
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {getReviewStatusLabel('pending', lang)}
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#9A6B12] dark:text-[#D9A441] tabular-nums">
-            {counts.pending}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('approved')}
-          className={`text-start rounded-2xl border p-4 transition-all bg-white dark:bg-[#0D202E] ${
-            statusFilter === 'approved'
-              ? 'border-[#059669] btn-neon-emerald'
-              : 'border-slate-200 dark:border-[#1D3A4F] hover:border-[#059669]/60'
-          }`}
-        >
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {getReviewStatusLabel('approved', lang)}
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#08734A] dark:text-[#34D399] tabular-nums">
-            {counts.approved}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStatusFilter('rejected')}
-          className={`text-start rounded-2xl border p-4 transition-all bg-white dark:bg-[#0D202E] ${
-            statusFilter === 'rejected'
-              ? 'border-[#DC2626] shadow-[0_4px_18px_rgba(220,38,38,0.32)]'
-              : 'border-slate-200 dark:border-[#1D3A4F] hover:border-[#DC2626]/50'
-          }`}
-        >
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {getReviewStatusLabel('rejected', lang)}
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#B71919] dark:text-[#F87171] tabular-nums">
-            {counts.rejected}
-          </div>
-        </button>
-      </div>
-
-      {/* Search + Curved Status Tab Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-end gap-3">
-        <div className="relative flex-1 min-w-0">
-          <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              isEn
-                ? 'Search by code, partner, plate, or captain...'
-                : 'ابحث بالكود أو الشريك أو اللوحة أو الكابتن...'
-            }
-            className="w-full h-[50px] ps-10 pe-4 rounded-2xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D9488]"
-          />
-        </div>
-        <CurvedTabBar
-          maxWidthClass="w-full lg:w-[440px] shrink-0"
-          ariaLabel={isEn ? 'Filter review status' : 'فلترة حالة المراجعة'}
-          activeId={statusFilter}
-          onSelect={(id) => {
-            triggerHaptic('select');
-            setStatusFilter(id as 'all' | AdminReviewStatus);
-          }}
-          items={[
-            {
-              id: 'all',
-              label: isEn ? 'All' : 'الكل',
-              icon: Layers,
-              count: counts.total,
-            },
-            {
-              id: 'pending',
-              label: isEn ? 'Pending' : 'بانتظار',
-              icon: Clock,
-              count: counts.pending,
-            },
-            {
-              id: 'approved',
-              label: isEn ? 'Approved' : 'معتمد',
-              icon: CheckCircle2,
-              count: counts.approved,
-            },
-            {
-              id: 'rejected',
-              label: isEn ? 'Rejected' : 'مرفوض',
-              icon: XCircle,
-              count: counts.rejected,
-            },
-          ]}
-        />
-      </div>
+      {/* Full-width Curved Status Tab Bar with Embedded Search */}
+      <CurvedTabBar
+        ariaLabel={isEn ? 'Filter review status' : 'فلترة حالة المراجعة'}
+        activeId={statusFilter}
+        onSelect={(id) => {
+          triggerHaptic('select');
+          setStatusFilter(id as 'all' | AdminReviewStatus);
+        }}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder: isEn
+            ? 'Search code, partner, plate, captain...'
+            : 'ابحث بالكود أو الشريك أو اللوحة أو الكابتن...',
+        }}
+        items={[
+          {
+            id: 'all',
+            label: isEn ? 'All' : 'الكل',
+            icon: Layers,
+            count: counts.total,
+          },
+          {
+            id: 'pending',
+            label: isEn ? 'Pending' : 'بانتظار',
+            icon: Clock,
+            count: counts.pending,
+          },
+          {
+            id: 'approved',
+            label: isEn ? 'Approved' : 'معتمد',
+            icon: CheckCircle2,
+            count: counts.approved,
+          },
+          {
+            id: 'rejected',
+            label: isEn ? 'Rejected' : 'مرفوض',
+            icon: XCircle,
+            count: counts.rejected,
+          },
+        ]}
+      />
 
       {/* Clickable Stacked Row Cards with Curved Left-Side Neon Status Arcs */}
       {filtered.length === 0 ? (

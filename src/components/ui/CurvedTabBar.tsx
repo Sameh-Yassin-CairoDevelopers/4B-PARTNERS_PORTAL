@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { Search, X, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../../lib/i18n.ts';
 
 export interface CurvedTabItem {
@@ -10,64 +10,94 @@ export interface CurvedTabItem {
   disabled?: boolean;
 }
 
+export interface CurvedTabSearchConfig {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel?: string;
+}
+
 interface CurvedTabBarProps {
   items: CurvedTabItem[];
   activeId: string;
   onSelect: (id: string) => void;
+  search?: CurvedTabSearchConfig;
   ariaLabel?: string;
   className?: string;
   maxWidthClass?: string;
 }
 
-const BAR_HEIGHT = 50;
+const DEFAULT_HEIGHT = 56;
 const PILL_RADIUS = 18;
-const PUCK_SIZE = 36;
-const PUCK_RADIUS = PUCK_SIZE / 2;
-const PUCK_TOP_OFFSET = -13; // center Y = 5px inside bar
-const CRADLE_RADIUS = 21.5; // concentric 3.5px circular halo around puck
-const FILLET_RADIUS = 6.5;
+const PUCK_HEIGHT = 38;
+const PUCK_RADIUS = PUCK_HEIGHT / 2; // 19
+const PUCK_BOTTOM_OFFSET = -13; // protrudes 13px below bar edge
+const PUCK_FROM_BOTTOM = PUCK_RADIUS + PUCK_BOTTOM_OFFSET; // 6
+const CRADLE_RADIUS = 22.5; // 3.5px clearance around the 19px stadium half-height
+const FILLET_RADIUS = 6; // matches PUCK_FROM_BOTTOM so FILLET_DY = 0 (exact G1 tangent at equator)
 
-// Precomputed tangent geometry for circular cradle centered at (cx, 5)
-const PUCK_CENTER_Y = PUCK_TOP_OFFSET + PUCK_RADIUS; // 5
-const FILLET_DY = FILLET_RADIUS - PUCK_CENTER_Y; // 1.5
-const SHOULDER_DX = Math.sqrt((CRADLE_RADIUS + FILLET_RADIUS) ** 2 - FILLET_DY ** 2); // ~27.96
-const TANGENT_DX = SHOULDER_DX * (CRADLE_RADIUS / (CRADLE_RADIUS + FILLET_RADIUS)); // ~21.47
-const TANGENT_Y = FILLET_RADIUS - FILLET_DY * (FILLET_RADIUS / (CRADLE_RADIUS + FILLET_RADIUS)); // ~6.15
+const SHOULDER_DX = CRADLE_RADIUS + FILLET_RADIUS; // 28.5
+const TANGENT_DX = CRADLE_RADIUS; // 22.5
+const TANGENT_FROM_BOTTOM = FILLET_RADIUS; // 6
 
-function buildBarFillPath(width: number, cx: number): string {
-  const x0 = cx - SHOULDER_DX;
-  const x1 = cx - TANGENT_DX;
-  const x2 = cx + TANGENT_DX;
-  const x3 = cx + SHOULDER_DX;
-  const y1 = TANGENT_Y.toFixed(2);
+function buildBarFillPath(
+  width: number,
+  height: number,
+  cx: number,
+  straightHalf: number
+): string {
+  const sh = Math.max(0, straightHalf);
+  const xLTop = cx - sh;
+  const xRTop = cx + sh;
+  const x0 = xLTop - SHOULDER_DX;
+  const x1 = xLTop - TANGENT_DX;
+  const x2 = xRTop + TANGENT_DX;
+  const x3 = xRTop + SHOULDER_DX;
+  const yBottom = height;
+  const y1 = (height - TANGENT_FROM_BOTTOM).toFixed(2);
+  const yCeiling = (height - PUCK_FROM_BOTTOM - CRADLE_RADIUS).toFixed(2);
 
   return [
     `M -40 0`,
-    `L ${x0.toFixed(2)} 0`,
-    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x1.toFixed(2)} ${y1}`,
-    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x2.toFixed(2)} ${y1}`,
-    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x3.toFixed(2)} 0`,
     `L ${width + 40} 0`,
-    `L ${width + 40} ${BAR_HEIGHT}`,
-    `L -40 ${BAR_HEIGHT}`,
+    `L ${width + 40} ${yBottom}`,
+    `L ${x3.toFixed(2)} ${yBottom}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x2.toFixed(2)} ${y1}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${xRTop.toFixed(2)} ${yCeiling}`,
+    `L ${xLTop.toFixed(2)} ${yCeiling}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x1.toFixed(2)} ${y1}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x0.toFixed(2)} ${yBottom}`,
+    `L -40 ${yBottom}`,
     `Z`,
   ].join(' ');
 }
 
-function buildTopRimPath(width: number, cx: number): string {
-  const x0 = cx - SHOULDER_DX;
-  const x1 = cx - TANGENT_DX;
-  const x2 = cx + TANGENT_DX;
-  const x3 = cx + SHOULDER_DX;
-  const y1 = TANGENT_Y.toFixed(2);
+function buildBottomRimPath(
+  width: number,
+  height: number,
+  cx: number,
+  straightHalf: number
+): string {
+  const sh = Math.max(0, straightHalf);
+  const xLTop = cx - sh;
+  const xRTop = cx + sh;
+  const x0 = xLTop - SHOULDER_DX;
+  const x1 = xLTop - TANGENT_DX;
+  const x2 = xRTop + TANGENT_DX;
+  const x3 = xRTop + SHOULDER_DX;
+  const yRim = (height - 0.6).toFixed(2);
+  const y1 = (height - TANGENT_FROM_BOTTOM).toFixed(2);
+  const yCeiling = (height - PUCK_FROM_BOTTOM - CRADLE_RADIUS).toFixed(2);
 
   return [
-    `M -40 0.6`,
-    `L ${x0.toFixed(2)} 0.6`,
-    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x1.toFixed(2)} ${y1}`,
-    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x2.toFixed(2)} ${y1}`,
-    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x3.toFixed(2)} 0.6`,
-    `L ${width + 40} 0.6`,
+    `M -40 ${yRim}`,
+    `L ${x0.toFixed(2)} ${yRim}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 0 ${x1.toFixed(2)} ${y1}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 1 ${xLTop.toFixed(2)} ${yCeiling}`,
+    `L ${xRTop.toFixed(2)} ${yCeiling}`,
+    `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 1 ${x2.toFixed(2)} ${y1}`,
+    `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 0 ${x3.toFixed(2)} ${yRim}`,
+    `L ${width + 40} ${yRim}`,
   ].join(' ');
 }
 
@@ -78,14 +108,16 @@ function easeOutBackSoft(t: number): number {
 }
 
 /**
- * Reusable curved-cradle segmented tab bar modeled directly on CurvedBottomNav.
- * Automatically adapts to RTL/LTR, supports active / inactive / disabled tabs,
- * and inherits all 6 portal themes via --tab-* CSS custom properties.
+ * Full-width curved-cradle segmented tab bar with a wide downward-pointing
+ * glowing oval active pill containing both the icon and label+count, tactile
+ * framed inactive/disabled tabs, optional integrated white search box, and
+ * 6-theme CSS var sync.
  */
 export function CurvedTabBar({
   items,
   activeId,
   onSelect,
+  search,
   ariaLabel,
   className = '',
   maxWidthClass = 'w-full',
@@ -96,50 +128,91 @@ export function CurvedTabBar({
   const activeIndex = rawIndex >= 0 ? rawIndex : 0;
 
   const clipId = `tab-pill-clip-${useId().replace(/:/g, '')}`;
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const tabsZoneRef = useRef<HTMLDivElement | null>(null);
   const fillPathRef = useRef<SVGPathElement | null>(null);
   const rimPathRef = useRef<SVGPathElement | null>(null);
   const puckRef = useRef<HTMLDivElement | null>(null);
 
-  const [barWidth, setBarWidth] = useState(360);
-  const animatedXRef = useRef<number | null>(null);
+  const [metrics, setMetrics] = useState({
+    barWidth: 640,
+    barHeight: DEFAULT_HEIGHT,
+    tabsLeft: 0,
+    tabsWidth: 640,
+  });
+
+  const animatedStateRef = useRef<{ cx: number; sh: number } | null>(null);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    const barEl = barRef.current;
+    const zoneEl = tabsZoneRef.current;
+    if (!barEl) return;
 
-    const updateWidth = () => {
-      const next = Math.round(el.getBoundingClientRect().width);
-      if (next > 0) setBarWidth(next);
+    const measure = () => {
+      const barRect = barEl.getBoundingClientRect();
+      const zoneRect = zoneEl?.getBoundingClientRect();
+      const barWidth = Math.max(120, Math.round(barRect.width));
+      const barHeight = Math.max(DEFAULT_HEIGHT, Math.round(barRect.height));
+      const tabsWidth = zoneRect ? Math.max(80, Math.round(zoneRect.width)) : barWidth;
+      const tabsLeft = zoneRect ? Math.round(zoneRect.left - barRect.left) : 0;
+
+      setMetrics((prev) =>
+        prev.barWidth === barWidth &&
+        prev.barHeight === barHeight &&
+        prev.tabsLeft === tabsLeft &&
+        prev.tabsWidth === tabsWidth
+          ? prev
+          : { barWidth, barHeight, tabsLeft, tabsWidth }
+      );
     };
 
-    updateWidth();
+    measure();
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateWidth);
-      observer.observe(el);
+      const observer = new ResizeObserver(measure);
+      observer.observe(barEl);
+      if (zoneEl) observer.observe(zoneEl);
       return () => observer.disconnect();
     }
-    window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
-  }, []);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [search, count, isRtl]);
 
   const safeCount = Math.max(1, count);
-  const targetX = isRtl
-    ? ((safeCount - 1 - activeIndex + 0.5) / safeCount) * barWidth
-    : ((activeIndex + 0.5) / safeCount) * barWidth;
+  const slotWidth = metrics.tabsWidth / safeCount;
+  const localTargetX = isRtl
+    ? ((safeCount - 1 - activeIndex + 0.5) / safeCount) * metrics.tabsWidth
+    : ((activeIndex + 0.5) / safeCount) * metrics.tabsWidth;
+  const targetX = metrics.tabsLeft + localTargetX;
+
+  // Wide oval pill width that fits comfortably inside its slot and clears bar corners cleanly
+  const desiredPuckWidth = Math.min(Math.max(84, Math.round(slotWidth - 10)), 184);
+  const desiredStraightHalf = Math.max(0, desiredPuckWidth / 2 - PUCK_RADIUS);
+  const edgeClearance = Math.min(targetX - 12, metrics.barWidth - targetX - 12);
+  const maxSafeStraightHalf = Math.max(0, edgeClearance - SHOULDER_DX);
+  const targetStraightHalf = Math.min(desiredStraightHalf, maxSafeStraightHalf);
+  const targetPuckWidth = Math.round((targetStraightHalf + PUCK_RADIUS) * 2);
+  const showLabelInsidePill = targetPuckWidth >= 82;
 
   useEffect(() => {
-    const applyPosition = (cx: number) => {
-      animatedXRef.current = cx;
+    const applyState = (cx: number, sh: number) => {
+      animatedStateRef.current = { cx, sh };
+      const puckW = (sh + PUCK_RADIUS) * 2;
       if (fillPathRef.current) {
-        fillPathRef.current.setAttribute('d', buildBarFillPath(barWidth, cx));
+        fillPathRef.current.setAttribute(
+          'd',
+          buildBarFillPath(metrics.barWidth, metrics.barHeight, cx, sh)
+        );
       }
       if (rimPathRef.current) {
-        rimPathRef.current.setAttribute('d', buildTopRimPath(barWidth, cx));
+        rimPathRef.current.setAttribute(
+          'd',
+          buildBottomRimPath(metrics.barWidth, metrics.barHeight, cx, sh)
+        );
       }
       if (puckRef.current) {
-        puckRef.current.style.transform = `translate3d(${(cx - PUCK_RADIUS).toFixed(2)}px, 0, 0)`;
+        puckRef.current.style.width = `${puckW.toFixed(2)}px`;
+        puckRef.current.style.transform = `translate3d(${(cx - puckW / 2).toFixed(2)}px, 0, 0)`;
       }
     };
 
@@ -152,9 +225,14 @@ export function CurvedTabBar({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    const startX = animatedXRef.current;
-    if (startX === null || prefersReducedMotion || Math.abs(targetX - startX) < 0.5) {
-      applyPosition(targetX);
+    const startState = animatedStateRef.current;
+    if (
+      startState === null ||
+      prefersReducedMotion ||
+      (Math.abs(targetX - startState.cx) < 0.5 &&
+        Math.abs(targetStraightHalf - startState.sh) < 0.5)
+    ) {
+      applyState(targetX, targetStraightHalf);
       return;
     }
 
@@ -164,14 +242,18 @@ export function CurvedTabBar({
     const step = (now: number) => {
       const progress = Math.min(1, (now - startTime) / duration);
       const eased = easeOutBackSoft(progress);
-      const current = startX + (targetX - startX) * eased;
-      applyPosition(current);
+      const currentX = startState.cx + (targetX - startState.cx) * eased;
+      const currentSh = Math.max(
+        0,
+        startState.sh + (targetStraightHalf - startState.sh) * progress
+      );
+      applyState(currentX, currentSh);
 
       if (progress < 1) {
         rafRef.current = requestAnimationFrame(step);
       } else {
         rafRef.current = null;
-        applyPosition(targetX);
+        applyState(targetX, targetStraightHalf);
       }
     };
 
@@ -182,27 +264,29 @@ export function CurvedTabBar({
         rafRef.current = null;
       }
     };
-  }, [targetX, barWidth]);
+  }, [targetX, targetStraightHalf, metrics.barWidth, metrics.barHeight]);
 
   if (count === 0) return null;
 
-  const initialX = animatedXRef.current ?? targetX;
-  const ActiveIcon = items[activeIndex]?.icon;
+  const initialX = animatedStateRef.current?.cx ?? targetX;
+  const initialSh = animatedStateRef.current?.sh ?? targetStraightHalf;
+  const initialPuckW = (initialSh + PUCK_RADIUS) * 2;
+  const activeItem = items[activeIndex];
+  const ActiveIcon = activeItem?.icon;
 
   return (
-    <div className={`pt-[15px] ${maxWidthClass} ${className}`}>
+    <div className={`pb-[18px] ${maxWidthClass} ${className}`}>
       <div
-        ref={containerRef}
-        role="tablist"
-        aria-label={ariaLabel || (lang === 'ar' ? 'التبويبات' : 'Tabs')}
+        ref={barRef}
         className="relative w-full select-none"
         style={{ filter: 'drop-shadow(var(--tab-bar-shadow))' }}
       >
+        {/* Background SVG pill with wide downward curved cradle */}
         <svg
-          width={barWidth}
-          height={BAR_HEIGHT}
-          viewBox={`0 0 ${barWidth} ${BAR_HEIGHT}`}
-          className="w-full h-[50px] block overflow-visible"
+          width={metrics.barWidth}
+          height={metrics.barHeight}
+          viewBox={`0 0 ${metrics.barWidth} ${metrics.barHeight}`}
+          className="absolute inset-0 w-full h-full block overflow-visible pointer-events-none"
           aria-hidden="true"
         >
           <defs>
@@ -210,8 +294,8 @@ export function CurvedTabBar({
               <rect
                 x="0"
                 y="0"
-                width={barWidth}
-                height={BAR_HEIGHT}
+                width={metrics.barWidth}
+                height={metrics.barHeight}
                 rx={PILL_RADIUS}
                 ry={PILL_RADIUS}
               />
@@ -221,104 +305,171 @@ export function CurvedTabBar({
           <g clipPath={`url(#${clipId})`}>
             <path
               ref={fillPathRef}
-              d={buildBarFillPath(barWidth, initialX)}
+              d={buildBarFillPath(metrics.barWidth, metrics.barHeight, initialX, initialSh)}
               fill="var(--tab-bar-bg)"
             />
+            {/* Top & side outline */}
             <path
-              ref={rimPathRef}
-              d={buildTopRimPath(barWidth, initialX)}
-              fill="none"
-              stroke="var(--tab-bar-border)"
-              strokeWidth="1.2"
-            />
-            <path
-              d={`M 0.6 0 L 0.6 ${BAR_HEIGHT - PILL_RADIUS} A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 0 ${PILL_RADIUS} ${BAR_HEIGHT - 0.6} L ${barWidth - PILL_RADIUS} ${BAR_HEIGHT - 0.6} A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 0 ${barWidth - 0.6} ${BAR_HEIGHT - PILL_RADIUS} L ${barWidth - 0.6} 0`}
+              d={`M 0.6 ${metrics.barHeight} L 0.6 ${PILL_RADIUS} A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 1 ${PILL_RADIUS} 0.6 L ${metrics.barWidth - PILL_RADIUS} 0.6 A ${PILL_RADIUS - 0.6} ${PILL_RADIUS - 0.6} 0 0 1 ${metrics.barWidth - 0.6} ${PILL_RADIUS} L ${metrics.barWidth - 0.6} ${metrics.barHeight}`}
               fill="none"
               stroke="var(--tab-bar-border)"
               strokeWidth="1"
             />
+            {/* Bottom rim with wide curved cradle */}
+            <path
+              ref={rimPathRef}
+              d={buildBottomRimPath(metrics.barWidth, metrics.barHeight, initialX, initialSh)}
+              fill="none"
+              stroke="var(--tab-bar-border)"
+              strokeWidth="1.2"
+            />
           </g>
         </svg>
 
-        {/* Lifted circular puck */}
+        {/* Downward protruding wide curved oval pill with Icon + Bold Label + Count inside */}
         <div
           ref={puckRef}
           aria-hidden="true"
-          className="absolute left-0 rounded-full flex items-center justify-center pointer-events-none will-change-transform"
+          className="absolute left-0 rounded-full flex items-center justify-center gap-2 px-3 pointer-events-none will-change-transform z-10"
           style={{
-            top: `${PUCK_TOP_OFFSET}px`,
-            width: `${PUCK_SIZE}px`,
-            height: `${PUCK_SIZE}px`,
-            transform: `translate3d(${(initialX - PUCK_RADIUS).toFixed(2)}px, 0, 0)`,
+            bottom: `${PUCK_BOTTOM_OFFSET}px`,
+            width: `${initialPuckW.toFixed(2)}px`,
+            height: `${PUCK_HEIGHT}px`,
+            transform: `translate3d(${(initialX - initialPuckW / 2).toFixed(2)}px, 0, 0)`,
             backgroundColor: 'var(--tab-active-bg)',
             boxShadow: 'var(--tab-active-glow)',
           }}
         >
           {ActiveIcon && (
             <ActiveIcon
-              className="w-[17px] h-[17px] transition-transform duration-200"
+              className="w-[17px] h-[17px] shrink-0 transition-transform duration-200"
               style={{ color: 'var(--tab-active-icon)' }}
-              strokeWidth={2.3}
+              strokeWidth={2.4}
             />
+          )}
+          {showLabelInsidePill && activeItem && (
+            <span
+              className="text-xs sm:text-[13px] font-extrabold leading-none whitespace-nowrap truncate"
+              style={{ color: 'var(--tab-active-pill-text)' }}
+            >
+              {activeItem.label}
+              {activeItem.count !== undefined && (
+                <span className="tabular-nums ms-1">({activeItem.count})</span>
+              )}
+            </span>
           )}
         </div>
 
-        {/* Interactive Tab Buttons */}
-        <div
-          className="absolute inset-0 grid items-end"
-          style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
-        >
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = item.id === activeId;
-            const disabled = Boolean(item.disabled);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-disabled={disabled || undefined}
-                disabled={disabled}
-                onClick={() => {
-                  if (!disabled) onSelect(item.id);
-                }}
-                className={`relative h-[50px] flex flex-col items-center justify-end pb-1.5 px-1 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl ${
-                  disabled
-                    ? 'cursor-not-allowed opacity-70'
-                    : 'cursor-pointer active:scale-[0.95] hover:brightness-110'
-                }`}
-              >
-                {!active && (
-                  <span
-                    className="mb-0.5 inline-flex items-center justify-center transition-opacity"
-                    style={{
-                      color: disabled ? 'var(--tab-disabled-text)' : 'var(--tab-inactive-text)',
-                    }}
-                  >
-                    <Icon className="w-[15px] h-[15px]" strokeWidth={1.9} />
-                  </span>
-                )}
-                <span
-                  className={`text-[10.5px] sm:text-[11.5px] leading-tight whitespace-nowrap truncate max-w-full transition-colors ${
-                    active ? 'font-bold' : 'font-medium'
-                  }`}
-                  style={{
-                    color: disabled
-                      ? 'var(--tab-disabled-text)'
-                      : active
-                        ? 'var(--tab-active-text)'
-                        : 'var(--tab-inactive-text)',
+        {/* Bar Content: Tabs Zone + Optional Embedded White Search Box */}
+        <div className="relative z-[2] flex flex-col-reverse md:flex-row md:items-stretch">
+          {/* Tabs Zone */}
+          <div
+            ref={tabsZoneRef}
+            role="tablist"
+            aria-label={ariaLabel || (lang === 'ar' ? 'التبويبات' : 'Tabs')}
+            className="flex-1 min-w-0 grid items-stretch px-1"
+            style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+          >
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = item.id === activeId;
+              const disabled = Boolean(item.disabled);
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-disabled={disabled || undefined}
+                  disabled={disabled}
+                  onClick={() => {
+                    if (!disabled) onSelect(item.id);
                   }}
+                  className={`relative h-[56px] flex flex-col items-center px-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl ${
+                    active
+                      ? 'justify-start pt-1.5 cursor-pointer'
+                      : disabled
+                        ? 'justify-center py-1.5 cursor-not-allowed'
+                        : 'justify-center py-1.5 cursor-pointer active:scale-[0.96]'
+                  }`}
                 >
-                  {item.label}
-                  {item.count !== undefined && (
-                    <span className="tabular-nums opacity-85 ms-1">({item.count})</span>
+                  {active ? (
+                    showLabelInsidePill ? (
+                      <span className="sr-only">
+                        {item.label}
+                        {item.count !== undefined ? ` (${item.count})` : ''}
+                      </span>
+                    ) : (
+                      <span
+                        className="text-[10.5px] font-bold leading-tight whitespace-nowrap truncate max-w-full px-1"
+                        style={{ color: 'var(--tab-active-text)' }}
+                      >
+                        {item.label}
+                        {item.count !== undefined && (
+                          <span className="tabular-nums opacity-90 ms-0.5">({item.count})</span>
+                        )}
+                      </span>
+                    )
+                  ) : (
+                    <span
+                      className={`w-full h-full rounded-xl px-1.5 flex flex-col items-center justify-center gap-0.5 transition-colors border ${
+                        disabled
+                          ? 'border-dashed border-white/15 bg-white/[0.02]'
+                          : 'border-white/15 bg-white/[0.08] hover:bg-white/[0.15]'
+                      }`}
+                    >
+                      <Icon
+                        className="w-[14px] h-[14px] shrink-0"
+                        strokeWidth={1.9}
+                        style={{
+                          color: disabled ? 'var(--tab-disabled-text)' : 'var(--tab-inactive-text)',
+                        }}
+                      />
+                      <span
+                        className="text-[10.5px] sm:text-[11px] font-medium leading-none whitespace-nowrap truncate max-w-full"
+                        style={{
+                          color: disabled ? 'var(--tab-disabled-text)' : 'var(--tab-inactive-text)',
+                        }}
+                      >
+                        {item.label}
+                        {item.count !== undefined && (
+                          <span className="tabular-nums opacity-85 ms-0.5">({item.count})</span>
+                        )}
+                      </span>
+                    </span>
                   )}
-                </span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Embedded White Search Box at the end of the bar */}
+          {search && (
+            <div className="px-2.5 pt-2.5 pb-1.5 md:py-2 md:pe-2.5 md:ps-1 md:w-[240px] lg:w-[280px] xl:w-[310px] shrink-0 flex items-center border-b md:border-b-0 md:border-s border-white/12">
+              <div className="relative w-full">
+                <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+                <input
+                  type="search"
+                  value={search.value}
+                  onChange={(e) => search.onChange(e.target.value)}
+                  placeholder={search.placeholder}
+                  aria-label={search.ariaLabel || search.placeholder}
+                  className="w-full h-[38px] ps-9 pe-8 rounded-xl bg-white text-[#0E1A2B] placeholder:text-slate-400 text-xs sm:text-sm font-medium border border-white/60 shadow-xs focus:outline-none focus:ring-2 focus:ring-white/75"
+                />
+                {search.value && (
+                  <button
+                    type="button"
+                    onClick={() => search.onChange('')}
+                    aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
+                    className="absolute top-1/2 -translate-y-1/2 end-2 w-5 h-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 inline-flex items-center justify-center transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
