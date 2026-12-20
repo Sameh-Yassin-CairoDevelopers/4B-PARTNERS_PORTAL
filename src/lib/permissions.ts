@@ -90,10 +90,12 @@ export function resolvePermissions(user: PortalUser | null | undefined): UserPer
   if (user.role === 'super_admin') return { ...ALL_PERMISSIONS };
   const defaults = getDefaultPermissions(user.role);
   const stored = getStoredPermissionsForUser(user.id);
+  const remote =
+    user.permissions && typeof user.permissions === 'object' ? user.permissions : undefined;
+  const hasRemote = Boolean(remote && Object.keys(remote).length > 0);
   return {
     ...defaults,
-    ...(user.permissions ?? {}),
-    ...(stored ?? {}),
+    ...(hasRemote ? remote : (stored ?? {})),
   };
 }
 

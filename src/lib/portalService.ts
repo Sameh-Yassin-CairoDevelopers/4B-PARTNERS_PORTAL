@@ -1,4 +1,16 @@
-import { isSupabaseConfigured, STORAGE_BUCKET, supabase } from './supabase.ts';
+import {
+  isSupabaseConfigured,
+  setPortalSessionToken,
+  STORAGE_BUCKET,
+  supabase,
+} from './supabase.ts';
+import {
+  configureRemoteActivitySink,
+  setRemoteActivityLogs,
+  type ActivityActionType,
+  type ActivityCategory,
+  type ActivityLogEntry,
+} from './activityLog.ts';
 import {
   resolvePermissions,
   saveStoredPermissionsForUser,
@@ -13,7 +25,6 @@ import type {
   AdminReviewStatus,
   AdvertisingPartner,
   CenterWorkReport,
-  CouponCampaign,
   InspectionCheckItem,
   InspectionPhotoItem,
   InspectionVerdict,
@@ -91,10 +102,28 @@ function serializeChecksPayload(
   return out;
 }
 
+function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    Boolean(error.message && /column .* does not exist|could not find the .* column/i.test(error.message))
+  );
+}
+
+function isRpcSignatureError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42883' ||
+    error.code === 'PGRST202' ||
+    Boolean(error.message && /could not find the function|function .* does not exist/i.test(error.message))
+  );
+}
+
 function hydrateInspection(raw: VehicleInspection): VehicleInspection {
   const rawChecks = Array.isArray(raw.checks) ? raw.checks : [];
   let extractedCenterWork: CenterWorkReport | null = raw.center_work ?? null;
-  let preliminaryStatus: 'none' | 'passed' = raw.preliminary_status ?? 'none';
+  let preliminaryStatus: 'none' | 'passed' = raw.preliminary_status === 'passed' ? 'passed' : 'none';
   let preliminaryBy: string | null = raw.preliminary_by ?? null;
   let preliminaryAt: string | null = raw.preliminary_at ?? null;
   let preliminaryNote: string | null = raw.preliminary_note ?? null;
@@ -110,7 +139,7 @@ function hydrateInspection(raw: VehicleInspection): VehicleInspection {
     }
     if ((item.key as string) === PRELIMINARY_META_KEY) {
       const maybePrelim = item as unknown as Partial<PersistedPreliminaryEnvelope>;
-      if (maybePrelim.preliminary_status === 'passed') {
+      if (preliminaryStatus !== 'passed' && maybePrelim.preliminary_status === 'passed') {
         preliminaryStatus = 'passed';
         preliminaryBy = maybePrelim.preliminary_by ?? null;
         preliminaryAt = maybePrelim.preliminary_at ?? null;
@@ -167,12 +196,6 @@ async function getLocalStore(): Promise<LocalPreviewStore> {
         if (raw) {
           const parsed = JSON.parse(raw) as LocalPreviewStore;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.partners)) {
-            if (!Array.isArray(parsed.couponCampaigns)) {
-              const defaults = await createInitialLocalStore();
-              parsed.couponCampaigns = defaults.couponCampaigns;
-              parsed.version = 2;
-              saveLocalStore(parsed);
-            }
             return parsed;
           }
         }
@@ -253,18 +276,82 @@ export type StaffUpsertInput = Omit<PartnerStaff, 'id' | 'created_at' | 'updated
 
 export type AdPartnerUpsertInput = Omit<AdvertisingPartner, 'id'> & { id?: string };
 
-export type CouponCampaignUpsertInput = Omit<
-  CouponCampaign,
-  'id' | 'fee_amount' | 'net_pool' | 'coupon_value' | 'created_at' | 'updated_at'
-> & {
-  id?: string;
-  fee_amount?: number;
-  net_pool?: number;
-  coupon_value?: number;
-};
+if (supabase) {
+  configureRemoteActivitySink(async (entry) => {
+    if (!supabase) return;
+    await supabase.rpc('log_portal_activity', {
+      p_category: entry.category,
+      p_action: entry.action,
+      p_summary: entry.summary,
+      p_details: entry.details ?? null,
+      p_inspection_code: entry.inspection_code ?? null,
+      p_plate_number: entry.plate_number ?? null,
+      p_captain_name: entry.captain_name ?? null,
+      p_captain_phone: entry.captain_phone ?? null,
+    });
+  });
+}
+
+interface RemoteAuthPayload {
+  session_token: string;
+  user: PortalUser;
+}
+
+interface RemoteActivityRow {
+  id: string;
+  created_at: string;
+  category: ActivityCategory;
+  action: ActivityActionType;
+  actor_name: string;
+  actor_role?: UserRole | null;
+  summary: string;
+  details?: string | null;
+  inspection_code?: string | null;
+  plate_number?: string | null;
+  captain_name?: string | null;
+  captain_phone?: string | null;
+}
 
 export const portalService = {
   isRemote: isSupabaseConfigured,
+
+  // ---------- FIRST-RUN SETUP ----------
+  async isInitialized(): Promise<boolean> {
+    if (!supabase) return true;
+    const { data, error } = await supabase.rpc('is_portal_initialized');
+    if (error) {
+      throw new Error('تعذر التحقق من حالة النظام');
+    }
+    return Boolean(data);
+  },
+
+  async bootstrapAdmin(input: {
+    username: string;
+    display_name: string;
+    password: string;
+    phone?: string;
+    email?: string;
+  }): Promise<PortalUser> {
+    if (!supabase) {
+      throw new Error('متاح فقط عند الربط بقاعدة البيانات');
+    }
+    const { data, error } = await supabase.rpc('bootstrap_portal_admin', {
+      p_username: input.username.trim().toLowerCase(),
+      p_display_name: input.display_name.trim(),
+      p_password: input.password,
+      p_phone: input.phone?.trim() || null,
+      p_email: input.email?.trim() || null,
+    });
+    if (error) {
+      throw new Error(error.message || 'تعذر إنشاء حساب المسؤول العام');
+    }
+    const payload = data as RemoteAuthPayload | null;
+    if (!payload?.session_token || !payload.user) {
+      throw new Error('تعذر بدء الجلسة');
+    }
+    setPortalSessionToken(payload.session_token);
+    return hydrateUser(payload.user);
+  },
 
   // ---------- AUTH ----------
   async login(username: string, password: string): Promise<PortalUser | null> {
@@ -272,15 +359,18 @@ export const portalService = {
     if (!cleanUser || !password) return null;
 
     if (supabase) {
-      const { data, error } = await supabase.rpc('verify_portal_login', {
+      const { data, error } = await supabase.rpc('portal_login', {
         p_username: cleanUser,
         p_password: password,
       });
       if (error) {
         throw new Error('تعذر الاتصال بخدمة تسجيل الدخول');
       }
-      const row = Array.isArray(data) ? data[0] : data;
-      return row ? hydrateUser(row as PortalUser) : null;
+      if (!data) return null;
+      const payload = data as RemoteAuthPayload;
+      if (!payload.session_token || !payload.user) return null;
+      setPortalSessionToken(payload.session_token);
+      return hydrateUser(payload.user);
     }
 
     const store = await getLocalStore();
@@ -294,6 +384,18 @@ export const portalService = {
     return stripDigest(user);
   },
 
+  async logout(): Promise<void> {
+    if (supabase) {
+      try {
+        await supabase.rpc('portal_logout');
+      } catch {
+        // Always clear client session token even if network call fails
+      }
+      setPortalSessionToken(null);
+      setRemoteActivityLogs([]);
+    }
+  },
+
   async changePassword(
     userId: string,
     newPassword: string,
@@ -304,14 +406,24 @@ export const portalService = {
     }
 
     if (supabase) {
-      const { data, error } = await supabase.rpc('set_portal_user_password', {
-        p_user_id: userId,
+      if (options?.mustChangeAfter === true) {
+        const { data, error } = await supabase.rpc('admin_reset_user_password', {
+          p_user_id: userId,
+          p_new_password: newPassword,
+          p_must_change: true,
+        });
+        if (error) {
+          throw new Error(error.message || 'تعذر إعادة تعيين كلمة المرور');
+        }
+        return Boolean(data);
+      }
+
+      const { data, error } = await supabase.rpc('change_own_password', {
         p_new_password: newPassword,
         p_current_password: options?.currentPassword ?? null,
-        p_must_change: options?.mustChangeAfter ?? false,
       });
       if (error) {
-        throw new Error('تعذر تحديث كلمة المرور');
+        throw new Error(error.message || 'تعذر تحديث كلمة المرور');
       }
       return Boolean(data);
     }
@@ -330,14 +442,40 @@ export const portalService = {
     return true;
   },
 
+  // ---------- ACTIVITY LOG (CENTRALIZED IN SUPABASE) ----------
+  async listActivityLogs(): Promise<ActivityLogEntry[]> {
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from('portal_activity_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (error) {
+      return [];
+    }
+    const mapped: ActivityLogEntry[] = ((data ?? []) as RemoteActivityRow[]).map((row) => ({
+      id: row.id,
+      timestamp: row.created_at,
+      category: row.category,
+      action: row.action,
+      actor_name: row.actor_name,
+      actor_role: row.actor_role ?? undefined,
+      summary: row.summary,
+      details: row.details ?? undefined,
+      inspection_code: row.inspection_code ?? undefined,
+      plate_number: row.plate_number ?? undefined,
+      captain_name: row.captain_name ?? undefined,
+      captain_phone: row.captain_phone ?? undefined,
+    }));
+    setRemoteActivityLogs(mapped);
+    return mapped;
+  },
+
   // ---------- USERS (Super Admin / Authorized Accounts Manager) ----------
   async listUsers(): Promise<PortalUser[]> {
     if (supabase) {
-      const { data, error } = await supabase
-        .from('portal_users_public')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) throw new Error('تعذر تحميل قائمة الحسابات');
+      const { data, error } = await supabase.rpc('list_portal_users');
+      if (error) throw new Error(error.message || 'تعذر تحميل قائمة الحسابات');
       return ((data ?? []) as PortalUser[]).map(hydrateUser);
     }
     const store = await getLocalStore();
@@ -359,7 +497,7 @@ export const portalService = {
     permissions?: UserPermissions;
   }): Promise<PortalUser> {
     if (supabase) {
-      const { data, error } = await supabase.rpc('create_portal_user', {
+      const basePayload = {
         p_username: input.username,
         p_display_name: input.display_name,
         p_role: input.role,
@@ -369,7 +507,16 @@ export const portalService = {
         p_linked_partner_id: input.linked_partner_id || null,
         p_linked_partner_code: input.linked_partner_code || null,
         p_must_change: input.must_change_password ?? true,
+      };
+      let { data, error } = await supabase.rpc('create_portal_user', {
+        ...basePayload,
+        p_permissions: input.permissions ?? {},
       });
+      if (isRpcSignatureError(error)) {
+        const retry = await supabase.rpc('create_portal_user', basePayload);
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) {
         if (error.message?.includes('duplicate') || error.code === '23505') {
           throw new Error('اسم المستخدم مستخدم بالفعل');
@@ -379,6 +526,9 @@ export const portalService = {
       const row = (Array.isArray(data) ? data[0] : data) as PortalUser;
       if (row && input.permissions) {
         saveStoredPermissionsForUser(row.id, input.permissions);
+        if (!row.permissions || Object.keys(row.permissions).length === 0) {
+          row.permissions = input.permissions;
+        }
       }
       return hydrateUser(row);
     }
@@ -432,17 +582,33 @@ export const portalService = {
     }
 
     if (supabase) {
-      const { data, error } = await supabase.rpc('update_portal_user_meta', {
+      const basePayload = {
         p_user_id: userId,
         p_display_name: patch.display_name ?? null,
-        p_phone: patch.phone ?? null,
-        p_email: patch.email ?? null,
+        p_phone: 'phone' in patch ? (patch.phone ?? '') : null,
+        p_email: 'email' in patch ? (patch.email ?? '') : null,
         p_is_active: patch.is_active ?? null,
         p_linked_partner_id: patch.linked_partner_id ?? null,
         p_linked_partner_code: patch.linked_partner_code ?? null,
+      };
+      let { data, error } = await supabase.rpc('update_portal_user_meta', {
+        ...basePayload,
+        p_permissions: patch.permissions ?? null,
       });
+      if (isRpcSignatureError(error)) {
+        const retry = await supabase.rpc('update_portal_user_meta', {
+          ...basePayload,
+          p_phone: patch.phone ?? null,
+          p_email: patch.email ?? null,
+        });
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) throw new Error('تعذر تحديث بيانات الحساب');
       const row = (Array.isArray(data) ? data[0] : data) as PortalUser;
+      if (row && patch.permissions && (!row.permissions || Object.keys(row.permissions).length === 0)) {
+        row.permissions = patch.permissions;
+      }
       return hydrateUser(row);
     }
 
@@ -704,30 +870,40 @@ export const portalService = {
           : `INSP-${ym}-${randomSeq}`;
 
       const uploadedPhotos: InspectionPhotoItem[] = [];
-      for (const draft of input.photos) {
-        const path = `${input.partner_id}/${inspectionCode}/${draft.slot}-${Date.now()}.jpg`;
-        const { error: uploadError } = await supabase.storage
-          .from(STORAGE_BUCKET)
-          .upload(path, draft.blob, {
-            contentType: 'image/jpeg',
-            upsert: false,
-          });
-        if (uploadError) {
-          throw new Error(`تعذر رفع صورة "${draft.label}"`);
+      const uploadedPaths: string[] = [];
+      const cleanupUploadedPhotos = async () => {
+        if (!supabase || uploadedPaths.length === 0) return;
+        try {
+          await supabase.storage.from(STORAGE_BUCKET).remove(uploadedPaths);
+        } catch {
+          // Best-effort cleanup only
         }
-        const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-        uploadedPhotos.push({
-          slot: draft.slot,
-          label: draft.label,
-          url: urlData.publicUrl,
-          path,
-          size_kb: draft.sizeKb,
-        });
-      }
+      };
 
-      const { data, error } = await supabase
-        .from('vehicle_inspections')
-        .insert({
+      try {
+        for (const draft of input.photos) {
+          const path = `${input.partner_id}/${inspectionCode}/${draft.slot}-${Date.now()}.jpg`;
+          const { error: uploadError } = await supabase.storage
+            .from(STORAGE_BUCKET)
+            .upload(path, draft.blob, {
+              contentType: 'image/jpeg',
+              upsert: false,
+            });
+          if (uploadError) {
+            throw new Error(`تعذر رفع صورة "${draft.label}"`);
+          }
+          uploadedPaths.push(path);
+          const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+          uploadedPhotos.push({
+            slot: draft.slot,
+            label: draft.label,
+            url: urlData.publicUrl,
+            path,
+            size_kb: draft.sizeKb,
+          });
+        }
+
+        const baseRow = {
           inspection_code: inspectionCode,
           partner_id: input.partner_id,
           branch_id: input.branch_id,
@@ -743,17 +919,43 @@ export const portalService = {
           vehicle_color: input.vehicle_color.trim(),
           odometer_km: input.odometer_km,
           vehicle_category: input.vehicle_category,
-          checks: serializeChecksPayload(input.checks, input.center_work),
           photos: uploadedPhotos,
           verdict: input.verdict,
           technician_notes: input.technician_notes?.trim() || null,
-          admin_review_status: 'pending',
-        })
-        .select('*')
-        .single();
+          admin_review_status: 'pending' as const,
+        };
 
-      if (error) throw new Error('تعذر إرسال كشف الفحص');
-      return hydrateInspection(data as VehicleInspection);
+        let { data, error } = await supabase
+          .from('vehicle_inspections')
+          .insert({
+            ...baseRow,
+            checks: serializeChecksPayload(input.checks),
+            center_work: input.center_work ?? null,
+          })
+          .select('*')
+          .single();
+
+        if (isMissingColumnError(error)) {
+          const retry = await supabase
+            .from('vehicle_inspections')
+            .insert({
+              ...baseRow,
+              checks: serializeChecksPayload(input.checks, input.center_work),
+            })
+            .select('*')
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
+
+        if (error) {
+          throw new Error('تعذر إرسال كشف الفحص');
+        }
+        return hydrateInspection(data as VehicleInspection);
+      } catch (err) {
+        await cleanupUploadedPhotos();
+        throw err instanceof Error ? err : new Error('تعذر إرسال كشف الفحص');
+      }
     }
 
     const store = await getLocalStore();
@@ -814,31 +1016,49 @@ export const portalService = {
     const now = new Date().toISOString();
 
     if (supabase) {
-      const { data: existing, error: fetchError } = await supabase
-        .from('vehicle_inspections')
-        .select('*')
-        .eq('id', inspectionId)
-        .single();
-      if (fetchError || !existing) throw new Error('الكشف غير موجود');
-
-      const hydrated = hydrateInspection(existing as VehicleInspection);
-      const nextChecks = serializeChecksPayload(hydrated.checks, hydrated.center_work, {
-        preliminary_status: 'passed',
-        preliminary_by: reviewerName,
-        preliminary_at: now,
-        preliminary_note: cleanNote || null,
-      });
-
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('vehicle_inspections')
         .update({
-          checks: nextChecks,
+          preliminary_status: 'passed',
+          preliminary_by: reviewerName,
+          preliminary_at: now,
+          preliminary_note: cleanNote || null,
           updated_at: now,
         })
         .eq('id', inspectionId)
         .select('*')
         .single();
-      if (error) throw new Error('تعذر حفظ قرار التمرير المبدئي');
+
+      if (isMissingColumnError(error)) {
+        const { data: existing, error: fetchError } = await supabase
+          .from('vehicle_inspections')
+          .select('*')
+          .eq('id', inspectionId)
+          .single();
+        if (fetchError || !existing) throw new Error('الكشف غير موجود');
+
+        const hydrated = hydrateInspection(existing as VehicleInspection);
+        const nextChecks = serializeChecksPayload(hydrated.checks, hydrated.center_work, {
+          preliminary_status: 'passed',
+          preliminary_by: reviewerName,
+          preliminary_at: now,
+          preliminary_note: cleanNote || null,
+        });
+
+        const retry = await supabase
+          .from('vehicle_inspections')
+          .update({
+            checks: nextChecks,
+            updated_at: now,
+          })
+          .eq('id', inspectionId)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error || !data) throw new Error('تعذر حفظ قرار التمرير المبدئي');
       return hydrateInspection(data as VehicleInspection);
     }
 
@@ -947,142 +1167,6 @@ export const portalService = {
     }
     const store = await getLocalStore();
     store.advertisingPartners = store.advertisingPartners.filter((a) => a.id !== id);
-    saveLocalStore(store);
-  },
-
-  // ---------- COUPON CAMPAIGNS ----------
-  async listCouponCampaigns(): Promise<CouponCampaign[]> {
-    if (supabase) {
-      const { data, error } = await supabase
-        .from('coupon_campaigns')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error) {
-        return (data ?? []).map((row) => ({
-          ...(row as CouponCampaign),
-          total_deposit: Number(row.total_deposit) || 0,
-          fee_percent: Number(row.fee_percent) || 0,
-          fee_amount: Number(row.fee_amount) || 0,
-          net_pool: Number(row.net_pool) || 0,
-          total_coupons: Number(row.total_coupons) || 0,
-          coupon_value: Number(row.coupon_value) || 0,
-          redeemed_coupons: Number(row.redeemed_coupons) || 0,
-        }));
-      }
-      const isMissingTable =
-        error.code === '42P01' ||
-        error.code === 'PGRST205' ||
-        /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
-      if (!isMissingTable) {
-        throw new Error('تعذر تحميل حملات الكوبونات');
-      }
-      // Graceful fallback until the coupon_campaigns table is added in Supabase
-    }
-    const store = await getLocalStore();
-    return [...(store.couponCampaigns || [])].sort((a, b) =>
-      b.created_at.localeCompare(a.created_at)
-    );
-  },
-
-  async saveCouponCampaign(input: CouponCampaignUpsertInput): Promise<CouponCampaign> {
-    const totalDeposit = Math.max(0, Number(input.total_deposit) || 0);
-    const feePercent = Math.min(100, Math.max(0, Number(input.fee_percent) || 0));
-    const feeAmount = Number(((totalDeposit * feePercent) / 100).toFixed(2));
-    const netPool = Number(Math.max(0, totalDeposit - feeAmount).toFixed(2));
-    const totalCoupons = Math.max(0, Math.round(Number(input.total_coupons) || 0));
-    const couponValue =
-      totalCoupons > 0
-        ? Number((netPool / totalCoupons).toFixed(2))
-        : Math.max(0, Number(input.coupon_value) || 0);
-    const redeemedCoupons = Math.min(
-      totalCoupons > 0 ? totalCoupons : Number.MAX_SAFE_INTEGER,
-      Math.max(0, Math.round(Number(input.redeemed_coupons) || 0))
-    );
-    const computedStatus =
-      totalCoupons > 0 && redeemedCoupons >= totalCoupons ? 'completed' : input.status;
-
-    const normalizedPayload = {
-      ...input,
-      total_deposit: totalDeposit,
-      fee_percent: feePercent,
-      fee_amount: feeAmount,
-      net_pool: netPool,
-      total_coupons: totalCoupons,
-      coupon_value: couponValue,
-      redeemed_coupons: redeemedCoupons,
-      status: computedStatus,
-    };
-
-    if (supabase) {
-      const payload = { ...normalizedPayload };
-      delete payload.id;
-      if (input.id) {
-        const { data, error } = await supabase
-          .from('coupon_campaigns')
-          .update(payload)
-          .eq('id', input.id)
-          .select('*')
-          .single();
-        if (!error) return data as CouponCampaign;
-        const isMissingTable =
-          error.code === '42P01' ||
-          error.code === 'PGRST205' ||
-          /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
-        if (!isMissingTable) throw new Error('تعذر تحديث حملة الكوبونات');
-      } else {
-        const { data, error } = await supabase
-          .from('coupon_campaigns')
-          .insert(payload)
-          .select('*')
-          .single();
-        if (!error) return data as CouponCampaign;
-        const isMissingTable =
-          error.code === '42P01' ||
-          error.code === 'PGRST205' ||
-          /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
-        if (!isMissingTable) throw new Error('تعذر إضافة حملة الكوبونات');
-      }
-    }
-
-    const store = await getLocalStore();
-    if (!Array.isArray(store.couponCampaigns)) store.couponCampaigns = [];
-    const now = new Date().toISOString();
-    if (input.id) {
-      const idx = store.couponCampaigns.findIndex((c) => c.id === input.id);
-      if (idx === -1) throw new Error('الحملة غير موجودة');
-      store.couponCampaigns[idx] = {
-        ...store.couponCampaigns[idx],
-        ...normalizedPayload,
-        id: input.id,
-        updated_at: now,
-      };
-      saveLocalStore(store);
-      return store.couponCampaigns[idx];
-    }
-
-    const created: CouponCampaign = {
-      ...normalizedPayload,
-      id: makeUuid(),
-      created_at: now,
-      updated_at: now,
-    };
-    store.couponCampaigns.unshift(created);
-    saveLocalStore(store);
-    return created;
-  },
-
-  async deleteCouponCampaign(id: string): Promise<void> {
-    if (supabase) {
-      const { error } = await supabase.from('coupon_campaigns').delete().eq('id', id);
-      if (!error) return;
-      const isMissingTable =
-        error.code === '42P01' ||
-        error.code === 'PGRST205' ||
-        /coupon_campaigns|schema cache|does not exist/i.test(error.message || '');
-      if (!isMissingTable) throw new Error('تعذر حذف الحملة');
-    }
-    const store = await getLocalStore();
-    store.couponCampaigns = (store.couponCampaigns || []).filter((c) => c.id !== id);
     saveLocalStore(store);
   },
 };

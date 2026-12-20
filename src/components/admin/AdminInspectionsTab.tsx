@@ -226,8 +226,10 @@ export function AdminInspectionsTab({
 
       {/* Clickable Stacked Row Cards with Curved Left-Side Neon Status Arcs */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium text-[#062F4A] dark:text-slate-200">
+        <div
+          className="app-card rounded-2xl p-10 text-center"
+        >
+          <p className="text-sm font-medium" style={{ color: 'var(--app-heading)' }}>
             {isEn ? 'No matching inspections' : 'لا توجد كشوفات مطابقة للبحث أو التصفية'}
           </p>
         </div>
@@ -262,7 +264,7 @@ export function AdminInspectionsTab({
                     openDetails(item);
                   }
                 }}
-                className={`group row-card-interactive cursor-pointer bg-white dark:bg-[#0D202E] border-[1.5px] rounded-2xl p-4 pe-[78px] sm:pe-[92px] focus:outline-none focus:ring-2 focus:ring-[#0D9488] ${
+                className={`group row-card-interactive app-card cursor-pointer rounded-2xl p-4 pe-[78px] sm:pe-[92px] focus:outline-none focus:ring-2 focus:ring-[var(--app-turquoise)] ${
                   isApproved
                     ? 'card-arc-approved border-[#10B981]/60 dark:border-[#34D399]/55'
                     : isRejected
@@ -272,11 +274,14 @@ export function AdminInspectionsTab({
                         : 'border-[#0D9488]/45 dark:border-[#2DD4BF]/40'
                 }`}
               >
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 relative z-[1]">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 relative z-[1]">
                   {/* Main Details Area */}
                   <div className="min-w-0 flex-1 space-y-1.5 text-start">
                     {/* Metadata line: Code · Partner · Branch · Date · Photos · Invoice */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                    <div
+                      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
+                      style={{ color: 'var(--app-muted)' }}
+                    >
                       <span
                         className="font-bold tabular-nums"
                         style={{ color: 'var(--app-turquoise)' }}
@@ -285,7 +290,7 @@ export function AdminInspectionsTab({
                         {item.inspection_code}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-medium text-[#062F4A] dark:text-slate-200">
+                      <span className="font-medium" style={{ color: 'var(--app-heading)' }}>
                         {pName}
                         {bName ? ` — ${bName}` : ''}
                       </span>
@@ -303,7 +308,10 @@ export function AdminInspectionsTab({
                       {item.center_work?.invoice_issued && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#08734A] dark:text-[#34D399] tabular-nums">
+                          <span
+                            className="inline-flex items-center gap-1 font-semibold tabular-nums"
+                            style={{ color: 'var(--app-success)' }}
+                          >
                             <Receipt className="w-3.5 h-3.5" />
                             {isEn
                               ? `Inv #${item.center_work.invoice_number || '—'}`
@@ -318,38 +326,54 @@ export function AdminInspectionsTab({
 
                     {/* Vehicle Title + Plate */}
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <h3 className="text-[15px] font-bold text-[#062F4A] dark:text-slate-100 leading-snug">
+                      <h3
+                        className="text-[15px] font-bold leading-snug"
+                        style={{ color: 'var(--app-heading)' }}
+                      >
                         {item.vehicle_make} {item.vehicle_model} ({item.vehicle_year})
                       </h3>
-                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                      <span
+                        className="text-xs font-bold"
+                        style={{ color: 'var(--app-text)' }}
+                      >
                         {item.plate_number} · {item.vehicle_color}
                       </span>
                     </div>
 
                     {/* Captain + Verdict + Review Decision */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
+                      <span
+                        className="inline-flex items-center gap-1 font-medium"
+                        style={{ color: 'var(--app-muted)' }}
+                      >
                         <span>
                           {isEn ? 'Captain:' : 'الكابتن:'} {item.captain_name}
                         </span>
-                        <span className="text-slate-400">·</span>
+                        <span className="opacity-60">·</span>
                         <span className="inline-flex items-center gap-1 tabular-nums" dir="ltr">
-                          <Phone className="w-3 h-3 text-slate-400" />
+                          <Phone className="w-3 h-3 opacity-70" />
                           {item.captain_phone}
                         </span>
                       </span>
-                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                      <span className="opacity-35" aria-hidden="true">
                         |
                       </span>
                       <VerdictText verdict={item.verdict} />
-                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                      <span className="opacity-35" aria-hidden="true">
                         ·
                       </span>
                       <ReviewStatusText status={item.admin_review_status} />
                     </div>
 
                     {isPrelimPassed && (
-                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-[#D9A441]/14 border border-[#D9A441]/45 px-2.5 py-1 text-[11px] font-semibold text-[#92400E] dark:text-[#FDE68A]">
+                      <div
+                        className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold"
+                        style={{
+                          backgroundColor: 'var(--app-warning-soft)',
+                          borderColor: 'var(--app-warning-border)',
+                          color: 'var(--app-warning-text)',
+                        }}
+                      >
                         <Forward className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {isEn
@@ -370,25 +394,29 @@ export function AdminInspectionsTab({
                     )}
 
                     {item.admin_review_note && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 pt-0.5">
+                      <p
+                        className="text-xs line-clamp-1 pt-0.5"
+                        style={{ color: 'var(--app-muted)' }}
+                      >
                         {isEn ? 'Note:' : 'ملاحظة الإدارة:'} {item.admin_review_note}
                       </p>
                     )}
                   </div>
 
-                  {/* Action Options Bar */}
+                  {/* Compact Stacked Action Buttons */}
                   {isPending && hasCardActions && (
                     <div
-                      className="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-[#1D3A4F]"
+                      className="grid grid-cols-2 md:flex md:flex-col md:items-stretch gap-1.5 shrink-0 md:w-[130px] pt-2 md:pt-0 border-t md:border-t-0"
+                      style={{ borderColor: 'var(--app-border)' }}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {showApproveBtn && (
                         <button
                           type="button"
                           onClick={() => openConfirmModal(item, 'approved')}
-                          className="btn-neon-emerald min-h-[38px] px-3.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          className="btn-neon-emerald min-h-[30px] px-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           <span>{isEn ? 'Final Approve' : 'اعتماد نهائي'}</span>
                         </button>
                       )}
@@ -397,17 +425,24 @@ export function AdminInspectionsTab({
                         <button
                           type="button"
                           onClick={() => openConfirmModal(item, 'pass')}
-                          className="btn-neon-amber min-h-[38px] px-3.5 rounded-xl bg-[#D9A441] hover:bg-[#C28D2C] text-[#062F4A] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          className="btn-neon-amber min-h-[30px] px-2.5 rounded-lg bg-[#D9A441] hover:bg-[#C28D2C] text-[#062F4A] text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
                         >
-                          <Forward className="w-3.5 h-3.5" />
+                          <Forward className="w-3.5 h-3.5 shrink-0" />
                           <span>{isEn ? 'Pass to Final' : 'تمرير للاعتماد'}</span>
                         </button>
                       )}
 
                       {isPrelimPassed && !canFinalApprove && (
-                        <span className="min-h-[36px] px-3 rounded-xl bg-[#D9A441]/15 border border-[#D9A441]/45 text-[#92400E] dark:text-[#FDE68A] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <Forward className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Awaiting Final' : 'بانتظار الاعتماد النهائي'}</span>
+                        <span
+                          className="col-span-2 md:col-span-1 min-h-[28px] px-2.5 rounded-lg border text-[10px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--app-warning-soft)',
+                            borderColor: 'var(--app-warning-border)',
+                            color: 'var(--app-warning-text)',
+                          }}
+                        >
+                          <Forward className="w-3 h-3 shrink-0" />
+                          <span>{isEn ? 'Awaiting Final' : 'بانتظار النهائي'}</span>
                         </span>
                       )}
 
@@ -415,9 +450,14 @@ export function AdminInspectionsTab({
                         <button
                           type="button"
                           onClick={() => openConfirmModal(item, 'rejected')}
-                          className="btn-neon-crimson min-h-[38px] px-3.5 rounded-xl bg-[#DC2626]/14 hover:bg-[#DC2626] text-[#9F1239] dark:text-[#FECDD3] hover:text-white border border-[#DC2626]/45 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          className="btn-neon-crimson min-h-[30px] px-2.5 rounded-lg hover:bg-[#DC2626] hover:text-white border text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--app-danger-soft)',
+                            borderColor: 'var(--app-danger-border)',
+                            color: 'var(--app-danger-text)',
+                          }}
                         >
-                          <XCircle className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>{isEn ? 'Reject' : 'رفض'}</span>
                         </button>
                       )}
@@ -521,7 +561,12 @@ export function AdminInspectionsTab({
                 type="button"
                 disabled={confirmSubmitting}
                 onClick={closeConfirmModal}
-                className="min-h-[44px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#132C3E] dark:hover:bg-[#1A3950] border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-sm font-semibold transition-colors disabled:opacity-50"
+                className="min-h-[44px] px-4 rounded-xl border text-sm font-semibold transition-colors disabled:opacity-50 hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--app-surface-2)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-heading)',
+                }}
               >
                 {isEn ? 'Cancel' : 'إلغاء'}
               </button>
@@ -581,7 +626,8 @@ export function AdminInspectionsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="quick-reject-reason"
-                  className="block text-xs font-semibold text-[#062F4A] dark:text-slate-200"
+                  className="block text-xs font-semibold"
+                  style={{ color: 'var(--app-heading)' }}
                 >
                   {isEn ? 'Rejection Reason *' : 'سبب الرفض (إلزامي) *'}
                 </label>
@@ -597,10 +643,10 @@ export function AdminInspectionsTab({
                   placeholder={
                     isEn ? 'Explain why this vehicle is rejected...' : 'اكتب سبب رفض المركبة بوضوح...'
                   }
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#DC2626]"
+                  className="app-input w-full px-3 py-2.5 rounded-xl text-sm"
                 />
                 {confirmError && (
-                  <p className="text-xs font-semibold text-[#B71919] dark:text-[#FCA5A5]">
+                  <p className="text-xs font-semibold" style={{ color: 'var(--app-danger-text)' }}>
                     {confirmError}
                   </p>
                 )}
@@ -609,7 +655,8 @@ export function AdminInspectionsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="quick-approve-note"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+                  className="block text-xs font-medium"
+                  style={{ color: 'var(--app-muted)' }}
                 >
                   {confirmAction.decision === 'pass'
                     ? isEn
@@ -633,10 +680,10 @@ export function AdminInspectionsTab({
                         ? 'Optional reviewer note...'
                         : 'أضف ملاحظة اختيارية عند الاعتماد...'
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                  className="app-input w-full px-3 py-2 rounded-xl text-sm"
                 />
                 {confirmError && (
-                  <p className="text-xs font-semibold text-[#B71919] dark:text-[#FCA5A5]">
+                  <p className="text-xs font-semibold" style={{ color: 'var(--app-danger-text)' }}>
                     {confirmError}
                   </p>
                 )}

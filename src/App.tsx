@@ -57,7 +57,6 @@ import {
   ROLE_LABELS,
   type AdminReviewStatus,
   type AdvertisingPartner,
-  type CouponCampaign,
   type Partner,
   type PartnerBranch,
   type PartnerStaff,
@@ -112,7 +111,6 @@ export default function App() {
   const [inspections, setInspections] = useState<VehicleInspection[]>([]);
   const [users, setUsers] = useState<PortalUser[]>([]);
   const [adPartners, setAdPartners] = useState<AdvertisingPartner[]>([]);
-  const [couponCampaigns, setCouponCampaigns] = useState<CouponCampaign[]>([]);
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
@@ -187,25 +185,30 @@ export default function App() {
           setStaff([]);
           setUsers([]);
           setAdPartners([]);
-          setCouponCampaigns([]);
         } else {
+          const activePerms = resolvePermissions(activeUser);
           const canManageUsers =
-            activeUser.role === 'super_admin' || resolvePermissions(activeUser).can_manage_accounts;
-          const [pRows, bRows, sRows, iRows, adRows, ccRows, uRows] = await Promise.all([
+            activeUser.role === 'super_admin' || activePerms.can_manage_accounts;
+          const canViewActivity =
+            activeUser.role === 'super_admin' || activePerms.can_view_activity;
+          const [pRows, bRows, sRows, iRows, adRows, uRows] = await Promise.all([
             portalService.listPartners(),
             portalService.listBranches(),
             portalService.listStaff(),
             portalService.listInspections(),
-            portalService.listAdPartners(),
-            portalService.listCouponCampaigns().catch(() => []),
+            activePerms.can_manage_partners || activeUser.role === 'super_admin'
+              ? portalService.listAdPartners()
+              : Promise.resolve([]),
             canManageUsers ? portalService.listUsers() : Promise.resolve([]),
+            canViewActivity && portalService.isRemote
+              ? portalService.listActivityLogs()
+              : Promise.resolve([]),
           ]);
           setPartners(pRows);
           setBranches(bRows);
           setStaff(sRows);
           setInspections(iRows);
           setAdPartners(adRows);
-          setCouponCampaigns(ccRows);
           setUsers(uRows);
         }
       } catch (err) {
@@ -271,7 +274,7 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     setLogoutConfirmOpen(false);
-    if (user) {
+    if (user && !portalService.isRemote) {
       logActivity({
         category: 'accounts',
         action: 'logout',
@@ -280,6 +283,7 @@ export default function App() {
         summary: `تسجيل خروج ${user.display_name}`,
       });
     }
+    void portalService.logout();
     setUser(null);
     setPartners([]);
     setBranches([]);
@@ -287,7 +291,6 @@ export default function App() {
     setInspections([]);
     setUsers([]);
     setAdPartners([]);
-    setCouponCampaigns([]);
     setAccountSheetOpen(false);
     setPartnerMenuOpen(false);
     setSelectedBranchId('');
@@ -624,11 +627,11 @@ export default function App() {
         {effectiveAdminTab === 'partners' && (isSuperAdmin || perms.can_manage_partners) && (
           <AdminPartnersTab
             actorName={user.display_name}
+            actorRole={user.role}
             partners={partners}
             branches={branches}
             staff={staff}
             adPartners={adPartners}
-            couponCampaigns={couponCampaigns}
             onDataChanged={() => loadWorkspaceData(user)}
             onNotify={notify}
           />
@@ -1060,6 +1063,7 @@ export default function App() {
                   <span>{isEn ? 'Refresh' : 'تحديث البيانات'}</span>
                 </button>
               </div>
+              <div className="app-palette-ribbon" aria-hidden="true" />
             </header>
 
             {/* Main Scrollable Content */}
@@ -1223,6 +1227,7 @@ export default function App() {
                 </button>
               </div>
             </div>
+            <div className="app-palette-ribbon" aria-hidden="true" />
           </header>
 
           {/* Main scrollable content — terminates strictly above the bottom nav bar */}

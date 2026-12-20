@@ -1,4 +1,4 @@
-const CACHE_VERSION = '4b-portal-v1';
+const CACHE_VERSION = '4b-portal-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_ASSETS = [
   './',
@@ -84,7 +84,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || Response.error());
       })
     );
   }

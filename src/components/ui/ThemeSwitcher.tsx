@@ -18,7 +18,7 @@ export interface ThemeMeta {
   subtitle: string;
   subtitleEn: string;
   isDark: boolean;
-  swatches: [string, string, string];
+  swatches: [string, string, string, string];
   themeColor: string;
 }
 
@@ -27,60 +27,60 @@ export const PORTAL_THEMES: ThemeMeta[] = [
     id: 'light',
     name: 'نهاري 4B',
     nameEn: '4B Light',
-    subtitle: 'الأزرق السماوي الرسمي',
-    subtitleEn: 'Official 4B Light',
+    subtitle: 'سحابي وأزرق وفيروزي وبرتقالي',
+    subtitleEn: 'Cloud, Blue, Cyan & Orange',
     isDark: false,
-    swatches: ['#F7F9FC', '#30649C', '#F97316'],
-    themeColor: '#1F4571',
+    swatches: ['#F3F7FC', '#2563EB', '#0891B2', '#EA580C'],
+    themeColor: '#1D426E',
   },
   {
     id: 'dark',
     name: 'ليلي 4B',
     nameEn: '4B Dark',
-    subtitle: 'الأزرق الليلي الهادئ',
-    subtitleEn: 'Calm Midnight Blue',
+    subtitle: 'كحلي ليلي وأزرق وسماوي وبرتقالي',
+    subtitleEn: 'Midnight, Azure, Cyan & Orange',
     isDark: true,
-    swatches: ['#0B1623', '#30649C', '#F97316'],
-    themeColor: '#0B1623',
+    swatches: ['#08121E', '#3B82F6', '#22D3EE', '#F97316'],
+    themeColor: '#08121E',
   },
   {
     id: 'pharaonic',
     name: 'ملكي فرعوني',
     nameEn: 'Pharaonic Royal',
-    subtitle: 'بردي وفيروزي وذهب ملكي',
-    subtitleEn: 'Papyrus, Turquoise & Royal Gold',
+    subtitle: 'عاجي وفيروزي وذهب ملكي وملاكيت',
+    subtitleEn: 'Ivory, Turquoise, Gold & Malachite',
     isDark: false,
-    swatches: ['#0D9488', '#D9A441', '#08734A'],
+    swatches: ['#F7EED7', '#0D9488', '#D9A441', '#08734A'],
     themeColor: '#03263B',
   },
   {
     id: 'crest_dark',
     name: 'ملكي أوروبي',
     nameEn: 'European Royal',
-    subtitle: 'أسود كحلي وذهب كريست',
-    subtitleEn: 'Obsidian Navy & Gold',
+    subtitle: 'كحلي وأزرق فولاذي وذهب وعاجي',
+    subtitleEn: 'Obsidian, Steel Blue, Gold & Ivory',
     isDark: true,
-    swatches: ['#0D1B2A', '#1B263B', '#D4AF37'],
+    swatches: ['#0D1B2A', '#2B4570', '#D4AF37', '#F5F1E6'],
     themeColor: '#0D1B2A',
   },
   {
     id: 'crest_cream',
     name: 'عاجي ملكي',
     nameEn: 'Ivory Royal',
-    subtitle: 'كريمي فاخر وكحلي',
-    subtitleEn: 'Champagne Cream & Navy',
+    subtitle: 'عاجي وكحلي وذهب وفيروزي داكن',
+    subtitleEn: 'Ivory, Navy, Gold & Deep Teal',
     isDark: false,
-    swatches: ['#F5F1E6', '#0D1B2A', '#D4AF37'],
+    swatches: ['#F5F1E6', '#0D1B2A', '#B88B20', '#0D7A72'],
     themeColor: '#0D1B2A',
   },
   {
     id: 'nile_emerald',
     name: 'زمردي ليلي',
     nameEn: 'Night Emerald',
-    subtitle: 'أخضر ليلي وذهب دافئ',
-    subtitleEn: 'Deep Emerald & Gold',
+    subtitle: 'أخضر ليلي وزمردي وفيروزي وذهب',
+    subtitleEn: 'Forest, Emerald, Teal & Gold',
     isDark: true,
-    swatches: ['#071916', '#10B981', '#E5B94C'],
+    swatches: ['#071916', '#10B981', '#2DD4BF', '#E5B94C'],
     themeColor: '#071916',
   },
 ];
@@ -142,19 +142,30 @@ function ThemeGrid({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(item.id)}
-            className={`relative text-start p-3 rounded-xl border transition-all active:scale-[0.98] ${
+            className="relative overflow-hidden text-start p-3 pb-3.5 rounded-2xl border transition-all active:scale-[0.98]"
+            style={
               active
-                ? 'border-[var(--app-primary)] ring-2 ring-[var(--app-primary)]/25 bg-[var(--app-surface-2)]'
-                : 'border-[var(--app-border)] bg-[var(--app-surface)] hover:bg-[var(--app-hover)]'
-            }`}
+                ? {
+                    borderColor: 'var(--app-primary)',
+                    backgroundColor: 'var(--app-surface-2)',
+                    boxShadow: '0 0 0 2px var(--app-primary-soft)',
+                  }
+                : {
+                    borderColor: 'var(--app-border)',
+                    backgroundColor: 'var(--app-surface)',
+                  }
+            }
           >
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center -space-x-1 rtl:space-x-reverse">
                 {item.swatches.map((color, idx) => (
                   <span
                     key={`${item.id}-${idx}`}
-                    className="w-4.5 h-4.5 rounded-full border border-black/15 dark:border-white/20 shrink-0"
-                    style={{ backgroundColor: color }}
+                    className="w-4.5 h-4.5 rounded-full border shrink-0 shadow-2xs"
+                    style={{
+                      backgroundColor: color,
+                      borderColor: 'rgba(15, 23, 42, 0.18)',
+                    }}
                   />
                 ))}
               </div>
@@ -170,11 +181,26 @@ function ThemeGrid({
                 </span>
               )}
             </div>
-            <div className="text-xs font-bold text-[#0E1A2B] dark:text-slate-100 truncate">
+            <div
+              className="text-xs font-bold truncate"
+              style={{ color: 'var(--app-heading)' }}
+            >
               {lang === 'en' ? item.nameEn : item.name}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <div
+              className="text-[10.5px] truncate mt-0.5 leading-snug"
+              style={{ color: 'var(--app-muted)' }}
+            >
               {lang === 'en' ? item.subtitleEn : item.subtitle}
+            </div>
+            {/* 4-color signature accent strip */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-1 grid grid-cols-4"
+              aria-hidden="true"
+            >
+              {item.swatches.map((color, idx) => (
+                <span key={`${item.id}-bar-${idx}`} style={{ backgroundColor: color }} />
+              ))}
             </div>
           </button>
         );
@@ -188,7 +214,6 @@ export function ThemeSwitcher({
   onChange,
   variant = 'grid',
   surface = 'default',
-  iconOnly = false,
 }: ThemeSwitcherProps) {
   const { lang } = useI18n();
   const [open, setOpen] = useState(false);

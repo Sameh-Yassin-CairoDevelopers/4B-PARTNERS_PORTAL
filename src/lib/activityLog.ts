@@ -20,10 +20,7 @@ export type ActivityActionType =
   | 'user_created'
   | 'user_updated'
   | 'ad_partner_saved'
-  | 'ad_partner_deleted'
-  | 'coupon_campaign_saved'
-  | 'coupon_campaign_renewed'
-  | 'coupon_campaign_deleted';
+  | 'ad_partner_deleted';
 
 export interface ActivityLogEntry {
   id: string;
@@ -59,9 +56,6 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityActionType, string> = {
   user_updated: 'تحديث حساب',
   ad_partner_saved: 'حفظ شريك ترويج',
   ad_partner_deleted: 'حذف شريك ترويج',
-  coupon_campaign_saved: 'حفظ حملة كوبونات',
-  coupon_campaign_renewed: 'تجديد دورة كوبونات',
-  coupon_campaign_deleted: 'حذف حملة كوبونات',
 };
 
 export const ACTIVITY_CATEGORY_LABELS: Record<'all' | ActivityCategory, string> = {
@@ -74,6 +68,25 @@ export const ACTIVITY_CATEGORY_LABELS: Record<'all' | ActivityCategory, string> 
 
 const STORAGE_KEY = '4b_partners_activity_log_v1';
 const MAX_LOGS = 500;
+
+type RemoteActivitySink = (
+  entry: Omit<ActivityLogEntry, 'id' | 'timestamp'>
+) => Promise<void> | void;
+
+let remoteActivitySink: RemoteActivitySink | null = null;
+let remoteActivityCache: ActivityLogEntry[] | null = null;
+
+export function configureRemoteActivitySink(sink: RemoteActivitySink | null): void {
+  remoteActivitySink = sink;
+  if (!sink) {
+    remoteActivityCache = null;
+  }
+}
+
+export function setRemoteActivityLogs(rows: ActivityLogEntry[]): void {
+  remoteActivityCache = rows;
+  window.dispatchEvent(new CustomEvent('4b-activity-updated'));
+}
 
 export function normalizePlate(plate: string | null | undefined): string {
   if (!plate) return '';
@@ -96,6 +109,9 @@ function makeId(): string {
 }
 
 export function readActivityLogs(): ActivityLogEntry[] {
+  if (remoteActivityCache !== null) {
+    return remoteActivityCache;
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -114,6 +130,28 @@ export function logActivity(
     id: makeId(),
     timestamp: entry.timestamp ?? new Date().toISOString(),
   };
+
+  if (remoteActivitySink) {
+    // When connected to Supabase, account lifecycle events (login/logout/user_created/
+    // user_updated/password_changed) are recorded directly inside PostgreSQL RPCs.
+    const serverAutoLogged: ActivityActionType[] = [
+      'login',
+      'logout',
+      'user_created',
+      'user_updated',
+      'password_changed',
+    ];
+    if (!serverAutoLogged.includes(entry.action)) {
+      void Promise.resolve(remoteActivitySink(entry)).catch(() => {
+        // Ignore transient logging errors so user actions still complete
+      });
+    }
+    if (remoteActivityCache !== null && !serverAutoLogged.includes(entry.action)) {
+      remoteActivityCache = [full, ...remoteActivityCache].slice(0, MAX_LOGS);
+      window.dispatchEvent(new CustomEvent('4b-activity-updated'));
+    }
+    return full;
+  }
 
   try {
     const existing = readActivityLogs();

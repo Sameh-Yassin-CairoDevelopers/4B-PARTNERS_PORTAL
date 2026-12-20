@@ -50,6 +50,10 @@
   --app-gold: #EA580C;
   --app-turquoise: #0891B2;
   --app-accent-soft: rgba(8, 145, 178, 0.10);
+  --app-palette-1: #F3F7FC;
+  --app-palette-2: #2563EB;
+  --app-palette-3: #0891B2;
+  --app-palette-4: #EA580C;
 
   --app-border: #DDE5F0;
   --app-border-strong: #C3D0E0;
@@ -167,6 +171,10 @@
   --app-gold: #F97316;
   --app-turquoise: #22D3EE;
   --app-accent-soft: rgba(34, 211, 238, 0.14);
+  --app-palette-1: #08121E;
+  --app-palette-2: #3B82F6;
+  --app-palette-3: #22D3EE;
+  --app-palette-4: #F97316;
 
   --app-border: #213B58;
   --app-border-strong: #32547B;
@@ -258,46 +266,52 @@
 }
 
 /* =========================================================
-   THEME 3: ملكي فرعوني — بردي ولازوردي وفيروزي وذهب ملكي
-   Academic Egyptian Palette: Papyrus Linen · Lapis Navy · Nile Turquoise · Royal Gold · Malachite
+   THEME 3: ملكي فرعوني — عاجي وفيروزي وذهب ملكي وملاكيت
+   4-Color Signature Palette: Ivory (#F7EED7) · Turquoise (#0D9488) · Royal Gold (#D9A441) · Malachite (#08734A)
    ========================================================= */
 [data-theme="pharaonic"] {
   color-scheme: light;
-  --app-bg: #F3E4C5;            /* soft sunlit papyrus canvas (softer & more refined) */
-  --app-shell-bg: #E6CE9D;      /* warm sandstone frame */
-  --app-surface: #FFF9EC;       /* bright limestone ivory card */
-  --app-surface-elevated: #FFFDF7;
-  --app-surface-2: #F0DFB8;     /* woven linen inset */
-  --app-input-bg: #FFFDF7;
-  --app-input-border: rgba(11, 114, 133, 0.32);
+  --app-ivory: #F7EED7;         /* warm limestone ivory */
+  --app-bg: #EFE2C1;            /* sunlit papyrus canvas — lets ivory cards stand out */
+  --app-shell-bg: #E4CF9F;      /* warm sandstone frame */
+  --app-surface: #FFFDF5;       /* crisp luminous ivory card */
+  --app-surface-elevated: #FFFDF9;
+  --app-surface-2: #F4E9CE;     /* woven ivory-linen inset */
+  --app-input-bg: #FFFBF0;
+  --app-input-border: rgba(13, 148, 136, 0.36);
   --app-heading: #062F4A;       /* royal lapis navy */
   --app-text: #0C3147;          /* deep Nile ink */
   --app-muted: #506170;         /* balanced stone slate */
   --app-muted-2: #6E7B85;
-  --app-text-on-accent: #FFFDF7;
+  --app-text-on-accent: #FAF2DF;
 
-  --app-primary: #0B7285;       /* authentic pharaonic turquoise-lapis */
+  --app-primary: #0B7A72;       /* deep Nile turquoise (AA contrast with ivory text) */
   --app-primary-hover: #062F4A;
-  --app-primary-soft: rgba(11, 114, 133, 0.11);
-  --app-primary-border: rgba(11, 114, 133, 0.34);
+  --app-primary-soft: rgba(13, 148, 136, 0.12);
+  --app-primary-border: rgba(13, 148, 136, 0.36);
 
   --app-navy-deep: #03263B;
-  --app-gold: #C8932E;          /* burnished temple gold */
+  --app-gold: #D9A441;          /* royal temple gold */
   --app-turquoise: #0D9488;     /* Nile turquoise */
-  --app-accent-soft: rgba(200, 147, 46, 0.14);
+  --app-accent-soft: rgba(217, 164, 65, 0.14);
 
-  --app-border: rgba(182, 134, 48, 0.34);
-  --app-border-strong: rgba(11, 114, 133, 0.45);
-  --app-hover: #F5E6C4;
+  --app-palette-1: #F7EED7;     /* Ivory */
+  --app-palette-2: #0D9488;     /* Turquoise */
+  --app-palette-3: #D9A441;     /* Royal Gold */
+  --app-palette-4: #08734A;     /* Malachite Green */
+
+  --app-border: rgba(217, 164, 65, 0.36);
+  --app-border-strong: rgba(13, 148, 136, 0.45);
+  --app-hover: #F5E9CE;
 
   --app-success: #08734A;       /* Egyptian malachite green */
   --app-success-soft: rgba(8, 115, 74, 0.11);
   --app-success-border: rgba(8, 115, 74, 0.44);
   --app-success-text: #064E32;
 
-  --app-warning: #A16207;       /* ochre gold */
-  --app-warning-soft: rgba(200, 147, 46, 0.15);
-  --app-warning-border: rgba(180, 122, 24, 0.46);
+  --app-warning: #B47A18;       /* temple ochre gold */
+  --app-warning-soft: rgba(217, 164, 65, 0.16);
+  --app-warning-border: rgba(217, 164, 65, 0.50);
   --app-warning-text: #713F12;
 
   --app-danger: #B71919;        /* carnelian red */
@@ -305,35 +319,35 @@
   --app-danger-border: rgba(183, 25, 25, 0.38);
   --app-danger-text: #7F1D1D;
 
-  --card-done-bg: #E4F2DD;
-  --card-done-border: rgba(8, 115, 74, 0.52);
-  --app-card-shadow: 0 3px 12px -3px rgba(6, 47, 74, 0.08);
+  --card-done-bg: #E7F4E2;
+  --card-done-border: rgba(8, 115, 74, 0.54);
+  --app-card-shadow: inset 0 1px 0 rgba(255, 253, 245, 0.96), 0 3px 12px -3px rgba(6, 47, 74, 0.09);
 
   --topbar-bg: #03263B;
-  --topbar-text: #FFFDF7;
-  --topbar-muted: rgba(249, 231, 197, 0.80);
-  --topbar-border: rgba(217, 164, 65, 0.44);
+  --topbar-text: #FAF2DF;
+  --topbar-muted: rgba(247, 238, 215, 0.82);
+  --topbar-border: rgba(217, 164, 65, 0.48);
   --topbar-shadow: 0 6px 22px rgba(3, 38, 59, 0.24);
   --topbar-btn-bg: #D9A441;
   --topbar-btn-hover: #C28D2C;
   --topbar-btn-text: #03263B;
 
-  --sidebar-bg: #EAD4A6;
+  --sidebar-bg: #EFE1C0;
   --sidebar-text: #062F4A;
   --sidebar-muted: #4A5B6B;
-  --sidebar-border: rgba(182, 134, 48, 0.42);
-  --sidebar-hover: rgba(11, 114, 133, 0.10);
-  --sidebar-active-bg: #0B7285;
-  --sidebar-active-text: #FFFDF7;
-  --sidebar-active-shadow: 0 4px 18px rgba(11, 114, 133, 0.36);
-  --sidebar-btn-bg: rgba(255, 249, 236, 0.80);
-  --sidebar-btn-border: rgba(182, 134, 48, 0.45);
+  --sidebar-border: rgba(217, 164, 65, 0.42);
+  --sidebar-hover: rgba(13, 148, 136, 0.11);
+  --sidebar-active-bg: #0B7A72;
+  --sidebar-active-text: #FAF2DF;
+  --sidebar-active-shadow: 0 4px 18px rgba(13, 148, 136, 0.36);
+  --sidebar-btn-bg: #FAF2DF;
+  --sidebar-btn-border: rgba(217, 164, 65, 0.45);
   --sidebar-logout-bg: rgba(183, 25, 25, 0.10);
   --sidebar-logout-text: #991B1B;
   --sidebar-logout-border: rgba(183, 25, 25, 0.35);
   --sidebar-lang-color: #2B1708;
   --sidebar-theme-color: #8A4A0B;
-  --sidebar-account-color: #0B7285;
+  --sidebar-account-color: #0B7A72;
 
   --nav-bar-bg: #043B47;        /* deep lapis-turquoise dock */
   --nav-bar-border: rgba(217, 164, 65, 0.46);
@@ -356,9 +370,9 @@
   --tab-disabled-text: rgba(252, 240, 216, 0.36);
 
   --sheet-backdrop: rgba(3, 38, 59, 0.58);
-  --sheet-bg: #FFF9EC;
-  --sheet-header-bg: #F3E0B8;
-  --sheet-footer-bg: #EED7A6;
+  --sheet-bg: #FFFDF5;
+  --sheet-header-bg: #F5E8C8;
+  --sheet-footer-bg: #EFE0BC;
   --sheet-border: rgba(182, 134, 48, 0.44);
 
   --toast-success-bg: #08734A;
@@ -399,8 +413,12 @@
   --app-text-on-accent: #0D1B2A;
 
   --app-gold: #D4AF37;
-  --app-turquoise: #38BDF8;
+  --app-turquoise: #2B4570;
   --app-accent-soft: rgba(212, 175, 55, 0.14);
+  --app-palette-1: #0D1B2A;
+  --app-palette-2: #2B4570;
+  --app-palette-3: #D4AF37;
+  --app-palette-4: #F5F1E6;
 
   --app-border: rgba(212, 175, 55, 0.24);
   --app-border-strong: rgba(212, 175, 55, 0.56);
@@ -517,6 +535,10 @@
   --app-gold: #B88B20;
   --app-turquoise: #0D7A72;
   --app-accent-soft: rgba(184, 139, 32, 0.13);
+  --app-palette-1: #F5F1E6;
+  --app-palette-2: #0D1B2A;
+  --app-palette-3: #B88B20;
+  --app-palette-4: #0D7A72;
 
   --app-border: rgba(27, 38, 59, 0.15);
   --app-border-strong: rgba(184, 139, 32, 0.60);
@@ -633,6 +655,10 @@
   --app-gold: #E5B94C;
   --app-turquoise: #2DD4BF;
   --app-accent-soft: rgba(45, 212, 191, 0.14);
+  --app-palette-1: #071916;
+  --app-palette-2: #10B981;
+  --app-palette-3: #2DD4BF;
+  --app-palette-4: #E5B94C;
 
   --app-border: rgba(16, 185, 129, 0.22);
   --app-border-strong: rgba(229, 185, 76, 0.52);
@@ -758,6 +784,23 @@
   border-color: var(--app-border);
 }
 
+.app-palette-ribbon {
+  height: 2.5px;
+  width: 100%;
+  background-image: linear-gradient(
+    90deg,
+    var(--app-palette-1) 0%,
+    var(--app-palette-1) 25%,
+    var(--app-palette-2) 25%,
+    var(--app-palette-2) 50%,
+    var(--app-palette-3) 50%,
+    var(--app-palette-3) 75%,
+    var(--app-palette-4) 75%,
+    var(--app-palette-4) 100%
+  );
+  opacity: 0.92;
+}
+
 /* =========================================================
    Comprehensive Semantic Surface / Text / Border Mapping
    Ensures legacy utility classes inside Admin/shared tabs
@@ -768,6 +811,20 @@
 [data-theme="crest_cream"] .bg-white,
 [data-theme="crest_cream"] .bg-white\/95 {
   background-color: var(--app-surface);
+}
+
+[data-theme="pharaonic"] .eye-arch-btn {
+  box-shadow:
+    inset 1.5px 1.5px 3px rgba(255, 253, 245, 0.85),
+    0 2px 10px rgba(6, 47, 74, 0.10);
+}
+
+[data-theme="pharaonic"] .app-card {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 253, 245, 0.96) 0%,
+    rgba(247, 238, 215, 0.42) 100%
+  );
 }
 
 [data-theme="pharaonic"] .bg-\[\#F8FAFC\],

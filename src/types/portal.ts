@@ -200,37 +200,6 @@ export interface AdvertisingPartner {
   status_label: string;
 }
 
-export type CouponCampaignStatus = 'draft' | 'active' | 'paused' | 'completed';
-
-export interface CouponCampaign {
-  id: string;
-  campaign_code: string;
-  sponsor_name: string;
-  sponsor_name_en: string | null;
-  brand_product: string;
-  campaign_round: number;
-  status: CouponCampaignStatus;
-  total_deposit: number;
-  fee_percent: number;
-  fee_amount: number;
-  net_pool: number;
-  total_coupons: number;
-  coupon_value: number;
-  redeemed_coupons: number;
-  start_date: string | null;
-  end_date: string | null;
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export const COUPON_CAMPAIGN_STATUSES: CouponCampaignStatus[] = [
-  'active',
-  'completed',
-  'paused',
-  'draft',
-];
-
 export const PARTNER_CATEGORIES: PartnerCategory[] = [
   'مغاسل وورش',
   'مراكز صيانة',
