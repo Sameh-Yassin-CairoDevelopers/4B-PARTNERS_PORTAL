@@ -57,7 +57,10 @@ export function PasswordChangeForm({ userId, onSuccess, onError }: PasswordChang
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5">
       <div>
-        <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+        <label
+          className="block text-xs font-semibold mb-1.5"
+          style={{ color: 'var(--app-muted)' }}
+        >
           {isEn ? 'Current Password' : 'كلمة المرور الحالية'}
         </label>
         <input
@@ -66,13 +69,16 @@ export function PasswordChangeForm({ userId, onSuccess, onError }: PasswordChang
           autoComplete="current-password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
-          className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+          className="app-input w-full min-h-[44px] px-3.5 rounded-xl text-start"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+          <label
+            className="block text-xs font-semibold mb-1.5"
+            style={{ color: 'var(--app-muted)' }}
+          >
             {isEn ? 'New Password' : 'كلمة المرور الجديدة'}
           </label>
           <input
@@ -82,11 +88,14 @@ export function PasswordChangeForm({ userId, onSuccess, onError }: PasswordChang
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder={isEn ? 'Min 6 characters' : '6 أحرف على الأقل'}
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+            className="app-input w-full min-h-[44px] px-3.5 rounded-xl text-start"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+          <label
+            className="block text-xs font-semibold mb-1.5"
+            style={{ color: 'var(--app-muted)' }}
+          >
             {isEn ? 'Confirm Password' : 'تأكيد كلمة المرور'}
           </label>
           <input
@@ -95,7 +104,7 @@ export function PasswordChangeForm({ userId, onSuccess, onError }: PasswordChang
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+            className="app-input w-full min-h-[44px] px-3.5 rounded-xl text-start"
           />
         </div>
       </div>

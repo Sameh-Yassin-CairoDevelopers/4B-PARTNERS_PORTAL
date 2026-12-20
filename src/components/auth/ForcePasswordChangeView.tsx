@@ -57,27 +57,34 @@ export function ForcePasswordChangeView({
   };
 
   return (
-    <div className="min-h-dvh bg-[#EBF0F5] dark:bg-[#040B11] flex justify-center">
-      <div className="w-full max-w-lg min-h-dvh bg-[#F8FAFC] dark:bg-[#07131C] sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] flex items-center justify-center px-5 py-8 pt-safe pb-safe">
+    <div
+      className="min-h-dvh flex justify-center"
+      style={{ backgroundColor: 'var(--app-shell-bg)', color: 'var(--app-text)' }}
+    >
+      <div
+        className="w-full max-w-lg min-h-dvh sm:border-x flex items-center justify-center px-5 py-8 pt-safe pb-safe"
+        style={{ backgroundColor: 'var(--app-bg)', borderColor: 'var(--app-border)' }}
+      >
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center text-center mb-6">
             <BrandMark size="lg" />
-            <h1 className="mt-4 text-xl font-bold text-[#062F4A] dark:text-slate-100">
+            <h1 className="mt-4 text-xl font-bold" style={{ color: 'var(--app-heading)' }}>
               {lang === 'ar' ? 'تعيين كلمة مرور جديدة' : 'Set New Password'}
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm" style={{ color: 'var(--app-muted)' }}>
               {user.display_name}
             </p>
           </div>
 
           <form
             onSubmit={handleSubmit}
-            className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-5 space-y-4"
+            className="app-card rounded-3xl p-5 space-y-4"
           >
             <div>
               <label
                 htmlFor="force-new-pw"
-                className="block text-sm font-medium text-[#062F4A] dark:text-slate-200 mb-1.5"
+                className="block text-xs font-semibold mb-1.5"
+                style={{ color: 'var(--app-heading)' }}
               >
                 {lang === 'ar' ? 'كلمة المرور الجديدة' : 'New Password'}
               </label>
@@ -89,14 +96,15 @@ export function ForcePasswordChangeView({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder={lang === 'ar' ? '6 أحرف على الأقل' : 'At least 6 characters'}
-                className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+                className="app-input w-full min-h-[46px] px-3.5 rounded-xl text-start"
               />
             </div>
 
             <div>
               <label
                 htmlFor="force-confirm-pw"
-                className="block text-sm font-medium text-[#062F4A] dark:text-slate-200 mb-1.5"
+                className="block text-xs font-semibold mb-1.5"
+                style={{ color: 'var(--app-heading)' }}
               >
                 {lang === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm Password'}
               </label>
@@ -108,14 +116,19 @@ export function ForcePasswordChangeView({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 text-start focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+                className="app-input w-full min-h-[46px] px-3.5 rounded-xl text-start"
               />
             </div>
 
             {error && (
               <p
                 role="alert"
-                className="text-sm text-[#B71919] dark:text-[#FCA5A5] bg-[#B71919]/8 dark:bg-[#B71919]/20 rounded-xl px-3.5 py-2.5"
+                className="text-sm font-medium rounded-xl px-3.5 py-2.5 border"
+                style={{
+                  backgroundColor: 'var(--app-danger-soft)',
+                  borderColor: 'var(--app-danger-border)',
+                  color: 'var(--app-danger-text)',
+                }}
               >
                 {error}
               </p>
@@ -124,7 +137,7 @@ export function ForcePasswordChangeView({
             <button
               type="submit"
               disabled={loading}
-              className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-semibold text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-bold text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
               style={{
                 backgroundColor: 'var(--app-primary)',
                 color: 'var(--app-text-on-accent)',
@@ -137,7 +150,8 @@ export function ForcePasswordChangeView({
             <button
               type="button"
               onClick={onLogout}
-              className="w-full min-h-[44px] px-4 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+              style={{ color: 'var(--app-muted)' }}
             >
               <LogOut className="w-4 h-4" />
               <span>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>

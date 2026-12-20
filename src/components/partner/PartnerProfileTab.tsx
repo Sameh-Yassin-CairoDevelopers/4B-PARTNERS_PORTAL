@@ -1,4 +1,17 @@
-import { CheckCircle2, Circle, Lock, LogOut, MapPin, Phone } from 'lucide-react';
+import {
+  Building2,
+  CheckCircle2,
+  Circle,
+  Clock,
+  ClipboardCheck,
+  KeyRound,
+  Lock,
+  LogOut,
+  MapPin,
+  Phone,
+  UserCheck,
+  Wrench,
+} from 'lucide-react';
 import {
   getPartnerCategoryLabel,
   getPartnerDisplayName,
@@ -40,60 +53,126 @@ export function PartnerProfileTab({
   onNotify,
 }: PartnerProfileTabProps) {
   const { lang } = useI18n();
+  const isEn = lang === 'en';
   const partnerTitle = getPartnerDisplayName(partner, lang, user.display_name);
+  const initialLetter = partnerTitle.trim().charAt(0) || '4B';
 
   return (
     <div className="space-y-3.5">
-      {/* Partner summary */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#062F4A] dark:text-slate-100">
-              {partnerTitle}
-            </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-              {partner?.partner_code || user.linked_partner_code || '—'}
-              {partner
-                ? ` · ${getPartnerCategoryLabel(partner.category, lang)} · ${getPartnerTierLabel(partner.tier, lang)}`
-                : ''}
-            </p>
+      {/* Partner identity hero card */}
+      <section className="app-card rounded-3xl p-4 space-y-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="w-12 h-12 rounded-2xl inline-flex items-center justify-center text-base font-bold shrink-0 border"
+              style={{
+                backgroundColor: 'var(--app-primary-soft)',
+                borderColor: 'var(--app-primary-border)',
+                color: 'var(--app-primary)',
+              }}
+              aria-hidden="true"
+            >
+              {initialLetter.length <= 2 ? initialLetter : <Building2 className="w-5.5 h-5.5" />}
+            </span>
+            <div className="min-w-0">
+              <h2
+                className="text-[15px] font-bold leading-snug truncate"
+                style={{ color: 'var(--app-heading)' }}
+              >
+                {partnerTitle}
+              </h2>
+              <p
+                className="text-[11px] mt-0.5 tabular-nums truncate"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                <span dir="ltr">{partner?.partner_code || user.linked_partner_code || '—'}</span>
+                {partner
+                  ? ` · ${getPartnerCategoryLabel(partner.category, lang)} · ${getPartnerTierLabel(partner.tier, lang)}`
+                  : ''}
+              </p>
+            </div>
           </div>
-          <span className="text-[11px] font-semibold text-[#08734A] dark:text-[#34D399]">
-            {partner ? getPartnerStatusLabel(partner.status, lang) : lang === 'ar' ? 'نشط' : 'Active'}
+
+          <span
+            className="text-[11px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1 pt-0.5"
+            style={{ color: 'var(--app-success-text)' }}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
+            <span>
+              {partner
+                ? getPartnerStatusLabel(partner.status, lang)
+                : isEn
+                  ? 'Active'
+                  : 'نشط'}
+            </span>
           </span>
         </div>
 
         {partner && canViewProfile && (
-          <dl className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200 dark:border-[#1D3A4F] text-xs">
-            <div>
-              <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'ar' ? 'مواعيد العمل' : 'Working Hours'}
+          <dl
+            className="grid grid-cols-2 gap-2 pt-3 border-t text-xs"
+            style={{ borderColor: 'var(--app-border)' }}
+          >
+            <div className="app-card-subtle rounded-2xl px-3 py-2.5 space-y-1">
+              <dt
+                className="text-[11px] inline-flex items-center gap-1"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>{isEn ? 'Working Hours' : 'مواعيد العمل'}</span>
               </dt>
-              <dd className="font-medium text-[#062F4A] dark:text-slate-200 mt-0.5">
+              <dd
+                className="font-semibold leading-snug truncate"
+                style={{ color: 'var(--app-heading)' }}
+              >
                 {partner.working_hours || '—'}
               </dd>
             </div>
-            <div>
-              <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'ar' ? 'مسؤول الحساب' : 'Account Manager'}
+
+            <div className="app-card-subtle rounded-2xl px-3 py-2.5 space-y-1">
+              <dt
+                className="text-[11px] inline-flex items-center gap-1"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                <UserCheck className="w-3 h-3 shrink-0" />
+                <span>{isEn ? 'Account Manager' : 'مسؤول الحساب'}</span>
               </dt>
-              <dd className="font-medium text-[#062F4A] dark:text-slate-200 mt-0.5">
+              <dd
+                className="font-semibold leading-snug truncate"
+                style={{ color: 'var(--app-heading)' }}
+              >
                 {partner.internal_account_manager || '—'}
               </dd>
             </div>
-            <div>
-              <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'ar' ? 'الخدمات المعتمدة' : 'Services'}
+
+            <div className="app-card-subtle rounded-2xl px-3 py-2.5 space-y-1">
+              <dt
+                className="text-[11px] inline-flex items-center gap-1"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                <Wrench className="w-3 h-3 shrink-0" />
+                <span>{isEn ? 'Services' : 'الخدمات المعتمدة'}</span>
               </dt>
-              <dd className="font-medium text-[#062F4A] dark:text-slate-200 mt-0.5 leading-relaxed">
+              <dd
+                className="font-medium leading-snug line-clamp-2"
+                style={{ color: 'var(--app-text)' }}
+              >
                 {partner.services_offered || '—'}
               </dd>
             </div>
-            <div>
-              <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'ar' ? 'إجمالي الكشوفات' : 'Total Inspections'}
+
+            <div className="app-card-subtle rounded-2xl px-3 py-2.5 space-y-1">
+              <dt
+                className="text-[11px] inline-flex items-center gap-1"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                <ClipboardCheck className="w-3 h-3 shrink-0" />
+                <span>{isEn ? 'Total Inspections' : 'إجمالي الكشوفات'}</span>
               </dt>
-              <dd className="font-semibold text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+              <dd
+                className="text-base font-bold tabular-nums leading-tight"
+                style={{ color: 'var(--app-primary)' }}
+              >
                 {partner.inspections_count}
               </dd>
             </div>
@@ -102,29 +181,34 @@ export function PartnerProfileTab({
       </section>
 
       {/* Branches — selectable working branch */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5 space-y-2.5">
+      <section className="app-card rounded-3xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-bold text-[#062F4A] dark:text-slate-100">
-            {lang === 'ar' ? `فرع العمل (${branches.length})` : `Working Branch (${branches.length})`}
+          <h2 className="text-xs font-bold" style={{ color: 'var(--app-heading)' }}>
+            {isEn
+              ? `Working Branch (${branches.length})`
+              : `فرع العمل (${branches.length})`}
           </h2>
           {branches.length > 1 && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+            <span
+              className="text-[11px] inline-flex items-center gap-1"
+              style={{ color: 'var(--app-muted)' }}
+            >
               {!canSwitchBranch && <Lock className="w-3 h-3" />}
               <span>
                 {canSwitchBranch
-                  ? lang === 'ar'
-                    ? 'اختر فرع الفحص'
-                    : 'Tap to switch'
-                  : lang === 'ar'
-                    ? 'تبديل الفرع مقيد من الإدارة'
-                    : 'Branch locked by admin'}
+                  ? isEn
+                    ? 'Tap to switch'
+                    : 'اختر فرع الفحص'
+                  : isEn
+                    ? 'Branch locked by admin'
+                    : 'تبديل الفرع مقيد من الإدارة'}
               </span>
             </span>
           )}
         </div>
         {branches.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {lang === 'ar' ? 'لا توجد فروع مسجلة' : 'No registered branches'}
+          <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+            {isEn ? 'No registered branches' : 'لا توجد فروع مسجلة'}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -136,28 +220,53 @@ export function PartnerProfileTab({
                     type="button"
                     disabled={!branch.is_active || !canSwitchBranch}
                     onClick={() => canSwitchBranch && onSelectBranch(branch.id)}
-                    className={`w-full text-start rounded-xl border p-2.5 transition-colors flex items-start gap-2.5 disabled:opacity-70 ${
-                      isSelected
-                        ? 'card-completed'
-                        : 'border-slate-200 dark:border-[#1D3A4F] bg-[#F8FAFC] dark:bg-[#081520] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    className={`w-full min-h-[52px] text-start rounded-2xl border p-3 transition-all flex items-start gap-2.5 disabled:opacity-70 active:scale-[0.99] ${
+                      isSelected ? 'card-completed' : 'hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
+                    style={
+                      isSelected
+                        ? undefined
+                        : {
+                            borderColor: 'var(--app-border)',
+                            backgroundColor: 'var(--app-input-bg)',
+                          }
+                    }
                   >
                     {isSelected ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#1F8B55] dark:text-[#34D399] shrink-0 mt-0.5" />
+                      <CheckCircle2
+                        className="w-4.5 h-4.5 shrink-0 mt-0.5"
+                        style={{ color: 'var(--app-success)' }}
+                      />
                     ) : (
-                      <Circle className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 mt-0.5" />
+                      <Circle
+                        className="w-4.5 h-4.5 shrink-0 mt-0.5"
+                        style={{ color: 'var(--app-muted-2)' }}
+                      />
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+                        <span
+                          className="text-xs font-bold truncate"
+                          style={{ color: 'var(--app-heading)' }}
+                        >
                           {branch.branch_name}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0" dir="ltr">
+                        <span
+                          className="text-[11px] tabular-nums shrink-0"
+                          style={{ color: 'var(--app-muted)' }}
+                          dir="ltr"
+                        >
                           {branch.branch_code}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                      <p
+                        className="text-[11px] flex items-center gap-1"
+                        style={{ color: 'var(--app-text)' }}
+                      >
+                        <MapPin
+                          className="w-3 h-3 shrink-0"
+                          style={{ color: 'var(--app-primary)' }}
+                        />
                         <span className="truncate">
                           {branch.governorate}
                           {branch.area ? ` — ${branch.area}` : ''}
@@ -165,8 +274,11 @@ export function PartnerProfileTab({
                         </span>
                       </p>
                       {branch.phone && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 tabular-nums">
-                          <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                        <p
+                          className="text-[11px] flex items-center gap-1 tabular-nums"
+                          style={{ color: 'var(--app-muted)' }}
+                        >
+                          <Phone className="w-3 h-3 shrink-0" />
                           <span dir="ltr">{branch.phone}</span>
                           {branch.working_hours && <span>· {branch.working_hours}</span>}
                         </p>
@@ -181,9 +293,13 @@ export function PartnerProfileTab({
       </section>
 
       {/* Change password */}
-      <section className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5 space-y-2.5">
-        <h2 className="text-xs font-bold text-[#062F4A] dark:text-slate-100">
-          {lang === 'ar' ? 'تغيير كلمة المرور' : 'Change Password'}
+      <section className="app-card rounded-3xl p-4 space-y-3">
+        <h2
+          className="text-xs font-bold inline-flex items-center gap-1.5"
+          style={{ color: 'var(--app-heading)' }}
+        >
+          <KeyRound className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+          <span>{isEn ? 'Change Password' : 'تغيير كلمة المرور'}</span>
         </h2>
         <PasswordChangeForm
           userId={user.id}
@@ -193,27 +309,33 @@ export function PartnerProfileTab({
       </section>
 
       {/* Language, theme, install & logout */}
-      <section className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl divide-y divide-slate-200 dark:divide-[#233E5C] overflow-hidden">
-        <div className="p-3.5 space-y-2">
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {lang === 'ar' ? 'اللغة' : 'Language'}
+      <section className="app-card rounded-3xl divide-y overflow-hidden" style={{ borderColor: 'var(--app-border)' }}>
+        <div className="p-4 space-y-2" style={{ borderColor: 'var(--app-border)' }}>
+          <div className="text-[11px] font-semibold" style={{ color: 'var(--app-muted)' }}>
+            {isEn ? 'Language' : 'اللغة'}
           </div>
           <LanguageToggle variant="segmented" />
         </div>
-        <div className="p-3.5 space-y-2">
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {lang === 'ar' ? 'المظهر' : 'Theme'}
+        <div className="p-4 space-y-2" style={{ borderColor: 'var(--app-border)' }}>
+          <div className="text-[11px] font-semibold" style={{ color: 'var(--app-muted)' }}>
+            {isEn ? 'Theme' : 'المظهر'}
           </div>
           <ThemeSwitcher theme={theme} onChange={onChangeTheme} />
         </div>
-        <PWAInstallButton variant="row" />
+        <div style={{ borderColor: 'var(--app-border)' }}>
+          <PWAInstallButton variant="row" />
+        </div>
         <button
           type="button"
           onClick={onLogout}
-          className="w-full min-h-[46px] px-3.5 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/5 dark:hover:bg-[#B71919]/15 transition-colors"
+          className="w-full min-h-[48px] px-4 flex items-center justify-between text-xs sm:text-sm font-bold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+          style={{
+            color: 'var(--app-danger-text)',
+            borderColor: 'var(--app-border)',
+          }}
         >
-          <span>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
-          <LogOut className="w-4.5 h-4.5" />
+          <span>{isEn ? 'Sign Out' : 'تسجيل الخروج'}</span>
+          <LogOut className="w-4.5 h-4.5" style={{ color: 'var(--app-danger)' }} />
         </button>
       </section>
     </div>

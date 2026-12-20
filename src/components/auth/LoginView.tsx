@@ -86,17 +86,14 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
 
             <form
               onSubmit={handleSubmit}
-              className="border rounded-2xl p-5 space-y-4 shadow-sm"
-              style={{
-                backgroundColor: 'var(--app-surface)',
-                borderColor: 'var(--app-border)',
-              }}
+              className="app-card rounded-3xl p-5 space-y-4"
               noValidate
             >
               <div>
                 <label
                   htmlFor="login-username"
-                  className="block text-sm font-medium text-[#0E1A2B] dark:text-slate-200 mb-1.5"
+                  className="block text-xs font-semibold mb-1.5"
+                  style={{ color: 'var(--app-heading)' }}
                 >
                   {lang === 'ar' ? 'اسم المستخدم' : 'Username'}
                 </label>
@@ -113,10 +110,8 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
                     if (error) setError('');
                   }}
                   placeholder="username"
-                  className={`w-full min-h-[46px] px-3.5 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 text-start placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] focus:border-[#30649C] transition-shadow ${
-                    error && !username.trim()
-                      ? 'input-error-glow'
-                      : 'border-[#E5EAF0] dark:border-[#233E5C]'
+                  className={`app-input w-full min-h-[46px] px-3.5 rounded-xl text-start ${
+                    error && !username.trim() ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
@@ -124,7 +119,8 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-sm font-medium text-[#0E1A2B] dark:text-slate-200 mb-1.5"
+                  className="block text-xs font-semibold mb-1.5"
+                  style={{ color: 'var(--app-heading)' }}
                 >
                   {lang === 'ar' ? 'كلمة المرور' : 'Password'}
                 </label>
@@ -140,16 +136,15 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
                       if (error) setError('');
                     }}
                     placeholder="••••••••"
-                    className={`w-full min-h-[46px] ps-3.5 pe-12 rounded-xl border bg-[#F7F9FC] dark:bg-[#0B1623] text-[#0E1A2B] dark:text-slate-100 text-start placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] focus:border-[#30649C] transition-shadow ${
-                      error && !password
-                        ? 'input-error-glow'
-                        : 'border-[#E5EAF0] dark:border-[#233E5C]'
+                    className={`app-input w-full min-h-[46px] ps-3.5 pe-12 rounded-xl text-start ${
+                      error && !password ? 'input-error-glow' : ''
                     }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#0E1A2B] dark:hover:text-white"
+                    className="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center rounded-xl transition-opacity hover:opacity-100 opacity-75"
+                    style={{ color: 'var(--app-muted)' }}
                     aria-label={
                       showPassword
                         ? lang === 'ar'
@@ -168,7 +163,12 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
               {error && (
                 <p
                   role="alert"
-                  className="text-sm font-medium text-[#B5302F] dark:text-[#FCA5A5] bg-[#FCEAEA] dark:bg-[#B5302F]/22 border border-[#B5302F]/35 rounded-xl px-3.5 py-2.5"
+                  className="text-sm font-medium rounded-xl px-3.5 py-2.5 border"
+                  style={{
+                    backgroundColor: 'var(--app-danger-soft)',
+                    borderColor: 'var(--app-danger-border)',
+                    color: 'var(--app-danger-text)',
+                  }}
                 >
                   {error}
                 </p>
@@ -177,7 +177,7 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-semibold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-bold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.99]"
                 style={{
                   backgroundColor: 'var(--app-primary)',
                   color: 'var(--app-text-on-accent)',
@@ -197,7 +197,8 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
                 <button
                   type="button"
                   onClick={() => setDemoSheetOpen(true)}
-                  className="text-xs font-semibold text-[#07558B] dark:text-[#60A5FA] hover:underline min-h-[36px] px-2"
+                  className="text-xs font-semibold hover:underline min-h-[36px] px-2"
+                  style={{ color: 'var(--app-primary)' }}
                 >
                   {lang === 'ar' ? 'حسابات التجربة' : 'Demo Accounts'}
                 </button>
@@ -211,9 +212,9 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
         open={demoSheetOpen}
         onClose={() => setDemoSheetOpen(false)}
         title={lang === 'ar' ? 'حسابات التجربة' : 'Demo Accounts'}
-        maxWidthClass="sm:max-w-md"
+        maxWidthClass="max-w-lg"
       >
-        <div className="divide-y divide-slate-200 dark:divide-[#1D3A4F]">
+        <div className="divide-y" style={{ borderColor: 'var(--app-border)' }}>
           {DEMO_ACCOUNTS_INFO.map((acc) => (
             <button
               key={acc.username}
@@ -224,17 +225,21 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
                 setError('');
                 setDemoSheetOpen(false);
               }}
-              className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-start hover:bg-slate-50 dark:hover:bg-[#132C3E] -mx-2 px-2 rounded-lg transition-colors"
+              className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-start -mx-2 px-2 rounded-xl transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+              style={{ borderColor: 'var(--app-border)' }}
             >
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+                <div className="text-sm font-bold truncate" style={{ color: 'var(--app-heading)' }}>
                   {acc.label}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                <div className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--app-muted)' }}>
                   {getRoleLabel(acc.role, lang)} · <span dir="ltr">{acc.username}</span>
                 </div>
               </div>
-              <span className="text-xs font-semibold text-[#07558B] dark:text-[#60A5FA] whitespace-nowrap shrink-0">
+              <span
+                className="text-xs font-bold whitespace-nowrap shrink-0"
+                style={{ color: 'var(--app-primary)' }}
+              >
                 {lang === 'ar' ? 'تعبئة' : 'Fill'}
               </span>
             </button>

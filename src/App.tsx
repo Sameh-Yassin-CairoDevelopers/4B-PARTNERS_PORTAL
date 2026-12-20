@@ -1066,10 +1066,16 @@ export default function App() {
             <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain lg:overflow-visible px-4 py-3.5 lg:pb-8 lg:px-7 lg:py-6">
               <div className="max-w-lg mx-auto lg:max-w-7xl">
                 <div className="lg:hidden mb-3 min-w-0">
-                  <h1 className="text-lg font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                  <h1
+                    className="text-lg font-bold truncate"
+                    style={{ color: 'var(--app-heading)' }}
+                  >
                     {currentTabMeta?.pageTitle}
                   </h1>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  <p
+                    className="text-[11px] truncate mt-0.5"
+                    style={{ color: 'var(--app-muted)' }}
+                  >
                     {user.display_name}
                   </p>
                 </div>
@@ -1102,14 +1108,14 @@ export default function App() {
           >
             <div className="space-y-5">
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold" style={{ color: 'var(--app-muted)' }}>
                   {isEn ? 'Language' : 'لغة التطبيق'}
                 </div>
                 <LanguageToggle variant="segmented" />
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold" style={{ color: 'var(--app-muted)' }}>
                   {isEn ? 'Theme' : 'المظهر'}
                 </div>
                 <ThemeSwitcher theme={theme} onChange={handleChangeTheme} />
@@ -1120,7 +1126,7 @@ export default function App() {
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
+                <h3 className="text-sm font-bold" style={{ color: 'var(--app-heading)' }}>
                   {isEn ? 'Change Password' : 'تغيير كلمة المرور'}
                 </h3>
                 <PasswordChangeForm
@@ -1133,11 +1139,16 @@ export default function App() {
                 />
               </div>
 
-              <div className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
+              <div className="pt-4 border-t" style={{ borderColor: 'var(--app-border)' }}>
                 <button
                   type="button"
                   onClick={requestLogout}
-                  className="w-full min-h-[46px] px-4 rounded-xl border border-[#B71919]/40 text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/8 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[46px] px-4 rounded-xl border text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors hover:opacity-90"
+                  style={{
+                    borderColor: 'var(--app-danger-border)',
+                    backgroundColor: 'var(--app-danger-soft)',
+                    color: 'var(--app-danger-text)',
+                  }}
                 >
                   <LogOut className="w-4 h-4" />
                   <span>{isEn ? 'Sign Out' : 'تسجيل الخروج'}</span>
@@ -1154,13 +1165,13 @@ export default function App() {
     // Field Partner: Pure Mobile-App Shell — Left Logo+4B Partner | Right Refresh + Lang + Hamburger
     return (
       <div
-        className="h-dvh overflow-hidden text-[#062F4A] dark:text-slate-100 flex justify-center"
-        style={{ backgroundColor: 'var(--app-shell-bg)' }}
+        className="h-dvh overflow-hidden flex justify-center"
+        style={{ backgroundColor: 'var(--app-shell-bg)', color: 'var(--app-text)' }}
       >
         <OfflineIndicator />
         <div
-          className="w-full max-w-lg h-dvh overflow-hidden sm:border-x sm:border-slate-200 dark:sm:border-[#1D3A4F] relative flex flex-col"
-          style={{ backgroundColor: 'var(--app-bg)' }}
+          className="w-full max-w-lg h-dvh overflow-hidden sm:border-x relative flex flex-col"
+          style={{ backgroundColor: 'var(--app-bg)', borderColor: 'var(--app-border)' }}
         >
           {/* App Top Bar: Always LTR lockup [Logo + 4B Partner] on Left, [Refresh + Lang + Menu] on Right */}
           <header
@@ -1217,10 +1228,16 @@ export default function App() {
           {/* Main scrollable content — terminates strictly above the bottom nav bar */}
           <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3.5 py-3">
             <div className="mb-2.5 flex items-baseline justify-between gap-2 min-w-0">
-              <h1 className="text-base font-bold text-[#0E1A2B] dark:text-slate-100 truncate">
+              <h1
+                className="text-base font-bold truncate"
+                style={{ color: 'var(--app-heading)' }}
+              >
                 {currentTabMeta?.pageTitle}
               </h1>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <span
+                className="text-[11px] truncate"
+                style={{ color: 'var(--app-muted)' }}
+              >
                 {getPartnerDisplayName(currentPartner, lang, user.display_name)}
               </span>
             </div>
@@ -1246,7 +1263,7 @@ export default function App() {
           onClose={() => setPartnerMenuOpen(false)}
           title={getPartnerDisplayName(currentPartner, lang, user.display_name)}
           subtitle={currentPartner?.partner_code || user.linked_partner_code || undefined}
-          maxWidthClass="sm:max-w-md"
+          maxWidthClass="max-w-lg"
         >
           <div className="space-y-4">
             {/* Quick navigation */}
@@ -1262,18 +1279,17 @@ export default function App() {
                       selectTab(item.id);
                       setPartnerMenuOpen(false);
                     }}
-                    className={`w-full min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold transition-colors ${
-                      active
-                        ? ''
-                        : 'bg-slate-100/80 dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-[#132C3E]'
-                    }`}
+                    className="w-full min-h-[46px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-bold transition-colors hover:opacity-95"
                     style={
                       active
                         ? {
                             backgroundColor: 'var(--app-primary)',
                             color: 'var(--app-text-on-accent)',
                           }
-                        : undefined
+                        : {
+                            backgroundColor: 'var(--app-surface-2)',
+                            color: 'var(--app-heading)',
+                          }
                     }
                   >
                     <Icon className="w-4.5 h-4.5 shrink-0" />
@@ -1285,8 +1301,11 @@ export default function App() {
 
             {/* Quick active branch switcher */}
             {perms.can_switch_branch && branches.some((b) => b.is_active) && (
-              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div
+                className="space-y-2 pt-3 border-t"
+                style={{ borderColor: 'var(--app-border)' }}
+              >
+                <div className="text-xs font-semibold" style={{ color: 'var(--app-muted)' }}>
                   {isEn ? 'Active Working Branch' : 'فرع العمل النشط'}
                 </div>
                 <div className="space-y-1.5">
@@ -1302,17 +1321,34 @@ export default function App() {
                             handleSelectBranch(b.id);
                             setPartnerMenuOpen(false);
                           }}
-                          className={`w-full min-h-[42px] px-3 rounded-xl border text-start flex items-center justify-between gap-2 text-xs font-semibold transition-colors ${
-                            active
-                              ? 'card-completed text-[#08734A] dark:text-[#34D399]'
-                              : 'border-slate-200 dark:border-[#1D3A4F] text-[#062F4A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132C3E]'
+                          className={`w-full min-h-[44px] px-3 rounded-xl border text-start flex items-center justify-between gap-2 text-xs font-bold transition-colors ${
+                            active ? 'card-completed' : 'hover:bg-black/5 dark:hover:bg-white/5'
                           }`}
+                          style={
+                            active
+                              ? { color: 'var(--app-success-text)' }
+                              : {
+                                  borderColor: 'var(--app-border)',
+                                  backgroundColor: 'var(--app-input-bg)',
+                                  color: 'var(--app-heading)',
+                                }
+                          }
                         >
                           <span className="inline-flex items-center gap-2 min-w-0">
-                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <MapPin
+                              className="w-3.5 h-3.5 shrink-0"
+                              style={{
+                                color: active ? 'var(--app-success)' : 'var(--app-primary)',
+                              }}
+                            />
                             <span className="truncate">{b.branch_name}</span>
                           </span>
-                          {active && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+                          {active && (
+                            <CheckCircle2
+                              className="w-4 h-4 shrink-0"
+                              style={{ color: 'var(--app-success)' }}
+                            />
+                          )}
                         </button>
                       );
                     })}
@@ -1321,15 +1357,21 @@ export default function App() {
             )}
 
             {/* Theme switcher */}
-            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div
+              className="space-y-2 pt-3 border-t"
+              style={{ borderColor: 'var(--app-border)' }}
+            >
+              <div className="text-xs font-semibold" style={{ color: 'var(--app-muted)' }}>
                 {isEn ? 'Theme' : 'المظهر'}
               </div>
               <ThemeSwitcher theme={theme} onChange={handleChangeTheme} />
             </div>
 
             {/* Refresh & Sign out */}
-            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
+            <div
+              className="grid grid-cols-2 gap-2.5 pt-3 border-t"
+              style={{ borderColor: 'var(--app-border)' }}
+            >
               <button
                 type="button"
                 disabled={loadingData}
@@ -1338,7 +1380,12 @@ export default function App() {
                   void loadWorkspaceData(user);
                   setPartnerMenuOpen(false);
                 }}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-[#244861] text-xs font-semibold text-[#062F4A] dark:text-slate-100 inline-flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                style={{
+                  borderColor: 'var(--app-border-strong)',
+                  backgroundColor: 'var(--app-surface-2)',
+                  color: 'var(--app-heading)',
+                }}
               >
                 <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
                 <span>{isEn ? 'Refresh' : 'تحديث'}</span>
@@ -1346,7 +1393,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={requestLogout}
-                className="min-h-[44px] px-3 rounded-xl border border-[#B71919]/40 text-xs font-semibold text-[#B71919] dark:text-[#FCA5A5] inline-flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90"
+                style={{
+                  borderColor: 'var(--app-danger-border)',
+                  backgroundColor: 'var(--app-danger-soft)',
+                  color: 'var(--app-danger-text)',
+                }}
               >
                 <LogOut className="w-4 h-4" />
                 <span>{isEn ? 'Sign Out' : 'خروج'}</span>

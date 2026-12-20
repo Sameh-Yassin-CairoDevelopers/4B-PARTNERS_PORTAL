@@ -46,6 +46,7 @@ interface InspectionDetailSheetProps {
   canFinalApprove?: boolean;
   canReject?: boolean;
   showReviewStatus?: boolean;
+  mobileFrame?: boolean;
   focusReviewNote?: boolean;
   onClose: () => void;
   onPreliminaryPass?: (inspectionId: string, note: string) => Promise<void>;
@@ -67,6 +68,7 @@ export function InspectionDetailSheet({
   canFinalApprove = true,
   canReject = true,
   showReviewStatus = false,
+  mobileFrame = false,
   focusReviewNote = false,
   onClose,
   onPreliminaryPass,
@@ -74,6 +76,7 @@ export function InspectionDetailSheet({
 }: InspectionDetailSheetProps) {
   const { lang } = useI18n();
   const isEn = lang === 'en';
+  const isMobileMode = mobileFrame || !showReviewStatus;
   const [reviewNote, setReviewNote] = useState('');
   const [confirmDecision, setConfirmDecision] = useState<SheetDecisionType | null>(null);
   const [submitting, setSubmitting] = useState<SheetDecisionType | null>(null);
@@ -174,7 +177,7 @@ export function InspectionDetailSheet({
       <BottomSheet
         open={Boolean(inspection)}
         onClose={onClose}
-        maxWidthClass="sm:max-w-2xl lg:max-w-4xl"
+        maxWidthClass={isMobileMode ? 'max-w-lg' : 'sm:max-w-2xl lg:max-w-4xl'}
         title={inspection ? inspection.inspection_code : ''}
         subtitle={
           inspection
@@ -187,7 +190,8 @@ export function InspectionDetailSheet({
               <div>
                 <label
                   htmlFor="review-note-input"
-                  className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  className="block text-xs font-semibold mb-1.5"
+                  style={{ color: 'var(--app-muted)' }}
                 >
                   {canDoRejectBtn
                     ? isEn
@@ -209,15 +213,15 @@ export function InspectionDetailSheet({
                   placeholder={
                     isEn ? 'Add review note...' : 'أضف ملاحظة المراجعة أو الاعتماد...'
                   }
-                  className={`w-full px-3 py-2 rounded-xl border bg-white dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-                    focusReviewNote || error
-                      ? 'border-[#DC2626]/60 focus:ring-[#DC2626]'
-                      : 'border-slate-300 dark:border-[#244861] focus:ring-[#0D9488]'
+                  className={`app-input w-full px-3 py-2 rounded-xl text-sm ${
+                    focusReviewNote || error ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
               {error && (
-                <p className="text-xs font-medium text-[#B71919] dark:text-[#FCA5A5]">{error}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--app-danger-text)' }}>
+                  {error}
+                </p>
               )}
               <div
                 className={`grid gap-2.5 ${
@@ -266,8 +270,11 @@ export function InspectionDetailSheet({
           ) : canReview && inspection ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {isPrelimPassed ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#92400E] dark:text-[#FDE68A]">
-                  <Forward className="w-4 h-4" />
+                <span
+                  className="inline-flex items-center gap-1.5 text-xs font-bold"
+                  style={{ color: 'var(--app-warning-text)' }}
+                >
+                  <Forward className="w-4 h-4" style={{ color: 'var(--app-warning)' }} />
                   <span>
                     {isEn ? 'Passed — Awaiting Final Approval' : 'تم التمرير — بانتظار الاعتماد النهائي'}
                   </span>
@@ -278,7 +285,12 @@ export function InspectionDetailSheet({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[40px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#132C3E] dark:hover:bg-[#1A3950] border border-slate-300 dark:border-[#244861] text-xs font-semibold text-[#062F4A] dark:text-slate-100 transition-colors"
+                className="min-h-[40px] px-4 rounded-xl border text-xs font-bold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                style={{
+                  backgroundColor: 'var(--app-surface-2)',
+                  borderColor: 'var(--app-border-strong)',
+                  color: 'var(--app-heading)',
+                }}
               >
                 {isEn ? 'Close' : 'إغلاق'}
               </button>
@@ -287,15 +299,21 @@ export function InspectionDetailSheet({
         }
       >
         {inspection && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {/* Summary strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1D3A4F]">
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
+              style={{ borderColor: 'var(--app-border)' }}
+            >
               {showReviewStatus ? (
                 <ReviewStatusText status={inspection.admin_review_status} />
               ) : (
                 <VerdictText verdict={inspection.verdict} />
               )}
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div
+                className="flex items-center gap-2 text-xs"
+                style={{ color: 'var(--app-muted)' }}
+              >
                 {showReviewStatus && (
                   <>
                     <VerdictText verdict={inspection.verdict} />
@@ -308,9 +326,16 @@ export function InspectionDetailSheet({
 
             {/* Preliminary pass banner (admin only) */}
             {showReviewStatus && inspection.preliminary_status === 'passed' && (
-              <div className="rounded-xl border border-[#D9A441]/45 bg-[#D9A441]/12 px-4 py-3 text-sm text-[#92400E] dark:text-[#FDE68A] space-y-1">
+              <div
+                className="rounded-xl border px-4 py-3 text-sm space-y-1"
+                style={{
+                  borderColor: 'var(--app-warning-border)',
+                  backgroundColor: 'var(--app-warning-soft)',
+                  color: 'var(--app-warning-text)',
+                }}
+              >
                 <div className="font-bold flex items-center gap-1.5 text-xs">
-                  <Forward className="w-4 h-4 shrink-0" />
+                  <Forward className="w-4 h-4 shrink-0" style={{ color: 'var(--app-warning)' }} />
                   <span>
                     {isEn
                       ? 'Preliminary Review Passed — Forwarded for Final Approval'
@@ -334,11 +359,20 @@ export function InspectionDetailSheet({
             {/* Review note readout (admin only) */}
             {showReviewStatus && (inspection.admin_review_note || inspection.reviewed_by) && (
               <div
-                className={`rounded-xl px-4 py-3 text-sm ${
+                className="rounded-xl border px-4 py-3 text-sm"
+                style={
                   inspection.admin_review_status === 'rejected'
-                    ? 'bg-[#B71919]/8 dark:bg-[#B71919]/18 text-[#7A1010] dark:text-[#FECACA]'
-                    : 'bg-[#08734A]/8 dark:bg-[#08734A]/18 text-[#064E32] dark:text-[#A7F3D0]'
-                }`}
+                    ? {
+                        backgroundColor: 'var(--app-danger-soft)',
+                        borderColor: 'var(--app-danger-border)',
+                        color: 'var(--app-danger-text)',
+                      }
+                    : {
+                        backgroundColor: 'var(--app-success-soft)',
+                        borderColor: 'var(--app-success-border)',
+                        color: 'var(--app-success-text)',
+                      }
+                }
               >
                 {inspection.admin_review_note && (
                   <p className="font-medium leading-relaxed">{inspection.admin_review_note}</p>
@@ -352,46 +386,62 @@ export function InspectionDetailSheet({
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 lg:gap-6 items-start">
-              <div className="space-y-5">
+            <div
+              className={
+                isMobileMode
+                  ? 'grid grid-cols-1 gap-4 items-start'
+                  : 'grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 lg:gap-6 items-start'
+              }
+            >
+              <div className="space-y-4">
                 {/* Captain & partner details */}
-                <section>
-                  <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                <section className="app-card-subtle rounded-2xl p-3.5">
+                  <h3
+                    className="text-xs font-bold mb-2.5"
+                    style={{ color: 'var(--app-muted)' }}
+                  >
                     {isEn ? 'Captain & Partner' : 'بيانات الكابتن والشريك'}
                   </h3>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Captain' : 'الكابتن'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                      <dd className="font-semibold mt-0.5" style={{ color: 'var(--app-heading)' }}>
                         {inspection.captain_name}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Phone' : 'الهاتف'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums" dir="ltr">
+                      <dd
+                        className="font-semibold mt-0.5 tabular-nums text-start"
+                        style={{ color: 'var(--app-heading)' }}
+                        dir="ltr"
+                      >
                         {inspection.captain_phone}
                       </dd>
                     </div>
                     {inspection.captain_national_id && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                           {isEn ? 'National ID' : 'الرقم القومي'}
                         </dt>
-                        <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                        <dd
+                          className="font-semibold mt-0.5 tabular-nums"
+                          style={{ color: 'var(--app-heading)' }}
+                        >
                           {inspection.captain_national_id}
                         </dd>
                       </div>
                     )}
                     {(partnerName || branchName) && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">
+                        <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                           {isEn ? 'Partner / Branch' : 'الشريك / الفرع'}
                         </dt>
-                        <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                        <dd className="font-semibold mt-0.5" style={{ color: 'var(--app-heading)' }}>
                           {[partnerName, branchName].filter(Boolean).join(' · ')}
                         </dd>
                       </div>
@@ -400,49 +450,58 @@ export function InspectionDetailSheet({
                 </section>
 
                 {/* Vehicle details */}
-                <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
-                  <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                <section className="app-card-subtle rounded-2xl p-3.5">
+                  <h3
+                    className="text-xs font-bold mb-2.5"
+                    style={{ color: 'var(--app-muted)' }}
+                  >
                     {isEn ? 'Vehicle Details' : 'بيانات المركبة'}
                   </h3>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Plate Number' : 'رقم اللوحة'}
                       </dt>
-                      <dd className="font-semibold text-[#062F4A] dark:text-slate-100 mt-0.5">
+                      <dd className="font-bold mt-0.5" style={{ color: 'var(--app-heading)' }}>
                         {inspection.plate_number}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Make & Model' : 'الماركة والموديل'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                      <dd className="font-semibold mt-0.5" style={{ color: 'var(--app-heading)' }}>
                         {inspection.vehicle_make} {inspection.vehicle_model}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Year & Color' : 'السنة واللون'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                      <dd
+                        className="font-semibold mt-0.5 tabular-nums"
+                        style={{ color: 'var(--app-heading)' }}
+                      >
                         {inspection.vehicle_year} · {inspection.vehicle_color}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Odometer' : 'قراءة العداد'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5 tabular-nums">
+                      <dd
+                        className="font-semibold mt-0.5 tabular-nums"
+                        style={{ color: 'var(--app-heading)' }}
+                      >
                         {inspection.odometer_km.toLocaleString(isEn ? 'en-US' : 'ar-EG')}{' '}
                         {isEn ? 'km' : 'كم'}
                       </dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">
+                      <dt className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                         {isEn ? 'Category' : 'الفئة'}
                       </dt>
-                      <dd className="font-medium text-[#062F4A] dark:text-slate-100 mt-0.5">
+                      <dd className="font-semibold mt-0.5" style={{ color: 'var(--app-heading)' }}>
                         {getVehicleCategoryLabel(inspection.vehicle_category, lang)}
                       </dd>
                     </div>
@@ -450,43 +509,65 @@ export function InspectionDetailSheet({
                 </section>
 
                 {/* Detailed checks */}
-                <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
-                  <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                <section
+                  className="pt-3 border-t"
+                  style={{ borderColor: 'var(--app-border)' }}
+                >
+                  <h3
+                    className="text-xs font-bold mb-2"
+                    style={{ color: 'var(--app-muted)' }}
+                  >
                     {isEn ? 'Detailed Inspection Checklist' : 'جدول الفحص التفصيلي'}
                   </h3>
-                  <ul className="divide-y divide-slate-100 dark:divide-[#173042]">
+                  <ul className="divide-y" style={{ borderColor: 'var(--app-border)' }}>
                     {inspection.checks.map((item) => {
                       const passed = item.status === 'pass';
                       return (
-                        <li key={item.key} className="py-2.5">
+                        <li
+                          key={item.key}
+                          className="py-2.5"
+                          style={{ borderColor: 'var(--app-border)' }}
+                        >
                           <div className="flex items-center justify-between gap-3 text-sm">
-                            <span className="text-[#062F4A] dark:text-slate-100">
+                            <span style={{ color: 'var(--app-heading)' }}>
                               {getCheckItemLabel(item, lang)}
                             </span>
                             <div className="inline-flex items-center gap-2 shrink-0">
                               {typeof item.score === 'number' && (
-                                <span className="text-xs font-bold tabular-nums text-[#062F4A] dark:text-slate-200">
+                                <span
+                                  className="text-xs font-bold tabular-nums"
+                                  style={{ color: 'var(--app-text)' }}
+                                >
                                   {item.score}%
                                 </span>
                               )}
                               <span
-                                className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                                  passed
-                                    ? 'text-[#08734A] dark:text-[#34D399]'
-                                    : 'text-[#9A6B12] dark:text-[#D9A441]'
-                                }`}
+                                className="inline-flex items-center gap-1 text-xs font-bold"
+                                style={{
+                                  color: passed
+                                    ? 'var(--app-success-text)'
+                                    : 'var(--app-warning-text)',
+                                }}
                               >
                                 {passed ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <CheckCircle2
+                                    className="w-3.5 h-3.5"
+                                    style={{ color: 'var(--app-success)' }}
+                                  />
                                 ) : (
-                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                  <AlertTriangle
+                                    className="w-3.5 h-3.5"
+                                    style={{ color: 'var(--app-warning)' }}
+                                  />
                                 )}
                                 {passed ? (isEn ? 'Pass' : 'سليم') : isEn ? 'Alert' : 'تنبيه'}
                               </span>
                             </div>
                           </div>
                           {item.note && (
-                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{item.note}</p>
+                            <p className="text-xs mt-1" style={{ color: 'var(--app-muted)' }}>
+                              {item.note}
+                            </p>
                           )}
                         </li>
                       );
@@ -496,11 +577,20 @@ export function InspectionDetailSheet({
 
                 {/* Technician notes */}
                 {inspection.technician_notes && (
-                  <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F]">
-                    <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                  <section
+                    className="pt-3 border-t"
+                    style={{ borderColor: 'var(--app-border)' }}
+                  >
+                    <h3
+                      className="text-xs font-bold mb-1.5"
+                      style={{ color: 'var(--app-muted)' }}
+                    >
                       {isEn ? 'Technician Notes' : 'ملاحظات الفني'}
                     </h3>
-                    <p className="text-sm text-[#062F4A] dark:text-slate-200 leading-relaxed">
+                    <p
+                      className="text-sm leading-relaxed"
+                      style={{ color: 'var(--app-text)' }}
+                    >
                       {inspection.technician_notes}
                     </p>
                   </section>
@@ -508,8 +598,14 @@ export function InspectionDetailSheet({
 
                 {/* Center services & invoice details */}
                 {inspection.center_work && (
-                  <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F] space-y-2.5">
-                    <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <section
+                    className="pt-3 border-t space-y-2.5"
+                    style={{ borderColor: 'var(--app-border)' }}
+                  >
+                    <h3
+                      className="text-xs font-bold flex items-center gap-1.5"
+                      style={{ color: 'var(--app-muted)' }}
+                    >
                       <Wrench className="w-3.5 h-3.5" />
                       <span>
                         {isEn ? 'Center Services & Invoice' : 'خدمات المركز والفاتورة'}
@@ -522,19 +618,31 @@ export function InspectionDetailSheet({
                         {inspection.center_work.services_done.map((svcId) => (
                           <span
                             key={svcId}
-                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-[#30649C]/10 text-[#062F4A] dark:bg-[#30649C]/25 dark:text-slate-100 border border-[#30649C]/25"
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+                            style={{
+                              backgroundColor: 'var(--app-primary-soft)',
+                              borderColor: 'var(--app-primary-border)',
+                              color: 'var(--app-heading)',
+                            }}
                           >
                             {getCenterServiceLabel(svcId, lang)}
                           </span>
                         ))}
                         {inspection.center_work.custom_service && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-[#30649C]/10 text-[#062F4A] dark:bg-[#30649C]/25 dark:text-slate-100 border border-[#30649C]/25">
+                          <span
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+                            style={{
+                              backgroundColor: 'var(--app-primary-soft)',
+                              borderColor: 'var(--app-primary-border)',
+                              color: 'var(--app-heading)',
+                            }}
+                          >
                             {inspection.center_work.custom_service}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                         {isEn
                           ? 'Technical inspection only (no additional maintenance performed)'
                           : 'فحص فني فقط (لم تُنفذ أعمال صيانة إضافية)'}
@@ -542,13 +650,22 @@ export function InspectionDetailSheet({
                     )}
 
                     <div
-                      className={`rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border ${
+                      className="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border"
+                      style={
                         inspection.center_work.invoice_issued
-                          ? 'bg-[#08734A]/8 dark:bg-[#08734A]/18 border-[#08734A]/30 text-[#064E32] dark:text-[#A7F3D0]'
-                          : 'bg-slate-50 dark:bg-[#081520] border-slate-200 dark:border-[#1D3A4F] text-slate-600 dark:text-slate-300'
-                      }`}
+                          ? {
+                              backgroundColor: 'var(--app-success-soft)',
+                              borderColor: 'var(--app-success-border)',
+                              color: 'var(--app-success-text)',
+                            }
+                          : {
+                              backgroundColor: 'var(--app-surface-2)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-muted)',
+                            }
+                      }
                     >
-                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <span className="inline-flex items-center gap-1.5 font-bold">
                         <Receipt className="w-3.5 h-3.5 shrink-0" />
                         {inspection.center_work.invoice_issued
                           ? isEn
@@ -574,14 +691,24 @@ export function InspectionDetailSheet({
               </div>
 
               {/* Photos column */}
-              <section className="pt-4 border-t border-slate-200 dark:border-[#1D3A4F] lg:pt-0 lg:border-t-0 lg:border-s lg:ps-5">
-                <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+              <section
+                className={
+                  isMobileMode
+                    ? 'pt-3 border-t'
+                    : 'pt-4 border-t lg:pt-0 lg:border-t-0 lg:border-s lg:ps-5'
+                }
+                style={{ borderColor: 'var(--app-border)' }}
+              >
+                <h3
+                  className="text-xs font-bold mb-2"
+                  style={{ color: 'var(--app-muted)' }}
+                >
                   {isEn
                     ? `Vehicle Photos (${inspection.photos.length}/4)`
                     : `صور المركبة (${inspection.photos.length}/4)`}
                 </h3>
                 {inspection.photos.length === 0 ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="text-sm" style={{ color: 'var(--app-muted)' }}>
                     {isEn ? 'No photos attached' : 'لا توجد صور مرفقة بهذا الكشف'}
                   </p>
                 ) : (
@@ -593,7 +720,11 @@ export function InspectionDetailSheet({
                           key={`${photo.slot}-${index}`}
                           type="button"
                           onClick={() => setLightboxUrl(photo.url)}
-                          className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-[#081520] border border-slate-200 dark:border-[#1D3A4F] text-start"
+                          className="group relative aspect-[4/3] rounded-xl overflow-hidden border text-start transition-transform active:scale-[0.98]"
+                          style={{
+                            backgroundColor: 'var(--app-input-bg)',
+                            borderColor: 'var(--app-border)',
+                          }}
                         >
                           <img
                             src={photo.url}
@@ -616,9 +747,15 @@ export function InspectionDetailSheet({
 
             {/* Admin-only Vehicle & Captain Lifecycle History */}
             {showReviewStatus && (vehicleHistory.length > 0 || linkedEvents.length > 0) && (
-              <section className="pt-4 border-t border-slate-200 dark:border-[#233E5C] space-y-3">
+              <section
+                className="pt-4 border-t space-y-3"
+                style={{ borderColor: 'var(--app-border)' }}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-[#30649C] dark:text-[#7BB4F5] inline-flex items-center gap-1.5">
+                  <h3
+                    className="text-xs font-bold inline-flex items-center gap-1.5"
+                    style={{ color: 'var(--app-primary)' }}
+                  >
                     <History className="w-4 h-4" />
                     <span>
                       {isEn
@@ -627,9 +764,9 @@ export function InspectionDetailSheet({
                     </span>
                   </h3>
                   {inspection.submitted_by_name && (
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                       {isEn ? 'Submitted by:' : 'أُرسل بواسطة:'}{' '}
-                      <strong className="text-[#0E1A2B] dark:text-slate-200">
+                      <strong style={{ color: 'var(--app-heading)' }}>
                         {inspection.submitted_by_name}
                       </strong>
                     </span>
@@ -637,7 +774,14 @@ export function InspectionDetailSheet({
                 </div>
 
                 {vehicleHistory.length > 1 && (
-                  <p className="text-xs text-[#A86A00] dark:text-[#FBBF24] bg-[#FFF6E5] dark:bg-[#A86A00]/20 border border-[#A86A00]/30 rounded-xl px-3 py-2">
+                  <p
+                    className="text-xs rounded-xl px-3 py-2 border font-medium"
+                    style={{
+                      color: 'var(--app-warning-text)',
+                      backgroundColor: 'var(--app-warning-soft)',
+                      borderColor: 'var(--app-warning-border)',
+                    }}
+                  >
                     {isEn
                       ? `Previous submissions found (${vehicleHistory.length} total)`
                       : `تم إرسال هذه المركبة أو رقم الكابتن مسبقاً (${vehicleHistory.length} طلبات)`}
@@ -652,40 +796,54 @@ export function InspectionDetailSheet({
                       return (
                         <li
                           key={hist.id}
-                          className={`rounded-xl border px-3.5 py-2.5 text-xs space-y-1 ${
+                          className="rounded-xl border px-3.5 py-2.5 text-xs space-y-1"
+                          style={
                             isCurrent
-                              ? 'border-[#30649C]/40 bg-[#EAF1F8]/60 dark:bg-[#30649C]/15'
-                              : 'border-slate-200 dark:border-[#233E5C] bg-slate-50/70 dark:bg-[#0B1623]/70'
-                          }`}
+                              ? {
+                                  borderColor: 'var(--app-primary-border)',
+                                  backgroundColor: 'var(--app-primary-soft)',
+                                }
+                              : {
+                                  borderColor: 'var(--app-border)',
+                                  backgroundColor: 'var(--app-surface-2)',
+                                }
+                          }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-[#30649C] dark:text-[#7BB4F5] tabular-nums" dir="ltr">
+                              <span
+                                className="font-bold tabular-nums"
+                                style={{ color: 'var(--app-primary)' }}
+                                dir="ltr"
+                              >
                                 {hist.inspection_code}
                               </span>
                               {isCurrent && (
-                                <span className="text-[10px] font-bold text-[#30649C] dark:text-[#7BB4F5]">
+                                <span
+                                  className="text-[10px] font-bold"
+                                  style={{ color: 'var(--app-primary)' }}
+                                >
                                   {isEn ? '(Current)' : '(الطلب الحالي)'}
                                 </span>
                               )}
-                              <span className="text-slate-500 dark:text-slate-400">· {histPartner}</span>
+                              <span style={{ color: 'var(--app-muted)' }}>· {histPartner}</span>
                             </div>
-                            <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                            <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
                               {formatPortalDateTime(hist.created_at, lang)}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <VerdictText verdict={hist.verdict} />
-                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                            <span aria-hidden="true" style={{ color: 'var(--app-muted-2)' }}>·</span>
                             <ReviewStatusText status={hist.admin_review_status} />
                             {hist.reviewed_by && (
-                              <span className="text-slate-500 dark:text-slate-400">
+                              <span style={{ color: 'var(--app-muted)' }}>
                                 · {isEn ? 'Reviewer:' : 'المراجع:'} {hist.reviewed_by}
                               </span>
                             )}
                           </div>
                           {hist.admin_review_note && (
-                            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <p className="leading-relaxed" style={{ color: 'var(--app-text)' }}>
                               {isEn ? 'Admin note:' : 'ملاحظة الإدارة:'} {hist.admin_review_note}
                             </p>
                           )}
@@ -697,20 +855,33 @@ export function InspectionDetailSheet({
 
                 {linkedEvents.length > 0 && (
                   <div className="pt-2 space-y-1.5">
-                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <div
+                      className="text-[11px] font-semibold"
+                      style={{ color: 'var(--app-muted)' }}
+                    >
                       {isEn ? 'Activity & Photo Events' : 'حركة الصور والأحداث المسجلة لهذه المركبة'}
                     </div>
-                    <ul className="divide-y divide-slate-100 dark:divide-[#1B314A] rounded-xl border border-slate-200 dark:border-[#233E5C] px-3">
+                    <ul
+                      className="divide-y rounded-xl border px-3"
+                      style={{ borderColor: 'var(--app-border)' }}
+                    >
                       {linkedEvents.map((ev) => (
-                        <li key={ev.id} className="py-2 flex items-start justify-between gap-2 text-xs">
+                        <li
+                          key={ev.id}
+                          className="py-2 flex items-start justify-between gap-2 text-xs"
+                          style={{ borderColor: 'var(--app-border)' }}
+                        >
                           <div className="min-w-0">
-                            <span className="font-semibold text-[#0E1A2B] dark:text-slate-100">
+                            <span className="font-semibold" style={{ color: 'var(--app-heading)' }}>
                               {getActivityActionLabel(ev.action, ACTIVITY_ACTION_LABELS[ev.action], lang)}:
                             </span>{' '}
-                            <span className="text-slate-600 dark:text-slate-300">{ev.summary}</span>
-                            <span className="text-slate-500 dark:text-slate-400"> — {ev.actor_name}</span>
+                            <span style={{ color: 'var(--app-text)' }}>{ev.summary}</span>
+                            <span style={{ color: 'var(--app-muted)' }}> — {ev.actor_name}</span>
                           </div>
-                          <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                          <span
+                            className="text-[11px] tabular-nums shrink-0"
+                            style={{ color: 'var(--app-muted-2)' }}
+                          >
                             {formatPortalDateTime(ev.timestamp, lang)}
                           </span>
                         </li>
@@ -791,7 +962,12 @@ export function InspectionDetailSheet({
                 type="button"
                 disabled={submitting !== null}
                 onClick={() => setConfirmDecision(null)}
-                className="min-h-[44px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#132C3E] dark:hover:bg-[#1A3950] border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-sm font-semibold transition-colors disabled:opacity-50"
+                className="min-h-[44px] px-4 rounded-xl border text-sm font-semibold transition-colors disabled:opacity-50 hover:bg-black/5 dark:hover:bg-white/5"
+                style={{
+                  backgroundColor: 'var(--app-surface-2)',
+                  borderColor: 'var(--app-border-strong)',
+                  color: 'var(--app-heading)',
+                }}
               >
                 {isEn ? 'Cancel' : 'إلغاء'}
               </button>
@@ -802,20 +978,42 @@ export function InspectionDetailSheet({
         {confirmDecision && (
           <div className="space-y-3">
             <div
-              className={`rounded-2xl border p-4 flex items-start gap-3 ${
+              className="rounded-2xl border p-4 flex items-start gap-3"
+              style={
                 confirmDecision === 'approved'
-                  ? 'bg-[#059669]/10 border-[#059669]/35 text-[#065F46] dark:text-[#A7F3D0]'
+                  ? {
+                      backgroundColor: 'var(--app-success-soft)',
+                      borderColor: 'var(--app-success-border)',
+                      color: 'var(--app-success-text)',
+                    }
                   : confirmDecision === 'pass'
-                    ? 'bg-[#D9A441]/12 border-[#D9A441]/45 text-[#92400E] dark:text-[#FDE68A]'
-                    : 'bg-[#DC2626]/10 border-[#DC2626]/35 text-[#7F1D1D] dark:text-[#FECACA]'
-              }`}
+                    ? {
+                        backgroundColor: 'var(--app-warning-soft)',
+                        borderColor: 'var(--app-warning-border)',
+                        color: 'var(--app-warning-text)',
+                      }
+                    : {
+                        backgroundColor: 'var(--app-danger-soft)',
+                        borderColor: 'var(--app-danger-border)',
+                        color: 'var(--app-danger-text)',
+                      }
+              }
             >
               {confirmDecision === 'approved' ? (
-                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-[#059669] dark:text-[#34D399]" />
+                <CheckCircle2
+                  className="w-5 h-5 shrink-0 mt-0.5"
+                  style={{ color: 'var(--app-success)' }}
+                />
               ) : confirmDecision === 'pass' ? (
-                <Forward className="w-5 h-5 shrink-0 mt-0.5 text-[#B45309] dark:text-[#FBBF24]" />
+                <Forward
+                  className="w-5 h-5 shrink-0 mt-0.5"
+                  style={{ color: 'var(--app-warning)' }}
+                />
               ) : (
-                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#DC2626] dark:text-[#F87171]" />
+                <AlertTriangle
+                  className="w-5 h-5 shrink-0 mt-0.5"
+                  style={{ color: 'var(--app-danger)' }}
+                />
               )}
               <div className="space-y-1 text-sm">
                 <p className="font-bold">
@@ -847,7 +1045,14 @@ export function InspectionDetailSheet({
               </div>
             </div>
             {reviewNote.trim() && (
-              <div className="rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-slate-50 dark:bg-[#081520] px-3.5 py-2.5 text-xs text-[#062F4A] dark:text-slate-200">
+              <div
+                className="rounded-xl border px-3.5 py-2.5 text-xs"
+                style={{
+                  borderColor: 'var(--app-border)',
+                  backgroundColor: 'var(--app-surface-2)',
+                  color: 'var(--app-heading)',
+                }}
+              >
                 <span className="font-semibold">
                   {isEn ? 'Note to be saved: ' : 'الملاحظة المسجلة: '}
                 </span>

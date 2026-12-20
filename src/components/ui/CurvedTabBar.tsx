@@ -27,18 +27,18 @@ interface CurvedTabBarProps {
   maxWidthClass?: string;
 }
 
-const DEFAULT_HEIGHT = 56;
-const PILL_RADIUS = 18;
-const PUCK_HEIGHT = 38;
-const PUCK_RADIUS = PUCK_HEIGHT / 2; // 19
-const PUCK_BOTTOM_OFFSET = -13; // protrudes 13px below bar edge
-const PUCK_FROM_BOTTOM = PUCK_RADIUS + PUCK_BOTTOM_OFFSET; // 6
-const CRADLE_RADIUS = 22.5; // 3.5px clearance around the 19px stadium half-height
-const FILLET_RADIUS = 6; // matches PUCK_FROM_BOTTOM so FILLET_DY = 0 (exact G1 tangent at equator)
+const DEFAULT_HEIGHT = 64;
+const PILL_RADIUS = 20;
+const PUCK_HEIGHT = 46;
+const PUCK_RADIUS = PUCK_HEIGHT / 2; // 23
+const PUCK_BOTTOM_OFFSET = -15; // protrudes 15px below bar edge
+const PUCK_FROM_BOTTOM = PUCK_RADIUS + PUCK_BOTTOM_OFFSET; // 8
+const CRADLE_RADIUS = 27; // concentric 4px halo around the 23px pill half-height
+const FILLET_RADIUS = 8; // equals PUCK_FROM_BOTTOM -> exact G1 tangent at equator
 
-const SHOULDER_DX = CRADLE_RADIUS + FILLET_RADIUS; // 28.5
-const TANGENT_DX = CRADLE_RADIUS; // 22.5
-const TANGENT_FROM_BOTTOM = FILLET_RADIUS; // 6
+const SHOULDER_DX = CRADLE_RADIUS + FILLET_RADIUS; // 35
+const TANGENT_DX = CRADLE_RADIUS; // 27
+const TANGENT_FROM_BOTTOM = FILLET_RADIUS; // 8
 
 function buildBarFillPath(
   width: number,
@@ -58,16 +58,16 @@ function buildBarFillPath(
   const yCeiling = (height - PUCK_FROM_BOTTOM - CRADLE_RADIUS).toFixed(2);
 
   return [
-    `M -40 0`,
-    `L ${width + 40} 0`,
-    `L ${width + 40} ${yBottom}`,
+    `M -48 0`,
+    `L ${width + 48} 0`,
+    `L ${width + 48} ${yBottom}`,
     `L ${x3.toFixed(2)} ${yBottom}`,
     `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x2.toFixed(2)} ${y1}`,
     `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${xRTop.toFixed(2)} ${yCeiling}`,
     `L ${xLTop.toFixed(2)} ${yCeiling}`,
     `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 0 ${x1.toFixed(2)} ${y1}`,
     `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 1 ${x0.toFixed(2)} ${yBottom}`,
-    `L -40 ${yBottom}`,
+    `L -48 ${yBottom}`,
     `Z`,
   ].join(' ');
 }
@@ -90,14 +90,14 @@ function buildBottomRimPath(
   const yCeiling = (height - PUCK_FROM_BOTTOM - CRADLE_RADIUS).toFixed(2);
 
   return [
-    `M -40 ${yRim}`,
+    `M -48 ${yRim}`,
     `L ${x0.toFixed(2)} ${yRim}`,
     `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 0 ${x1.toFixed(2)} ${y1}`,
     `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 1 ${xLTop.toFixed(2)} ${yCeiling}`,
     `L ${xRTop.toFixed(2)} ${yCeiling}`,
     `A ${CRADLE_RADIUS} ${CRADLE_RADIUS} 0 0 1 ${x2.toFixed(2)} ${y1}`,
     `A ${FILLET_RADIUS} ${FILLET_RADIUS} 0 0 0 ${x3.toFixed(2)} ${yRim}`,
-    `L ${width + 40} ${yRim}`,
+    `L ${width + 48} ${yRim}`,
   ].join(' ');
 }
 
@@ -107,11 +107,14 @@ function easeOutBackSoft(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
 /**
- * Full-width curved-cradle segmented tab bar with a wide downward-pointing
- * glowing oval active pill containing both the icon and label+count, tactile
- * framed inactive/disabled tabs, optional integrated white search box, and
- * 6-theme CSS var sync.
+ * Full-width curved-cradle segmented tab bar with a generously proportioned
+ * downward-pointing glowing oval pill. Icon size, font size, and gap scale
+ * mathematically together with the pill width inside each tab slot.
  */
 export function CurvedTabBar({
   items,
@@ -135,10 +138,10 @@ export function CurvedTabBar({
   const puckRef = useRef<HTMLDivElement | null>(null);
 
   const [metrics, setMetrics] = useState({
-    barWidth: 640,
+    barWidth: 720,
     barHeight: DEFAULT_HEIGHT,
     tabsLeft: 0,
-    tabsWidth: 640,
+    tabsWidth: 720,
   });
 
   const animatedStateRef = useRef<{ cx: number; sh: number } | null>(null);
@@ -185,14 +188,21 @@ export function CurvedTabBar({
     : ((activeIndex + 0.5) / safeCount) * metrics.tabsWidth;
   const targetX = metrics.tabsLeft + localTargetX;
 
-  // Wide oval pill width that fits comfortably inside its slot and clears bar corners cleanly
-  const desiredPuckWidth = Math.min(Math.max(84, Math.round(slotWidth - 10)), 184);
+  // Generously proportioned wide oval pill that scales smoothly with available slot space
+  const desiredPuckWidth = clamp(Math.round(slotWidth * 0.90), 96, 232);
   const desiredStraightHalf = Math.max(0, desiredPuckWidth / 2 - PUCK_RADIUS);
-  const edgeClearance = Math.min(targetX - 12, metrics.barWidth - targetX - 12);
+  const edgeClearance = Math.min(targetX - 10, metrics.barWidth - targetX - 10);
   const maxSafeStraightHalf = Math.max(0, edgeClearance - SHOULDER_DX);
   const targetStraightHalf = Math.min(desiredStraightHalf, maxSafeStraightHalf);
   const targetPuckWidth = Math.round((targetStraightHalf + PUCK_RADIUS) * 2);
-  const showLabelInsidePill = targetPuckWidth >= 82;
+  const showLabelInsidePill = targetPuckWidth >= 90;
+
+  // Proportional typographic & icon scaling tied directly to pill width
+  const scaleT = clamp((targetPuckWidth - 104) / 118, 0, 1);
+  const pillFontPx = Number((12 + scaleT * 3.5).toFixed(2)); // 12px → 15.5px
+  const pillIconPx = Number((16.5 + scaleT * 4.5).toFixed(2)); // 16.5px → 21px
+  const pillGapPx = Number((6 + scaleT * 3.5).toFixed(2)); // 6px → 9.5px
+  const pillPadXPx = Number((10 + scaleT * 6).toFixed(2)); // 10px → 16px
 
   useEffect(() => {
     const applyState = (cx: number, sh: number) => {
@@ -275,7 +285,7 @@ export function CurvedTabBar({
   const ActiveIcon = activeItem?.icon;
 
   return (
-    <div className={`pb-[18px] ${maxWidthClass} ${className}`}>
+    <div className={`pb-[20px] ${maxWidthClass} ${className}`}>
       <div
         ref={barRef}
         className="relative w-full select-none"
@@ -321,20 +331,22 @@ export function CurvedTabBar({
               d={buildBottomRimPath(metrics.barWidth, metrics.barHeight, initialX, initialSh)}
               fill="none"
               stroke="var(--tab-bar-border)"
-              strokeWidth="1.2"
+              strokeWidth="1.25"
             />
           </g>
         </svg>
 
-        {/* Downward protruding wide curved oval pill with Icon + Bold Label + Count inside */}
+        {/* Downward protruding wide curved oval pill with proportionally scaled Icon + Label + Count */}
         <div
           ref={puckRef}
           aria-hidden="true"
-          className="absolute left-0 rounded-full flex items-center justify-center gap-2 px-3 pointer-events-none will-change-transform z-10"
+          className="absolute left-0 rounded-full flex items-center justify-center pointer-events-none will-change-transform z-10"
           style={{
             bottom: `${PUCK_BOTTOM_OFFSET}px`,
             width: `${initialPuckW.toFixed(2)}px`,
             height: `${PUCK_HEIGHT}px`,
+            gap: `${pillGapPx}px`,
+            paddingInline: `${pillPadXPx}px`,
             transform: `translate3d(${(initialX - initialPuckW / 2).toFixed(2)}px, 0, 0)`,
             backgroundColor: 'var(--tab-active-bg)',
             boxShadow: 'var(--tab-active-glow)',
@@ -342,15 +354,22 @@ export function CurvedTabBar({
         >
           {ActiveIcon && (
             <ActiveIcon
-              className="w-[17px] h-[17px] shrink-0 transition-transform duration-200"
-              style={{ color: 'var(--tab-active-icon)' }}
+              className="shrink-0 transition-transform duration-200"
+              style={{
+                color: 'var(--tab-active-icon)',
+                width: `${pillIconPx}px`,
+                height: `${pillIconPx}px`,
+              }}
               strokeWidth={2.4}
             />
           )}
           {showLabelInsidePill && activeItem && (
             <span
-              className="text-xs sm:text-[13px] font-extrabold leading-none whitespace-nowrap truncate"
-              style={{ color: 'var(--tab-active-pill-text)' }}
+              className="font-extrabold leading-none whitespace-nowrap truncate"
+              style={{
+                color: 'var(--tab-active-pill-text)',
+                fontSize: `${pillFontPx}px`,
+              }}
             >
               {activeItem.label}
               {activeItem.count !== undefined && (
@@ -367,7 +386,7 @@ export function CurvedTabBar({
             ref={tabsZoneRef}
             role="tablist"
             aria-label={ariaLabel || (lang === 'ar' ? 'التبويبات' : 'Tabs')}
-            className="flex-1 min-w-0 grid items-stretch px-1"
+            className="flex-1 min-w-0 grid items-stretch px-1.5"
             style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
           >
             {items.map((item) => {
@@ -386,12 +405,12 @@ export function CurvedTabBar({
                   onClick={() => {
                     if (!disabled) onSelect(item.id);
                   }}
-                  className={`relative h-[56px] flex flex-col items-center px-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl ${
+                  className={`relative h-[64px] flex flex-col items-center px-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl ${
                     active
-                      ? 'justify-start pt-1.5 cursor-pointer'
+                      ? 'justify-start pt-2 cursor-pointer'
                       : disabled
-                        ? 'justify-center py-1.5 cursor-not-allowed'
-                        : 'justify-center py-1.5 cursor-pointer active:scale-[0.96]'
+                        ? 'justify-center py-2 cursor-not-allowed'
+                        : 'justify-center py-2 cursor-pointer active:scale-[0.96]'
                   }`}
                 >
                   {active ? (
@@ -402,7 +421,7 @@ export function CurvedTabBar({
                       </span>
                     ) : (
                       <span
-                        className="text-[10.5px] font-bold leading-tight whitespace-nowrap truncate max-w-full px-1"
+                        className="text-[11px] font-bold leading-tight whitespace-nowrap truncate max-w-full px-1"
                         style={{ color: 'var(--tab-active-text)' }}
                       >
                         {item.label}
@@ -413,21 +432,21 @@ export function CurvedTabBar({
                     )
                   ) : (
                     <span
-                      className={`w-full h-full rounded-xl px-1.5 flex flex-col items-center justify-center gap-0.5 transition-colors border ${
+                      className={`w-full h-full rounded-xl px-1.5 flex flex-col items-center justify-center gap-1 transition-colors border ${
                         disabled
-                          ? 'border-dashed border-white/15 bg-white/[0.02]'
-                          : 'border-white/15 bg-white/[0.08] hover:bg-white/[0.15]'
+                          ? 'border-dashed border-white/15 bg-white/[0.03]'
+                          : 'border-white/18 bg-white/[0.08] hover:bg-white/[0.15]'
                       }`}
                     >
                       <Icon
-                        className="w-[14px] h-[14px] shrink-0"
+                        className="w-[15px] h-[15px] shrink-0"
                         strokeWidth={1.9}
                         style={{
                           color: disabled ? 'var(--tab-disabled-text)' : 'var(--tab-inactive-text)',
                         }}
                       />
                       <span
-                        className="text-[10.5px] sm:text-[11px] font-medium leading-none whitespace-nowrap truncate max-w-full"
+                        className="text-[11px] sm:text-xs font-medium leading-none whitespace-nowrap truncate max-w-full"
                         style={{
                           color: disabled ? 'var(--tab-disabled-text)' : 'var(--tab-inactive-text)',
                         }}
@@ -446,7 +465,7 @@ export function CurvedTabBar({
 
           {/* Embedded White Search Box at the end of the bar */}
           {search && (
-            <div className="px-2.5 pt-2.5 pb-1.5 md:py-2 md:pe-2.5 md:ps-1 md:w-[240px] lg:w-[280px] xl:w-[310px] shrink-0 flex items-center border-b md:border-b-0 md:border-s border-white/12">
+            <div className="px-2.5 pt-2.5 pb-1.5 md:py-2.5 md:pe-2.5 md:ps-1.5 md:w-[245px] lg:w-[285px] xl:w-[320px] shrink-0 flex items-center border-b md:border-b-0 md:border-s border-white/12">
               <div className="relative w-full">
                 <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
                 <input
@@ -455,7 +474,7 @@ export function CurvedTabBar({
                   onChange={(e) => search.onChange(e.target.value)}
                   placeholder={search.placeholder}
                   aria-label={search.ariaLabel || search.placeholder}
-                  className="w-full h-[38px] ps-9 pe-8 rounded-xl bg-white text-[#0E1A2B] placeholder:text-slate-400 text-xs sm:text-sm font-medium border border-white/60 shadow-xs focus:outline-none focus:ring-2 focus:ring-white/75"
+                  className="w-full h-[42px] ps-9 pe-8 rounded-xl bg-white text-[#0E1A2B] placeholder:text-slate-400 text-xs sm:text-sm font-medium border border-white/60 shadow-xs focus:outline-none focus:ring-2 focus:ring-white/75"
                 />
                 {search.value && (
                   <button

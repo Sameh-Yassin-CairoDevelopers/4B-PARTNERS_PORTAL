@@ -112,49 +112,68 @@ function SectionHeader({
       aria-expanded={open}
       className={`w-full px-4 py-3.5 flex items-center justify-between gap-2 text-start cursor-pointer select-none transition-colors ${
         open ? 'border-b' : ''
-      } ${
+      } hover:opacity-95`}
+      style={
         complete
-          ? 'bg-[#08734A]/[0.07] dark:bg-[#10B981]/[0.10] border-[#08734A]/20 dark:border-[#34D399]/25 hover:bg-[#08734A]/[0.11]'
+          ? {
+              backgroundColor: 'var(--app-success-soft)',
+              borderColor: 'var(--app-success-border)',
+            }
           : open
-            ? 'bg-slate-50/90 dark:bg-[#0A1924]/70 border-slate-200/80 dark:border-[#1D3A4F] hover:bg-slate-100/80 dark:hover:bg-[#132C3E]/70'
-            : 'border-transparent hover:bg-slate-50/90 dark:hover:bg-[#132C3E]/60'
-      }`}
+            ? {
+                backgroundColor: 'var(--app-surface-2)',
+                borderColor: 'var(--app-border)',
+              }
+            : {
+                borderColor: 'transparent',
+              }
+      }
     >
       <h2
-        className={`text-[14px] font-bold leading-snug transition-colors ${
-          complete
-            ? 'text-[#08734A] dark:text-[#34D399]'
-            : 'text-[#062F4A] dark:text-slate-100'
-        }`}
+        className="text-[14px] font-bold leading-snug transition-colors"
+        style={{
+          color: complete ? 'var(--app-success-text)' : 'var(--app-heading)',
+        }}
       >
         {title}
       </h2>
       <div className="inline-flex items-center gap-2 shrink-0">
         {counter && (
           <span
-            className={`text-xs font-semibold tabular-nums ${
-              complete
-                ? 'text-[#08734A] dark:text-[#34D399]'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
+            className="text-xs font-bold tabular-nums"
+            style={{
+              color: complete ? 'var(--app-success-text)' : 'var(--app-muted)',
+            }}
           >
             {counter}
           </span>
         )}
         {complete ? (
           <CheckCircle2
-            className="w-4 h-4 text-[#1F8B55] dark:text-[#34D399] transition-transform duration-200 scale-105"
+            className="w-4 h-4 transition-transform duration-200 scale-105"
+            style={{ color: 'var(--app-success)' }}
             aria-hidden="true"
           />
         ) : showCircle ? (
-          <Circle className="w-4 h-4 text-slate-300 dark:text-slate-600" aria-hidden="true" />
+          <Circle
+            className="w-4 h-4"
+            style={{ color: 'var(--app-muted-2)' }}
+            aria-hidden="true"
+          />
         ) : null}
         <span
-          className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors ${
+          className="w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors"
+          style={
             complete
-              ? 'bg-[#08734A]/12 text-[#08734A] dark:bg-[#34D399]/15 dark:text-[#34D399]'
-              : 'bg-slate-200/70 dark:bg-[#132C3E] text-slate-500 dark:text-slate-300'
-          }`}
+              ? {
+                  backgroundColor: 'var(--app-success-soft)',
+                  color: 'var(--app-success-text)',
+                }
+              : {
+                  backgroundColor: 'var(--app-surface-2)',
+                  color: 'var(--app-muted)',
+                }
+          }
         >
           <ChevronDown
             className={`w-4 h-4 transition-transform duration-200 ${
@@ -169,10 +188,9 @@ function SectionHeader({
 }
 
 const baseCardClass =
-  'bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl overflow-hidden transition-all duration-200 shadow-xs';
-const inputBaseClass =
-  'w-full min-h-[40px] px-3 rounded-xl border bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] transition-shadow';
-const labelClass = 'block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1';
+  'app-card rounded-2xl overflow-hidden transition-all duration-200';
+const inputBaseClass = 'app-input w-full min-h-[42px] px-3 rounded-xl text-sm';
+const labelClass = 'block text-[11px] font-semibold mb-1 text-[var(--app-muted)]';
 
 export function NewInspectionTab({
   user,
@@ -702,10 +720,16 @@ export function NewInspectionTab({
     <>
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
         {/* Compact Receipt Header (Active Branch from Profile) + Live Progress Bar */}
-        <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-xl px-3.5 py-2.5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium min-w-0">
-              <MapPin className="w-3 h-3 text-[#30649C] dark:text-[#60A5FA] shrink-0" />
+        <div className="app-card rounded-2xl px-3.5 py-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span
+              className="inline-flex items-center gap-1.5 font-semibold min-w-0"
+              style={{ color: 'var(--app-text)' }}
+            >
+              <MapPin
+                className="w-3.5 h-3.5 shrink-0"
+                style={{ color: 'var(--app-primary)' }}
+              />
               <span className="truncate">
                 {activeBranch
                   ? `${activeBranch.branch_name}${activeBranch.area ? ` · ${activeBranch.area}` : ''}`
@@ -715,19 +739,36 @@ export function NewInspectionTab({
               </span>
             </span>
             <span
-              className={`font-bold tabular-nums shrink-0 ${
-                completedSections === totalSections
-                  ? 'text-[#08734A] dark:text-[#34D399]'
-                  : 'text-[#062F4A] dark:text-slate-100'
-              }`}
+              className="inline-flex items-center gap-1.5 font-bold tabular-nums shrink-0"
+              style={{
+                color:
+                  completedSections === totalSections
+                    ? 'var(--app-success-text)'
+                    : 'var(--app-heading)',
+              }}
             >
-              {completedSections}/{totalSections}
+              <span>{completedSections}/{totalSections}</span>
+              <span
+                className="text-[10.5px] font-semibold"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                ({progressPct}%)
+              </span>
             </span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-[#081520] overflow-hidden">
+          <div
+            className="h-2 w-full rounded-full overflow-hidden"
+            style={{ backgroundColor: 'var(--app-surface-2)' }}
+          >
             <div
-              className="h-full rounded-full bg-[#1F8B55] transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${progressPct}%`,
+                backgroundColor:
+                  completedSections === totalSections
+                    ? 'var(--app-success)'
+                    : 'var(--app-primary)',
+              }}
             />
           </div>
         </div>
@@ -755,9 +796,7 @@ export function NewInspectionTab({
                   }}
                   placeholder={isEn ? 'Full name' : 'الاسم الثلاثي'}
                   className={`${inputBaseClass} ${
-                    invalidFields.captainName
-                      ? 'input-error-glow'
-                      : 'border-slate-300 dark:border-[#244861]'
+                    invalidFields.captainName ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
@@ -775,9 +814,7 @@ export function NewInspectionTab({
                   }}
                   placeholder="01XXXXXXXXX"
                   className={`${inputBaseClass} text-start tabular-nums ${
-                    invalidFields.captainPhone
-                      ? 'input-error-glow'
-                      : 'border-slate-300 dark:border-[#244861]'
+                    invalidFields.captainPhone ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
@@ -813,8 +850,7 @@ export function NewInspectionTab({
                 }}
                 className={`${inputBaseClass} ${
                   invalidFields.vehicleMake
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
+                    ? 'input-error-glow' : ''
                 }`}
               >
                 <option value="">{isEn ? 'Select make...' : 'اختر الماركة...'}</option>
@@ -840,8 +876,7 @@ export function NewInspectionTab({
                 }}
                 className={`${inputBaseClass} disabled:opacity-60 ${
                   invalidFields.vehicleModel
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
+                    ? 'input-error-glow' : ''
                 }`}
               >
                 <option value="">
@@ -883,8 +918,7 @@ export function NewInspectionTab({
                   placeholder={isEn ? 'Make name' : 'اسم الماركة'}
                   className={`${inputBaseClass} ${
                     invalidFields.vehicleMake
-                      ? 'input-error-glow'
-                      : 'border-slate-300 dark:border-[#244861]'
+                      ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
@@ -906,8 +940,7 @@ export function NewInspectionTab({
                   placeholder={isEn ? 'Model name' : 'اسم الموديل'}
                   className={`${inputBaseClass} ${
                     invalidFields.vehicleModel
-                      ? 'input-error-glow'
-                      : 'border-slate-300 dark:border-[#244861]'
+                      ? 'input-error-glow' : ''
                   }`}
                 />
               </div>
@@ -926,8 +959,7 @@ export function NewInspectionTab({
                 }}
                 className={`${inputBaseClass} tabular-nums ${
                   invalidFields.vehicleYear
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
+                    ? 'input-error-glow' : ''
                 }`}
               >
                 <option value="">{isEn ? 'Select year...' : 'اختر السنة...'}</option>
@@ -950,8 +982,7 @@ export function NewInspectionTab({
                 }}
                 className={`${inputBaseClass} ${
                   invalidFields.vehicleColor
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
+                    ? 'input-error-glow' : ''
                 }`}
               >
                 <option value="">{isEn ? 'Select color...' : 'اختر اللون...'}</option>
@@ -979,8 +1010,7 @@ export function NewInspectionTab({
                 placeholder={isEn ? 'ABC 1234' : 'أ ب ج 1234'}
                 className={`${inputBaseClass} ${
                   invalidFields.plateNumber
-                    ? 'input-error-glow'
-                    : 'border-slate-300 dark:border-[#244861]'
+                    ? 'input-error-glow' : ''
                 }`}
               />
             </div>
@@ -990,7 +1020,7 @@ export function NewInspectionTab({
               <select
                 value={vehicleCategory}
                 onChange={(e) => setVehicleCategory(e.target.value as VehicleCategory)}
-                className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
+                className={inputBaseClass}
               >
                 {VEHICLE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -1009,7 +1039,7 @@ export function NewInspectionTab({
                 value={odometerKm}
                 onChange={(e) => setOdometerKm(e.target.value)}
                 placeholder="45000"
-                className={`${inputBaseClass} tabular-nums border-slate-300 dark:border-[#244861]`}
+                className={`${inputBaseClass} tabular-nums`}
               />
             </div>
             </div>
@@ -1027,7 +1057,7 @@ export function NewInspectionTab({
           />
 
           {openSections.checks && (
-            <div className="px-3.5 py-2 divide-y divide-slate-200/80 dark:divide-[#1D3A4F]">
+            <div className="px-3.5 py-2 divide-y" style={{ borderColor: 'var(--app-border)' }}>
               {checks.map((item, idx) => {
                 const scoreVal = typeof item.score === 'number' ? item.score : 90;
                 const isPass = item.status === 'pass';
@@ -1038,11 +1068,18 @@ export function NewInspectionTab({
                   <div
                     key={item.key}
                     className={`py-3 first:pt-1 last:pb-0.5 space-y-2 ${
-                      hasError ? 'rounded-xl px-2 bg-[#B71919]/6' : ''
+                      hasError ? 'rounded-xl px-2' : ''
                     }`}
+                    style={{
+                      borderColor: 'var(--app-border)',
+                      backgroundColor: hasError ? 'var(--app-danger-soft)' : undefined,
+                    }}
                   >
                     {/* Line 1: Full check title without truncation */}
-                    <div className="text-[13px] font-semibold text-[#062F4A] dark:text-slate-100 leading-snug">
+                    <div
+                      className="text-[13px] font-semibold leading-snug"
+                      style={{ color: 'var(--app-heading)' }}
+                    >
                       {idx + 1}. {getCheckItemLabel(item, lang)}
                     </div>
 
@@ -1053,20 +1090,30 @@ export function NewInspectionTab({
                           type="button"
                           onClick={() => setCheckStatus(item.key, 'pass')}
                           aria-pressed={isPass}
-                          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                          className="min-h-[36px] px-3 rounded-xl border text-[11.5px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.97]"
+                          style={
                             isPass
-                              ? 'bg-[#08734A] text-white border-[#08734A]'
-                              : hasError && item.status === 'pending'
-                                ? 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-[#B71919]/60'
-                                : 'bg-[#F8FAFC] dark:bg-[#081520] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#244861] hover:border-[#08734A]/50'
-                          }`}
+                              ? {
+                                  backgroundColor: 'var(--app-success)',
+                                  borderColor: 'var(--app-success)',
+                                  color: '#FFFFFF',
+                                }
+                              : {
+                                  backgroundColor: 'var(--app-input-bg)',
+                                  borderColor:
+                                    hasError && item.status === 'pending'
+                                      ? 'var(--app-danger-border)'
+                                      : 'var(--app-border-strong)',
+                                  color: 'var(--app-text)',
+                                }
+                          }
                         >
                           <span
-                            className={`w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
-                              isPass
-                                ? 'border-white bg-white/20'
-                                : 'border-slate-400 dark:border-slate-500'
-                            }`}
+                            className="w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors"
+                            style={{
+                              borderColor: isPass ? '#FFFFFF' : 'var(--app-muted-2)',
+                              backgroundColor: isPass ? 'rgba(255,255,255,0.22)' : 'transparent',
+                            }}
                           >
                             {isPass && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                           </span>
@@ -1077,22 +1124,37 @@ export function NewInspectionTab({
                           type="button"
                           onClick={() => setCheckStatus(item.key, 'note')}
                           aria-pressed={isNote}
-                          className={`min-h-[34px] px-3 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                          className="min-h-[36px] px-3 rounded-xl border text-[11.5px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.97]"
+                          style={
                             isNote
-                              ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441]'
-                              : hasError && item.status === 'pending'
-                                ? 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-[#B71919]/60'
-                                : 'bg-[#F8FAFC] dark:bg-[#081520] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#244861] hover:border-[#D9A441]/60'
-                          }`}
+                              ? {
+                                  backgroundColor: 'var(--app-warning-soft)',
+                                  borderColor: 'var(--app-warning-border)',
+                                  color: 'var(--app-warning-text)',
+                                }
+                              : {
+                                  backgroundColor: 'var(--app-input-bg)',
+                                  borderColor:
+                                    hasError && item.status === 'pending'
+                                      ? 'var(--app-danger-border)'
+                                      : 'var(--app-border-strong)',
+                                  color: 'var(--app-text)',
+                                }
+                          }
                         >
                           <span
-                            className={`w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
-                              isNote
-                                ? 'border-[#062F4A] bg-[#062F4A]/15'
-                                : 'border-slate-400 dark:border-slate-500'
-                            }`}
+                            className="w-3.5 h-3.5 rounded-full border-2 inline-flex items-center justify-center shrink-0 transition-colors"
+                            style={{
+                              borderColor: isNote ? 'var(--app-warning)' : 'var(--app-muted-2)',
+                              backgroundColor: isNote ? 'var(--app-warning-soft)' : 'transparent',
+                            }}
                           >
-                            {isNote && <span className="w-1.5 h-1.5 rounded-full bg-[#062F4A]" />}
+                            {isNote && (
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: 'var(--app-warning)' }}
+                              />
+                            )}
                           </span>
                           <span>{isEn ? 'Alert' : 'تنبيه'}</span>
                         </button>
@@ -1100,13 +1162,18 @@ export function NewInspectionTab({
 
                       <div
                         dir="ltr"
-                        className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] overflow-hidden shrink-0"
+                        className="inline-flex items-center rounded-xl border overflow-hidden shrink-0"
+                        style={{
+                          borderColor: 'var(--app-border-strong)',
+                          backgroundColor: 'var(--app-input-bg)',
+                        }}
                       >
                         <button
                           type="button"
                           onClick={() => stepCheckScore(item.key, -5)}
                           aria-label={isEn ? 'Decrease percentage' : 'إنقاص النسبة'}
-                          className="w-7 h-[34px] inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
+                          className="w-8 h-[36px] inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5 active:scale-95"
+                          style={{ color: 'var(--app-text)' }}
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -1122,15 +1189,22 @@ export function NewInspectionTab({
                               updateCheckScore(item.key, Number.isFinite(n) ? n : 0);
                             }}
                             aria-label={`${getCheckItemLabel(item, lang)} %`}
-                            className="w-8 bg-transparent text-center text-xs font-bold tabular-nums text-[#062F4A] dark:text-slate-100 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            className="w-8 bg-transparent text-center text-xs font-bold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            style={{ color: 'var(--app-heading)' }}
                           />
-                          <span className="text-[10px] font-semibold text-slate-500">%</span>
+                          <span
+                            className="text-[10px] font-semibold"
+                            style={{ color: 'var(--app-muted)' }}
+                          >
+                            %
+                          </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => stepCheckScore(item.key, 5)}
                           aria-label={isEn ? 'Increase percentage' : 'زيادة النسبة'}
-                          className="w-7 h-[34px] inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132C3E] active:scale-95"
+                          className="w-8 h-[36px] inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5 active:scale-95"
+                          style={{ color: 'var(--app-text)' }}
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -1147,11 +1221,14 @@ export function NewInspectionTab({
                           placeholder={
                             isEn ? 'Write alert details...' : 'اكتب ملاحظة التنبيه هنا...'
                           }
-                          className={`flex-1 min-w-0 min-h-[38px] px-3 rounded-xl border bg-[#F8FAFC] dark:bg-[#081520] text-xs text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D9A441] ${
-                            hasError
-                              ? 'input-error-glow'
-                              : 'border-[#D9A441]/60 dark:border-[#D9A441]/45'
+                          className={`app-input flex-1 min-w-0 min-h-[40px] px-3 rounded-xl text-xs ${
+                            hasError ? 'input-error-glow' : ''
                           }`}
+                          style={
+                            hasError
+                              ? undefined
+                              : { borderColor: 'var(--app-warning-border)' }
+                          }
                         />
                         <button
                           type="button"
@@ -1159,7 +1236,12 @@ export function NewInspectionTab({
                             triggerHaptic('select');
                             setPopupCheckKey((prev) => (prev === item.key ? null : item.key));
                           }}
-                          className="min-h-[38px] px-2.5 rounded-xl border border-[#D9A441]/60 bg-[#D9A441]/12 text-[#9A6B12] dark:text-[#FBBF24] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap hover:bg-[#D9A441]/20 transition-colors"
+                          className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition-opacity hover:opacity-90"
+                          style={{
+                            borderColor: 'var(--app-warning-border)',
+                            backgroundColor: 'var(--app-warning-soft)',
+                            color: 'var(--app-warning-text)',
+                          }}
                         >
                           <span>
                             {selectedCount > 0
@@ -1201,11 +1283,11 @@ export function NewInspectionTab({
                 return (
                   <div
                     key={slot}
-                    className={`rounded-xl border overflow-hidden transition-colors ${
-                      photo
-                        ? 'border-[#1F8B55]/60 bg-[#F8FAFC] dark:bg-[#081520]'
-                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]'
-                    }`}
+                    className="rounded-xl border overflow-hidden transition-colors"
+                    style={{
+                      borderColor: photo ? 'var(--app-success-border)' : 'var(--app-border-strong)',
+                      backgroundColor: 'var(--app-input-bg)',
+                    }}
                   >
                     <input
                       ref={(el) => {
@@ -1237,7 +1319,7 @@ export function NewInspectionTab({
                           <button
                             type="button"
                             onClick={() => removePhoto(slot)}
-                            className="min-w-[32px] min-h-[32px] rounded-lg bg-black/55 hover:bg-[#B71919] text-white inline-flex items-center justify-center shrink-0 transition-colors"
+                            className="min-w-[32px] min-h-[32px] rounded-lg bg-black/55 hover:bg-red-600 text-white inline-flex items-center justify-center shrink-0 transition-colors"
                             aria-label={isEn ? `Remove ${slotLabel}` : `حذف صورة ${slotLabel}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1249,17 +1331,29 @@ export function NewInspectionTab({
                         type="button"
                         disabled={isCompressing}
                         onClick={() => fileInputRefs.current[slot]?.click()}
-                        className="w-full aspect-[16/10] flex flex-col items-center justify-center gap-1 px-2 text-center hover:bg-slate-100 dark:hover:bg-[#132C3E] transition-colors disabled:opacity-60"
+                        className="w-full aspect-[16/10] flex flex-col items-center justify-center gap-1 px-2 text-center hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-60"
                       >
                         {isCompressing ? (
-                          <Loader2 className="w-5 h-5 animate-spin text-[#07558B]" />
+                          <Loader2
+                            className="w-5 h-5 animate-spin"
+                            style={{ color: 'var(--app-primary)' }}
+                          />
                         ) : (
-                          <Camera className="w-5 h-5 text-[#07558B] dark:text-[#60A5FA]" />
+                          <Camera
+                            className="w-5 h-5"
+                            style={{ color: 'var(--app-primary)' }}
+                          />
                         )}
-                        <span className="text-[11px] font-medium text-[#062F4A] dark:text-slate-200 leading-tight">
+                        <span
+                          className="text-[11px] font-semibold leading-tight"
+                          style={{ color: 'var(--app-heading)' }}
+                        >
                           {slotLabel}
                         </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                        <span
+                          className="text-[10px] inline-flex items-center gap-1"
+                          style={{ color: 'var(--app-muted)' }}
+                        >
                           <Upload className="w-2.5 h-2.5" />
                           {isEn ? 'Upload' : 'رفع صورة'}
                         </span>
@@ -1301,7 +1395,7 @@ export function NewInspectionTab({
                 placeholder={
                   isEn ? 'Additional notes...' : 'أي ملاحظات إضافية عن حالة السيارة...'
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+                className="app-input w-full px-3 py-2.5 rounded-xl text-sm"
               />
             </div>
           )}
@@ -1336,8 +1430,14 @@ export function NewInspectionTab({
             <div className="p-3.5 space-y-3">
               {/* Quick Multi-Select Services Grid */}
               <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-2">
-                  <Wrench className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+                <div
+                  className="flex items-center gap-1.5 text-[11px] font-semibold mb-2"
+                  style={{ color: 'var(--app-muted)' }}
+                >
+                  <Wrench
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: 'var(--app-primary)' }}
+                  />
                   <span>
                     {isEn
                       ? 'Select any work/service done for the captain (optional):'
@@ -1352,18 +1452,35 @@ export function NewInspectionTab({
                         key={svc.id}
                         type="button"
                         onClick={() => toggleCenterService(svc.id)}
-                        className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold flex items-center gap-2 transition-colors ${
+                        className="min-h-[42px] px-2.5 py-2 rounded-xl border text-start text-[11px] font-semibold flex items-center gap-2 transition-all active:scale-[0.98]"
+                        style={
                           active
-                            ? 'border-[#30649C] bg-[#30649C]/12 text-[#062F4A] dark:text-white'
-                            : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                        }`}
+                            ? {
+                                borderColor: 'var(--app-primary)',
+                                backgroundColor: 'var(--app-primary-soft)',
+                                color: 'var(--app-heading)',
+                              }
+                            : {
+                                borderColor: 'var(--app-border-strong)',
+                                backgroundColor: 'var(--app-input-bg)',
+                                color: 'var(--app-text)',
+                              }
+                        }
                       >
                         <span
-                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                          className="w-4.5 h-4.5 rounded-md flex items-center justify-center shrink-0 border"
+                          style={
                             active
-                              ? 'bg-[#30649C] border-[#30649C] text-white'
-                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0D202E]'
-                          }`}
+                              ? {
+                                  backgroundColor: 'var(--app-primary)',
+                                  borderColor: 'var(--app-primary)',
+                                  color: 'var(--app-text-on-accent)',
+                                }
+                              : {
+                                  borderColor: 'var(--app-muted-2)',
+                                  backgroundColor: 'var(--app-surface)',
+                                }
+                          }
                         >
                           {active && <Check className="w-3 h-3" strokeWidth={3} />}
                         </span>
@@ -1392,14 +1509,23 @@ export function NewInspectionTab({
                   placeholder={
                     isEn ? 'e.g. Battery replacement or wiper blades' : 'مثال: تغيير بطارية أو مساحات'
                   }
-                  className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
+                  className={inputBaseClass}
                 />
               </div>
 
               {/* Invoice Toggle + Enforced Invoice Fields */}
-              <div className="pt-2 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#062F4A] dark:text-slate-200">
-                  <Receipt className="w-3.5 h-3.5 text-[#30649C] dark:text-[#60A5FA]" />
+              <div
+                className="pt-2.5 border-t space-y-2.5"
+                style={{ borderColor: 'var(--app-border)' }}
+              >
+                <div
+                  className="flex items-center gap-1.5 text-[11px] font-bold"
+                  style={{ color: 'var(--app-heading)' }}
+                >
+                  <Receipt
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: 'var(--app-primary)' }}
+                  />
                   <span>
                     {isEn ? 'Was an invoice issued to the captain?' : 'هل تم إصدار فاتورة للكابتن؟'}
                   </span>
@@ -1416,11 +1542,20 @@ export function NewInspectionTab({
                         setInvalidFields((p) => ({ ...p, invoiceNumber: false }));
                       }
                     }}
-                    className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                    className="min-h-[42px] px-2.5 rounded-xl border text-[11px] font-bold transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                    style={
                       !invoiceIssued && invoiceChoice === 'none'
-                        ? 'border-[#08734A] bg-[#08734A] text-white'
-                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
-                    }`}
+                        ? {
+                            borderColor: 'var(--app-success)',
+                            backgroundColor: 'var(--app-success)',
+                            color: '#FFFFFF',
+                          }
+                        : {
+                            borderColor: 'var(--app-border-strong)',
+                            backgroundColor: 'var(--app-input-bg)',
+                            color: 'var(--app-heading)',
+                          }
+                    }
                   >
                     {isEn ? 'No — Inspection Only' : 'لا — فحص فقط'}
                   </button>
@@ -1430,18 +1565,34 @@ export function NewInspectionTab({
                       triggerHaptic('select');
                       setInvoiceChoice('issued');
                     }}
-                    className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                    className="min-h-[42px] px-2.5 rounded-xl border text-[11px] font-bold transition-colors"
+                    style={
                       invoiceIssued
-                        ? 'border-[#30649C] bg-[#30649C] text-white'
-                        : 'border-slate-200 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200'
-                    }`}
+                        ? {
+                            borderColor: 'var(--app-primary)',
+                            backgroundColor: 'var(--app-primary)',
+                            color: 'var(--app-text-on-accent)',
+                          }
+                        : {
+                            borderColor: 'var(--app-border-strong)',
+                            backgroundColor: 'var(--app-input-bg)',
+                            color: 'var(--app-heading)',
+                          }
+                    }
                   >
                     {isEn ? 'Yes — Invoice Issued' : 'نعم — صدرت فاتورة'}
                   </button>
                 </div>
 
                 {hasAnyCenterService && (
-                  <p className="text-[11px] font-medium text-[#9A6B12] dark:text-[#FBBF24] bg-[#D9A441]/12 rounded-lg px-2.5 py-1.5 leading-snug">
+                  <p
+                    className="text-[11px] font-semibold rounded-xl px-3 py-2 leading-snug border"
+                    style={{
+                      color: 'var(--app-warning-text)',
+                      backgroundColor: 'var(--app-warning-soft)',
+                      borderColor: 'var(--app-warning-border)',
+                    }}
+                  >
                     {isEn
                       ? 'An invoice number is required whenever center services are performed.'
                       : 'إدخال رقم الفاتورة إلزامي طالما تم تنفيذ خدمات أو صيانة بالمركز.'}
@@ -1466,9 +1617,7 @@ export function NewInspectionTab({
                         }}
                         placeholder="INV-1042"
                         className={`${inputBaseClass} text-start tabular-nums ${
-                          invalidFields.invoiceNumber
-                            ? 'input-error-glow'
-                            : 'border-slate-300 dark:border-[#244861]'
+                          invalidFields.invoiceNumber ? 'input-error-glow' : ''
                         }`}
                       />
                     </div>
@@ -1484,7 +1633,7 @@ export function NewInspectionTab({
                         value={invoiceAmount}
                         onChange={(e) => setInvoiceAmount(e.target.value)}
                         placeholder="450"
-                        className={`${inputBaseClass} text-start tabular-nums border-slate-300 dark:border-[#244861]`}
+                        className={`${inputBaseClass} text-start tabular-nums`}
                       />
                     </div>
                   </div>
@@ -1512,12 +1661,30 @@ export function NewInspectionTab({
             <div className="p-3.5 grid grid-cols-3 gap-2">
               {(['fit', 'conditional', 'unfit'] as InspectionVerdict[]).map((value) => {
                 const active = verdict === value;
-                const activeClasses =
+                const activeStyle =
                   value === 'fit'
-                    ? 'bg-[#08734A] text-white border-[#08734A] btn-neon-emerald'
+                    ? {
+                        backgroundColor: 'var(--app-success)',
+                        borderColor: 'var(--app-success)',
+                        color: '#FFFFFF',
+                      }
                     : value === 'conditional'
-                      ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441] btn-neon-amber'
-                      : 'bg-[#B71919] text-white border-[#B71919] btn-neon-crimson';
+                      ? {
+                          backgroundColor: 'var(--app-warning-soft)',
+                          borderColor: 'var(--app-warning-border)',
+                          color: 'var(--app-warning-text)',
+                        }
+                      : {
+                          backgroundColor: 'var(--app-danger)',
+                          borderColor: 'var(--app-danger)',
+                          color: '#FFFFFF',
+                        };
+                const activeAnim =
+                  value === 'fit'
+                    ? 'btn-neon-emerald'
+                    : value === 'conditional'
+                      ? 'btn-neon-amber'
+                      : 'btn-neon-crimson';
                 return (
                   <button
                     key={value}
@@ -1527,11 +1694,18 @@ export function NewInspectionTab({
                       setVerdict(value);
                       if (invalidFields.verdict) setInvalidFields((p) => ({ ...p, verdict: false }));
                     }}
-                    className={`min-h-[42px] px-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap truncate ${
-                      active
-                        ? activeClasses
-                        : 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-slate-200 dark:border-[#244861] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
+                    className={`min-h-[44px] px-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap truncate active:scale-[0.97] ${
+                      active ? activeAnim : 'hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
+                    style={
+                      active
+                        ? activeStyle
+                        : {
+                            backgroundColor: 'var(--app-input-bg)',
+                            borderColor: 'var(--app-border-strong)',
+                            color: 'var(--app-heading)',
+                          }
+                    }
                   >
                     {value === 'fit' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
                     {value === 'conditional' && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
@@ -1548,11 +1722,19 @@ export function NewInspectionTab({
         <button
           type="submit"
           disabled={submitting}
-          className={`w-full min-h-[48px] px-4 rounded-xl text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 ${
-            completedSections === totalSections
-              ? 'bg-[#059669] hover:bg-[#047857] btn-neon-emerald'
-              : 'bg-[#0E64B5] hover:bg-[#0A5398] btn-neon-blue'
+          className={`w-full min-h-[48px] px-4 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 transition-all active:scale-[0.99] ${
+            completedSections === totalSections ? 'btn-neon-emerald' : 'btn-glow'
           }`}
+          style={{
+            backgroundColor:
+              completedSections === totalSections
+                ? 'var(--app-success)'
+                : 'var(--app-primary)',
+            color:
+              completedSections === totalSections
+                ? '#FFFFFF'
+                : 'var(--app-text-on-accent)',
+          }}
         >
           {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
           <span>{isEn ? 'Submit Inspection' : 'إرسال كشف الفحص'}</span>
@@ -1571,14 +1753,19 @@ export function NewInspectionTab({
               : `النسبة: ${activePopupItem.score ?? 90}% · اختيار متعدد للتنبيهات`
             : undefined
         }
-        maxWidthClass="sm:max-w-md"
+        maxWidthClass="max-w-lg"
         footer={
           activePopupItem ? (
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setCheckStatus(activePopupItem.key, 'pass')}
-                className="min-h-[44px] px-3 rounded-xl border border-[#08734A]/40 text-[#08734A] dark:text-[#34D399] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#08734A]/8 transition-colors"
+                className="min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90"
+                style={{
+                  borderColor: 'var(--app-success-border)',
+                  backgroundColor: 'var(--app-success-soft)',
+                  color: 'var(--app-success-text)',
+                }}
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isEn ? 'Mark Pass' : 'تحديد كسليم'}</span>
@@ -1586,7 +1773,11 @@ export function NewInspectionTab({
               <button
                 type="button"
                 onClick={() => setPopupCheckKey(null)}
-                className="min-h-[44px] px-3 rounded-xl bg-[#30649C] text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
+                className="min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center transition-opacity hover:opacity-95"
+                style={{
+                  backgroundColor: 'var(--app-primary)',
+                  color: 'var(--app-text-on-accent)',
+                }}
               >
                 {isEn ? 'Done' : 'تم — حفظ'}
               </button>
@@ -1604,22 +1795,39 @@ export function NewInspectionTab({
                     key={opt.id}
                     type="button"
                     onClick={() => togglePresetOption(activePopupItem.key, opt.id)}
-                    className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border text-start flex items-center gap-2.5 transition-colors ${
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-start flex items-center gap-2.5 transition-colors"
+                    style={
                       checked
-                        ? 'border-[#D9A441] bg-[#D9A441]/12 text-[#062F4A] dark:text-slate-100'
-                        : 'border-slate-200 dark:border-[#1D3A4F] bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                    }`}
+                        ? {
+                            borderColor: 'var(--app-warning-border)',
+                            backgroundColor: 'var(--app-warning-soft)',
+                            color: 'var(--app-heading)',
+                          }
+                        : {
+                            borderColor: 'var(--app-border)',
+                            backgroundColor: 'var(--app-input-bg)',
+                            color: 'var(--app-text)',
+                          }
+                    }
                   >
                     <span
-                      className={`w-5 h-5 rounded-md border inline-flex items-center justify-center shrink-0 transition-colors ${
+                      className="w-5 h-5 rounded-md border inline-flex items-center justify-center shrink-0 transition-colors"
+                      style={
                         checked
-                          ? 'bg-[#D9A441] border-[#D9A441] text-[#062F4A]'
-                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0D202E]'
-                      }`}
+                          ? {
+                              backgroundColor: 'var(--app-warning)',
+                              borderColor: 'var(--app-warning)',
+                              color: '#FFFFFF',
+                            }
+                          : {
+                              borderColor: 'var(--app-muted-2)',
+                              backgroundColor: 'var(--app-surface)',
+                            }
+                      }
                     >
                       {checked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
                     </span>
-                    <span className="text-xs font-medium leading-snug">
+                    <span className="text-xs font-semibold leading-snug">
                       {isEn ? opt.en : opt.ar}
                     </span>
                   </button>
@@ -1627,7 +1835,7 @@ export function NewInspectionTab({
               })}
             </div>
 
-            <div className="pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
+            <div className="pt-2.5 border-t" style={{ borderColor: 'var(--app-border)' }}>
               <label className={labelClass}>
                 {isEn ? 'Alert Note Text' : 'نص التنبيه'}
               </label>
@@ -1636,7 +1844,7 @@ export function NewInspectionTab({
                 value={activePopupItem.note}
                 onChange={(e) => updateInlineCheckNote(activePopupItem.key, e.target.value)}
                 placeholder={isEn ? 'Type custom remark...' : 'اكتب أو عدّل نص التنبيه...'}
-                className={`${inputBaseClass} border-slate-300 dark:border-[#244861]`}
+                className={inputBaseClass}
               />
             </div>
           </div>

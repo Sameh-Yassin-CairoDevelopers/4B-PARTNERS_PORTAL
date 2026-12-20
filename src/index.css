@@ -30,29 +30,53 @@
   --safe-top: env(safe-area-inset-top, 0px);
 
   --app-bg: #F3F7FC;
-  --app-shell-bg: #E6EFF8;
+  --app-shell-bg: #E4EDF7;
   --app-surface: #FFFFFF;
   --app-surface-elevated: #FFFFFF;
   --app-surface-2: #EEF3F9;
+  --app-input-bg: #F6F9FD;
+  --app-input-border: #CBD5E1;
   --app-heading: #0E1A2B;
-  --app-text: #0E1A2B;
-  --app-muted: #5F6C80;
+  --app-text: #162438;
+  --app-muted: #5A6A80;
+  --app-muted-2: #7A899E;
+
   --app-primary: #2563EB;
   --app-primary-hover: #1D4ED8;
+  --app-primary-soft: rgba(37, 99, 235, 0.10);
+  --app-primary-border: rgba(37, 99, 235, 0.30);
   --app-text-on-accent: #FFFFFF;
-  --app-gold: #F97316;
+
+  --app-gold: #EA580C;
   --app-turquoise: #0891B2;
-  --app-border: #E2E8F0;
-  --app-border-strong: #CBD5E1;
-  --app-hover: #F8FAFC;
-  --app-success: #16A34A;
+  --app-accent-soft: rgba(8, 145, 178, 0.10);
+
+  --app-border: #DDE5F0;
+  --app-border-strong: #C3D0E0;
+  --app-hover: #EDF3FA;
+
+  --app-success: #15803D;
+  --app-success-soft: rgba(22, 163, 74, 0.10);
+  --app-success-border: rgba(22, 163, 74, 0.38);
+  --app-success-text: #14532D;
+
+  --app-warning: #B45309;
+  --app-warning-soft: rgba(245, 158, 11, 0.12);
+  --app-warning-border: rgba(217, 119, 6, 0.42);
+  --app-warning-text: #78350F;
+
   --app-danger: #DC2626;
+  --app-danger-soft: rgba(220, 38, 38, 0.10);
+  --app-danger-border: rgba(220, 38, 38, 0.35);
+  --app-danger-text: #7F1D1D;
+
   --card-done-bg: #ECFDF5;
-  --card-done-border: rgba(22, 163, 74, 0.45);
+  --card-done-border: rgba(22, 163, 74, 0.48);
+  --app-card-shadow: 0 2px 10px -2px rgba(15, 38, 68, 0.06);
 
   --topbar-bg: #1D426E;
   --topbar-text: #FFFFFF;
-  --topbar-muted: rgba(226, 238, 252, 0.78);
+  --topbar-muted: rgba(226, 238, 252, 0.80);
   --topbar-border: rgba(255, 255, 255, 0.14);
   --topbar-shadow: 0 4px 18px rgba(15, 38, 68, 0.18);
   --topbar-btn-bg: #2563EB;
@@ -61,7 +85,7 @@
 
   --sidebar-bg: #FFFFFF;
   --sidebar-text: #0E1A2B;
-  --sidebar-muted: #64748B;
+  --sidebar-muted: #5F6E82;
   --sidebar-border: #E2E8F0;
   --sidebar-hover: #F1F5F9;
   --sidebar-active-bg: #2563EB;
@@ -77,32 +101,32 @@
   --sidebar-account-color: #0F5288;
 
   --nav-bar-bg: #1D4675;
-  --nav-bar-border: rgba(56, 189, 248, 0.28);
-  --nav-bar-shadow: 0 12px 30px rgba(16, 40, 71, 0.34);
+  --nav-bar-border: rgba(56, 189, 248, 0.30);
+  --nav-bar-shadow: 0 12px 30px rgba(16, 40, 71, 0.32);
   --nav-active-bg: #FFFFFF;
-  --nav-active-icon: #F97316;
-  --nav-active-glow: 0 8px 22px rgba(249, 115, 22, 0.42);
+  --nav-active-icon: #EA580C;
+  --nav-active-glow: 0 8px 22px rgba(249, 115, 22, 0.40);
   --nav-label-inactive: rgba(255, 255, 255, 0.78);
   --nav-label-active: #FFFFFF;
 
   --tab-bar-bg: #1D4675;
-  --tab-bar-border: rgba(56, 189, 248, 0.28);
+  --tab-bar-border: rgba(56, 189, 248, 0.30);
   --tab-bar-shadow: 0 8px 22px rgba(16, 40, 71, 0.22);
   --tab-active-bg: #FFFFFF;
-  --tab-active-icon: #F97316;
+  --tab-active-icon: #EA580C;
   --tab-active-pill-text: #0E1A2B;
   --tab-active-glow: 0 6px 18px rgba(249, 115, 22, 0.36);
   --tab-active-text: #FFFFFF;
-  --tab-inactive-text: rgba(255, 255, 255, 0.76);
-  --tab-disabled-text: rgba(255, 255, 255, 0.34);
+  --tab-inactive-text: rgba(255, 255, 255, 0.80);
+  --tab-disabled-text: rgba(255, 255, 255, 0.36);
 
   --sheet-backdrop: rgba(15, 38, 68, 0.55);
   --sheet-bg: #FFFFFF;
-  --sheet-header-bg: #F8FAFC;
-  --sheet-footer-bg: #F1F5F9;
-  --sheet-border: #E2E8F0;
+  --sheet-header-bg: #F6F9FD;
+  --sheet-footer-bg: #EEF3F9;
+  --sheet-border: #DDE5F0;
 
-  --toast-success-bg: #16A34A;
+  --toast-success-bg: #15803D;
   --toast-success-border: rgba(22, 163, 74, 0.85);
   --toast-error-bg: #DC2626;
   --toast-error-border: rgba(220, 38, 38, 0.85);
@@ -127,21 +151,45 @@
   --app-surface: #112234;
   --app-surface-elevated: #162B42;
   --app-surface-2: #1A324D;
+  --app-input-bg: #0C1A29;
+  --app-input-border: #2B4A6E;
   --app-heading: #F1F5F9;
   --app-text: #E2E8F0;
   --app-muted: #9FB1C6;
+  --app-muted-2: #768DA8;
+
   --app-primary: #3B82F6;
   --app-primary-hover: #2563EB;
+  --app-primary-soft: rgba(59, 130, 246, 0.16);
+  --app-primary-border: rgba(59, 130, 246, 0.38);
   --app-text-on-accent: #FFFFFF;
+
   --app-gold: #F97316;
   --app-turquoise: #22D3EE;
+  --app-accent-soft: rgba(34, 211, 238, 0.14);
+
   --app-border: #213B58;
   --app-border-strong: #32547B;
   --app-hover: #19314A;
+
   --app-success: #22C55E;
+  --app-success-soft: rgba(34, 197, 94, 0.14);
+  --app-success-border: rgba(52, 211, 153, 0.42);
+  --app-success-text: #86EFAC;
+
+  --app-warning: #F59E0B;
+  --app-warning-soft: rgba(245, 158, 11, 0.16);
+  --app-warning-border: rgba(251, 191, 36, 0.42);
+  --app-warning-text: #FDE68A;
+
   --app-danger: #EF4444;
+  --app-danger-soft: rgba(239, 68, 68, 0.16);
+  --app-danger-border: rgba(248, 113, 113, 0.42);
+  --app-danger-text: #FCA5A5;
+
   --card-done-bg: #0C2920;
   --card-done-border: rgba(52, 211, 153, 0.48);
+  --app-card-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 
   --topbar-bg: #102238;
   --topbar-text: #F8FAFC;
@@ -175,7 +223,7 @@
   --nav-active-bg: #FFFFFF;
   --nav-active-icon: #F97316;
   --nav-active-glow: 0 8px 24px rgba(249, 115, 22, 0.48);
-  --nav-label-inactive: rgba(255, 255, 255, 0.72);
+  --nav-label-inactive: rgba(255, 255, 255, 0.74);
   --nav-label-active: #FFFFFF;
 
   --tab-bar-bg: #152D47;
@@ -186,8 +234,8 @@
   --tab-active-pill-text: #0E1A2B;
   --tab-active-glow: 0 6px 20px rgba(249, 115, 22, 0.42);
   --tab-active-text: #FFFFFF;
-  --tab-inactive-text: rgba(255, 255, 255, 0.72);
-  --tab-disabled-text: rgba(255, 255, 255, 0.32);
+  --tab-inactive-text: rgba(255, 255, 255, 0.76);
+  --tab-disabled-text: rgba(255, 255, 255, 0.34);
 
   --sheet-backdrop: rgba(0, 0, 0, 0.75);
   --sheet-bg: #112234;
@@ -210,52 +258,76 @@
 }
 
 /* =========================================================
-   THEME 3: ملكي فرعوني — التصميم البردي (Pharaonic Royal Papyrus & Turquoise)
+   THEME 3: ملكي فرعوني — بردي ولازوردي وفيروزي وذهب ملكي
+   Academic Egyptian Palette: Papyrus Linen · Lapis Navy · Nile Turquoise · Royal Gold · Malachite
    ========================================================= */
 [data-theme="pharaonic"] {
   color-scheme: light;
-  --app-bg: #F4D7A2;            /* desert-sand / papyrus */
-  --app-shell-bg: #E7C68B;
-  --app-surface: #FCF1DA;       /* bright warm papyrus ivory */
-  --app-surface-elevated: #FFF8E9;
-  --app-surface-2: #EED4A2;     /* muted sand surface */
-  --app-heading: #062F4A;       /* royal-navy */
-  --app-text: #092F4A;          /* dark-text */
-  --app-muted: #53677A;         /* muted-text */
+  --app-bg: #F3E4C5;            /* soft sunlit papyrus canvas (softer & more refined) */
+  --app-shell-bg: #E6CE9D;      /* warm sandstone frame */
+  --app-surface: #FFF9EC;       /* bright limestone ivory card */
+  --app-surface-elevated: #FFFDF7;
+  --app-surface-2: #F0DFB8;     /* woven linen inset */
+  --app-input-bg: #FFFDF7;
+  --app-input-border: rgba(11, 114, 133, 0.32);
+  --app-heading: #062F4A;       /* royal lapis navy */
+  --app-text: #0C3147;          /* deep Nile ink */
+  --app-muted: #506170;         /* balanced stone slate */
+  --app-muted-2: #6E7B85;
   --app-text-on-accent: #FFFDF7;
-  --app-primary: #0B7285;       /* pharaonic deep turquoise-blue */
+
+  --app-primary: #0B7285;       /* authentic pharaonic turquoise-lapis */
   --app-primary-hover: #062F4A;
-  --app-navy-deep: #03263B;     /* deep-navy */
-  --app-gold: #D9A441;          /* royal-gold */
-  --app-turquoise: #0D9488;     /* pharaonic turquoise */
-  --app-border: rgba(217, 164, 65, 0.48);
-  --app-border-strong: rgba(13, 148, 136, 0.55);
-  --app-hover: #F5E0B8;
-  --app-success: #08734A;       /* egyptian-green */
-  --app-danger: #B71919;        /* pharaoh-red */
-  --app-amber: #B45309;
-  --card-done-bg: #E4F3DC;
-  --card-done-border: rgba(8, 115, 74, 0.58);
+  --app-primary-soft: rgba(11, 114, 133, 0.11);
+  --app-primary-border: rgba(11, 114, 133, 0.34);
 
-  --topbar-bg: #03263B;         /* deep royal navy breaks sand monotony */
+  --app-navy-deep: #03263B;
+  --app-gold: #C8932E;          /* burnished temple gold */
+  --app-turquoise: #0D9488;     /* Nile turquoise */
+  --app-accent-soft: rgba(200, 147, 46, 0.14);
+
+  --app-border: rgba(182, 134, 48, 0.34);
+  --app-border-strong: rgba(11, 114, 133, 0.45);
+  --app-hover: #F5E6C4;
+
+  --app-success: #08734A;       /* Egyptian malachite green */
+  --app-success-soft: rgba(8, 115, 74, 0.11);
+  --app-success-border: rgba(8, 115, 74, 0.44);
+  --app-success-text: #064E32;
+
+  --app-warning: #A16207;       /* ochre gold */
+  --app-warning-soft: rgba(200, 147, 46, 0.15);
+  --app-warning-border: rgba(180, 122, 24, 0.46);
+  --app-warning-text: #713F12;
+
+  --app-danger: #B71919;        /* carnelian red */
+  --app-danger-soft: rgba(183, 25, 25, 0.10);
+  --app-danger-border: rgba(183, 25, 25, 0.38);
+  --app-danger-text: #7F1D1D;
+
+  --card-done-bg: #E4F2DD;
+  --card-done-border: rgba(8, 115, 74, 0.52);
+  --app-card-shadow: 0 3px 12px -3px rgba(6, 47, 74, 0.08);
+
+  --topbar-bg: #03263B;
   --topbar-text: #FFFDF7;
-  --topbar-muted: rgba(249, 231, 197, 0.78);
-  --topbar-border: rgba(217, 164, 65, 0.42);
+  --topbar-muted: rgba(249, 231, 197, 0.80);
+  --topbar-border: rgba(217, 164, 65, 0.44);
   --topbar-shadow: 0 6px 22px rgba(3, 38, 59, 0.24);
-  --topbar-btn-bg: #0D9488;     /* pharaonic turquoise CTA in header */
-  --topbar-btn-hover: #0F766E;
-  --topbar-btn-text: #FFFDF7;
+  --topbar-btn-bg: #D9A441;
+  --topbar-btn-hover: #C28D2C;
+  --topbar-btn-text: #03263B;
 
-  --sidebar-bg: #EAD19E;        /* woven papyrus sandstone matches Pharaonic palette */
+  --sidebar-bg: #EAD4A6;
   --sidebar-text: #062F4A;
-  --sidebar-muted: #475E73;
-  --sidebar-border: rgba(217, 164, 65, 0.65);
-  --sidebar-hover: rgba(13, 148, 136, 0.12);
-  --sidebar-active-bg: #0D9488; /* turquoise active tab */
+  --sidebar-muted: #4A5B6B;
+  --sidebar-border: rgba(182, 134, 48, 0.42);
+  --sidebar-hover: rgba(11, 114, 133, 0.10);
+  --sidebar-active-bg: #0B7285;
   --sidebar-active-text: #FFFDF7;
-  --sidebar-active-shadow: 0 4px 18px rgba(13, 148, 136, 0.36);
-  --sidebar-btn-bg: rgba(255, 250, 238, 0.78);
-  --sidebar-btn-border: rgba(217, 164, 65, 0.65);
+  --sidebar-active-shadow: 0 4px 18px rgba(11, 114, 133, 0.36);
+  --sidebar-btn-bg: rgba(255, 249, 236, 0.80);
+  --sidebar-btn-border: rgba(182, 134, 48, 0.45);
   --sidebar-logout-bg: rgba(183, 25, 25, 0.10);
   --sidebar-logout-text: #991B1B;
   --sidebar-logout-border: rgba(183, 25, 25, 0.35);
@@ -263,48 +335,48 @@
   --sidebar-theme-color: #8A4A0B;
   --sidebar-account-color: #0B7285;
 
-  --nav-bar-bg: #05444E;        /* deep pharaonic turquoise-teal bottom dock */
-  --nav-bar-border: rgba(45, 212, 191, 0.40);
-  --nav-bar-shadow: 0 12px 32px rgba(3, 38, 59, 0.40);
-  --nav-active-bg: #D9A441;
+  --nav-bar-bg: #043B47;        /* deep lapis-turquoise dock */
+  --nav-bar-border: rgba(217, 164, 65, 0.46);
+  --nav-bar-shadow: 0 12px 32px rgba(3, 38, 59, 0.38);
+  --nav-active-bg: #E0AE46;
   --nav-active-icon: #03263B;
-  --nav-active-glow: 0 6px 22px rgba(217, 164, 65, 0.56);
-  --nav-label-inactive: rgba(252, 240, 216, 0.76);
+  --nav-active-glow: 0 6px 22px rgba(217, 164, 65, 0.54);
+  --nav-label-inactive: rgba(252, 240, 216, 0.78);
   --nav-label-active: #F5CE75;
 
-  --tab-bar-bg: #05444E;
-  --tab-bar-border: rgba(45, 212, 191, 0.40);
-  --tab-bar-shadow: 0 10px 26px rgba(3, 38, 59, 0.30);
-  --tab-active-bg: #D9A441;
+  --tab-bar-bg: #043B47;
+  --tab-bar-border: rgba(217, 164, 65, 0.42);
+  --tab-bar-shadow: 0 10px 26px rgba(3, 38, 59, 0.28);
+  --tab-active-bg: #E0AE46;
   --tab-active-icon: #03263B;
   --tab-active-pill-text: #03263B;
-  --tab-active-glow: 0 6px 18px rgba(217, 164, 65, 0.48);
+  --tab-active-glow: 0 6px 20px rgba(217, 164, 65, 0.48);
   --tab-active-text: #F5CE75;
-  --tab-inactive-text: rgba(252, 240, 216, 0.76);
-  --tab-disabled-text: rgba(252, 240, 216, 0.34);
+  --tab-inactive-text: rgba(252, 240, 216, 0.80);
+  --tab-disabled-text: rgba(252, 240, 216, 0.36);
 
-  --sheet-backdrop: rgba(3, 38, 59, 0.60);
-  --sheet-bg: #FCF1DA;
-  --sheet-header-bg: #F3DCAC;
-  --sheet-footer-bg: #EED4A2;
-  --sheet-border: rgba(217, 164, 65, 0.55);
+  --sheet-backdrop: rgba(3, 38, 59, 0.58);
+  --sheet-bg: #FFF9EC;
+  --sheet-header-bg: #F3E0B8;
+  --sheet-footer-bg: #EED7A6;
+  --sheet-border: rgba(182, 134, 48, 0.44);
 
   --toast-success-bg: #08734A;
   --toast-success-border: rgba(217, 164, 65, 0.65);
   --toast-error-bg: #B71919;
   --toast-error-border: rgba(217, 164, 65, 0.55);
 
-  --primary-glow: 0 6px 22px rgba(13, 148, 136, 0.34);
+  --primary-glow: 0 6px 22px rgba(11, 114, 133, 0.34);
   --error-glow: 0 0 0 3px rgba(183, 25, 25, 0.22), 0 4px 16px rgba(183, 25, 25, 0.28);
   --success-glow: 0 8px 24px rgba(8, 115, 74, 0.36);
 
   --scroll-track: rgba(6, 47, 74, 0.08);
-  --scroll-thumb: rgba(13, 148, 136, 0.40);
+  --scroll-thumb: rgba(11, 114, 133, 0.38);
   --scroll-thumb-hover: rgba(6, 47, 74, 0.65);
 }
 
 /* =========================================================
-   THEME 4: ملكي أوروبي (Crest LDN Dark — #0D1B2A / #1B263B / #D4AF37)
+   THEME 4: ملكي أوروبي (Crest European Dark — Obsidian Navy & Burnished Gold)
    ========================================================= */
 [data-theme="crest_dark"] {
   color-scheme: dark;
@@ -313,21 +385,45 @@
   --app-surface: #132235;
   --app-surface-elevated: #1B263B;
   --app-surface-2: #1E2E47;
+  --app-input-bg: #0E1B2B;
+  --app-input-border: rgba(212, 175, 55, 0.32);
   --app-heading: #F5F1E6;
   --app-text: #EFEAD9;
   --app-muted: #A6B2C4;
+  --app-muted-2: #7E8DA3;
+
   --app-primary: #D4AF37;
   --app-primary-hover: #E0BE4F;
+  --app-primary-soft: rgba(212, 175, 55, 0.16);
+  --app-primary-border: rgba(212, 175, 55, 0.42);
   --app-text-on-accent: #0D1B2A;
+
   --app-gold: #D4AF37;
   --app-turquoise: #38BDF8;
-  --app-border: rgba(212, 175, 55, 0.26);
-  --app-border-strong: rgba(212, 175, 55, 0.62);
+  --app-accent-soft: rgba(212, 175, 55, 0.14);
+
+  --app-border: rgba(212, 175, 55, 0.24);
+  --app-border-strong: rgba(212, 175, 55, 0.56);
   --app-hover: #1E2E47;
+
   --app-success: #22A06B;
+  --app-success-soft: rgba(34, 160, 107, 0.16);
+  --app-success-border: rgba(52, 211, 153, 0.42);
+  --app-success-text: #6EE7B7;
+
+  --app-warning: #D4AF37;
+  --app-warning-soft: rgba(212, 175, 55, 0.16);
+  --app-warning-border: rgba(212, 175, 55, 0.44);
+  --app-warning-text: #FDE68A;
+
   --app-danger: #DC4B4B;
+  --app-danger-soft: rgba(220, 75, 75, 0.16);
+  --app-danger-border: rgba(248, 113, 113, 0.42);
+  --app-danger-text: #FECACA;
+
   --card-done-bg: #0E2B25;
   --card-done-border: rgba(34, 160, 107, 0.52);
+  --app-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
 
   --topbar-bg: #091420;
   --topbar-text: #F5F1E6;
@@ -361,7 +457,7 @@
   --nav-active-bg: #D4AF37;
   --nav-active-icon: #0D1B2A;
   --nav-active-glow: 0 6px 24px rgba(212, 175, 55, 0.52);
-  --nav-label-inactive: rgba(245, 241, 230, 0.68);
+  --nav-label-inactive: rgba(245, 241, 230, 0.72);
   --nav-label-active: #D4AF37;
 
   --tab-bar-bg: #132033;
@@ -372,8 +468,8 @@
   --tab-active-pill-text: #0D1B2A;
   --tab-active-glow: 0 6px 20px rgba(212, 175, 55, 0.46);
   --tab-active-text: #D4AF37;
-  --tab-inactive-text: rgba(245, 241, 230, 0.70);
-  --tab-disabled-text: rgba(245, 241, 230, 0.32);
+  --tab-inactive-text: rgba(245, 241, 230, 0.74);
+  --tab-disabled-text: rgba(245, 241, 230, 0.34);
 
   --sheet-backdrop: rgba(4, 10, 18, 0.78);
   --sheet-bg: #132235;
@@ -396,34 +492,58 @@
 }
 
 /* =========================================================
-   THEME 5: عاجي ملكي (Crest Champagne Cream — #F5F1E6 / #0D1B2A / #D4AF37)
+   THEME 5: عاجي ملكي (Crest Champagne Cream — Ivory · Obsidian Navy · Gold)
    ========================================================= */
 [data-theme="crest_cream"] {
   color-scheme: light;
   --app-bg: #F5F1E6;
-  --app-shell-bg: #EBE4D3;
+  --app-shell-bg: #E8E0CE;
   --app-surface: #FFFDF8;
   --app-surface-elevated: #FFFFFF;
-  --app-surface-2: #EDE6D6;
+  --app-surface-2: #EDE5D4;
+  --app-input-bg: #FFFDF8;
+  --app-input-border: rgba(27, 38, 59, 0.24);
   --app-heading: #0D1B2A;
   --app-text: #1B263B;
-  --app-muted: #5C6573;
+  --app-muted: #586270;
+  --app-muted-2: #76808E;
+
   --app-primary: #1B263B;
   --app-primary-hover: #0D1B2A;
+  --app-primary-soft: rgba(27, 38, 59, 0.09);
+  --app-primary-border: rgba(27, 38, 59, 0.28);
   --app-text-on-accent: #F5F1E6;
-  --app-gold: #C49A2C;
-  --app-turquoise: #0D9488;
-  --app-border: rgba(27, 38, 59, 0.14);
-  --app-border-strong: rgba(212, 175, 55, 0.70);
-  --app-hover: #F2ECE0;
+
+  --app-gold: #B88B20;
+  --app-turquoise: #0D7A72;
+  --app-accent-soft: rgba(184, 139, 32, 0.13);
+
+  --app-border: rgba(27, 38, 59, 0.15);
+  --app-border-strong: rgba(184, 139, 32, 0.60);
+  --app-hover: #F0E9DA;
+
   --app-success: #1F8B55;
+  --app-success-soft: rgba(31, 139, 85, 0.10);
+  --app-success-border: rgba(31, 139, 85, 0.42);
+  --app-success-text: #0F5132;
+
+  --app-warning: #9A6B12;
+  --app-warning-soft: rgba(184, 139, 32, 0.13);
+  --app-warning-border: rgba(184, 139, 32, 0.45);
+  --app-warning-text: #6E4A08;
+
   --app-danger: #B5302F;
+  --app-danger-soft: rgba(181, 48, 47, 0.10);
+  --app-danger-border: rgba(181, 48, 47, 0.36);
+  --app-danger-text: #7A1A1A;
+
   --card-done-bg: #EAF4E4;
   --card-done-border: rgba(31, 139, 85, 0.50);
+  --app-card-shadow: 0 2px 10px -2px rgba(13, 27, 42, 0.06);
 
   --topbar-bg: #0D1B2A;
   --topbar-text: #F5F1E6;
-  --topbar-muted: rgba(245, 241, 230, 0.76);
+  --topbar-muted: rgba(245, 241, 230, 0.78);
   --topbar-border: rgba(212, 175, 55, 0.35);
   --topbar-shadow: 0 6px 20px rgba(13, 27, 42, 0.20);
   --topbar-btn-bg: #C49A2C;
@@ -453,7 +573,7 @@
   --nav-active-bg: #D4AF37;
   --nav-active-icon: #0D1B2A;
   --nav-active-glow: 0 6px 22px rgba(212, 175, 55, 0.48);
-  --nav-label-inactive: rgba(245, 241, 230, 0.74);
+  --nav-label-inactive: rgba(245, 241, 230, 0.76);
   --nav-label-active: #D4AF37;
 
   --tab-bar-bg: #182C42;
@@ -464,13 +584,13 @@
   --tab-active-pill-text: #0D1B2A;
   --tab-active-glow: 0 6px 18px rgba(212, 175, 55, 0.44);
   --tab-active-text: #D4AF37;
-  --tab-inactive-text: rgba(245, 241, 230, 0.74);
-  --tab-disabled-text: rgba(245, 241, 230, 0.34);
+  --tab-inactive-text: rgba(245, 241, 230, 0.78);
+  --tab-disabled-text: rgba(245, 241, 230, 0.36);
 
   --sheet-backdrop: rgba(13, 27, 42, 0.58);
   --sheet-bg: #FFFDF8;
   --sheet-header-bg: #F3ECE0;
-  --sheet-footer-bg: #EDE6D6;
+  --sheet-footer-bg: #EDE5D4;
   --sheet-border: rgba(27, 38, 59, 0.16);
 
   --toast-success-bg: #1F8B55;
@@ -497,21 +617,45 @@
   --app-surface: #0D2621;
   --app-surface-elevated: #12332C;
   --app-surface-2: #153A32;
+  --app-input-bg: #091E1A;
+  --app-input-border: rgba(45, 212, 191, 0.28);
   --app-heading: #ECFDF5;
   --app-text: #D9F5EA;
   --app-muted: #8EB8AA;
+  --app-muted-2: #669486;
+
   --app-primary: #10B981;
   --app-primary-hover: #059669;
+  --app-primary-soft: rgba(16, 185, 129, 0.16);
+  --app-primary-border: rgba(16, 185, 129, 0.42);
   --app-text-on-accent: #04100E;
+
   --app-gold: #E5B94C;
   --app-turquoise: #2DD4BF;
+  --app-accent-soft: rgba(45, 212, 191, 0.14);
+
   --app-border: rgba(16, 185, 129, 0.22);
-  --app-border-strong: rgba(229, 185, 76, 0.55);
+  --app-border-strong: rgba(229, 185, 76, 0.52);
   --app-hover: #153A32;
+
   --app-success: #10B981;
+  --app-success-soft: rgba(16, 185, 129, 0.16);
+  --app-success-border: rgba(52, 211, 153, 0.44);
+  --app-success-text: #6EE7B7;
+
+  --app-warning: #E5B94C;
+  --app-warning-soft: rgba(229, 185, 76, 0.16);
+  --app-warning-border: rgba(229, 185, 76, 0.44);
+  --app-warning-text: #FDE68A;
+
   --app-danger: #EF4444;
+  --app-danger-soft: rgba(239, 68, 68, 0.16);
+  --app-danger-border: rgba(248, 113, 113, 0.42);
+  --app-danger-text: #FECACA;
+
   --card-done-bg: #0F342A;
   --card-done-border: rgba(16, 185, 129, 0.58);
+  --app-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
 
   --topbar-bg: #041411;
   --topbar-text: #ECFDF5;
@@ -545,7 +689,7 @@
   --nav-active-bg: #E5B94C;
   --nav-active-icon: #071916;
   --nav-active-glow: 0 6px 24px rgba(229, 185, 76, 0.52);
-  --nav-label-inactive: rgba(236, 253, 245, 0.72);
+  --nav-label-inactive: rgba(236, 253, 245, 0.74);
   --nav-label-active: #E5B94C;
 
   --tab-bar-bg: #0A2520;
@@ -556,8 +700,8 @@
   --tab-active-pill-text: #071916;
   --tab-active-glow: 0 6px 20px rgba(229, 185, 76, 0.46);
   --tab-active-text: #E5B94C;
-  --tab-inactive-text: rgba(236, 253, 245, 0.72);
-  --tab-disabled-text: rgba(236, 253, 245, 0.32);
+  --tab-inactive-text: rgba(236, 253, 245, 0.76);
+  --tab-disabled-text: rgba(236, 253, 245, 0.34);
 
   --sheet-backdrop: rgba(2, 12, 10, 0.78);
   --sheet-bg: #0D2621;
@@ -580,7 +724,44 @@
 }
 
 /* =========================================================
-   Semantic Surface / Text / Border Mapping across ALL 6 Themes
+   Unified Theme-Native Component Primitives (Zero Split-Brain)
+   ========================================================= */
+.app-card {
+  background-color: var(--app-surface);
+  border: 1.5px solid var(--app-border);
+  box-shadow: var(--app-card-shadow);
+  color: var(--app-text);
+}
+
+.app-card-subtle {
+  background-color: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+
+.app-input {
+  background-color: var(--app-input-bg);
+  border: 1px solid var(--app-input-border);
+  color: var(--app-heading);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.app-input::placeholder {
+  color: var(--app-muted-2);
+}
+.app-input:focus {
+  outline: none;
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 3px var(--app-primary-soft);
+}
+
+.app-divider {
+  border-color: var(--app-border);
+}
+
+/* =========================================================
+   Comprehensive Semantic Surface / Text / Border Mapping
+   Ensures legacy utility classes inside Admin/shared tabs
+   stay harmonious across ALL 6 themes (without breaking buttons)
    ========================================================= */
 [data-theme="pharaonic"] .bg-white,
 [data-theme="pharaonic"] .bg-white\/95,
@@ -599,10 +780,11 @@
 [data-theme="crest_cream"] .bg-\[\#F7F9FC\],
 [data-theme="crest_cream"] .bg-\[\#EBF0F5\],
 [data-theme="crest_cream"] .bg-\[\#EAF1F8\] {
-  background-color: var(--app-bg);
+  background-color: var(--app-input-bg);
 }
 
 [data-theme="pharaonic"] .bg-slate-50,
+[data-theme="pharaonic"] .bg-slate-50\/70,
 [data-theme="pharaonic"] .bg-slate-50\/80,
 [data-theme="pharaonic"] .bg-slate-50\/90,
 [data-theme="pharaonic"] .bg-slate-100,
@@ -610,6 +792,7 @@
 [data-theme="pharaonic"] .bg-slate-100\/90,
 [data-theme="pharaonic"] .bg-slate-200\/70,
 [data-theme="crest_cream"] .bg-slate-50,
+[data-theme="crest_cream"] .bg-slate-50\/70,
 [data-theme="crest_cream"] .bg-slate-50\/80,
 [data-theme="crest_cream"] .bg-slate-50\/90,
 [data-theme="crest_cream"] .bg-slate-100,
@@ -619,11 +802,13 @@
   background-color: var(--app-surface-2);
 }
 
+[data-theme="pharaonic"] .border-slate-100,
 [data-theme="pharaonic"] .border-slate-200,
 [data-theme="pharaonic"] .border-slate-200\/80,
 [data-theme="pharaonic"] .border-slate-200\/90,
 [data-theme="pharaonic"] .border-slate-300,
 [data-theme="pharaonic"] .border-\[\#E5EAF0\],
+[data-theme="crest_cream"] .border-slate-100,
 [data-theme="crest_cream"] .border-slate-200,
 [data-theme="crest_cream"] .border-slate-200\/80,
 [data-theme="crest_cream"] .border-slate-200\/90,
@@ -633,8 +818,10 @@
 }
 
 [data-theme="pharaonic"] .divide-slate-200 > :not(:first-child),
+[data-theme="pharaonic"] .divide-slate-200\/80 > :not(:first-child),
 [data-theme="pharaonic"] .divide-slate-100 > :not(:first-child),
 [data-theme="crest_cream"] .divide-slate-200 > :not(:first-child),
+[data-theme="crest_cream"] .divide-slate-200\/80 > :not(:first-child),
 [data-theme="crest_cream"] .divide-slate-100 > :not(:first-child) {
   border-color: var(--app-border);
 }
@@ -648,28 +835,37 @@
 
 [data-theme="pharaonic"] .text-slate-500,
 [data-theme="pharaonic"] .text-slate-600,
+[data-theme="pharaonic"] .text-slate-700,
 [data-theme="pharaonic"] .text-\[\#6B7587\],
 [data-theme="crest_cream"] .text-slate-500,
 [data-theme="crest_cream"] .text-slate-600,
+[data-theme="crest_cream"] .text-slate-700,
 [data-theme="crest_cream"] .text-\[\#6B7587\] {
   color: var(--app-muted);
 }
 
+[data-theme="pharaonic"] .text-\[\#0E64B5\],
+[data-theme="pharaonic"] .text-\[\#07558B\],
+[data-theme="pharaonic"] .text-\[\#30649C\],
+[data-theme="crest_cream"] .text-\[\#0E64B5\],
+[data-theme="crest_cream"] .text-\[\#07558B\],
+[data-theme="crest_cream"] .text-\[\#30649C\] {
+  color: var(--app-primary);
+}
+
 [data-theme="pharaonic"] .hover\:bg-slate-50:hover,
 [data-theme="pharaonic"] .hover\:bg-slate-100:hover,
+[data-theme="pharaonic"] .hover\:bg-slate-200:hover,
 [data-theme="crest_cream"] .hover\:bg-slate-50:hover,
-[data-theme="crest_cream"] .hover\:bg-slate-100:hover {
+[data-theme="crest_cream"] .hover\:bg-slate-100:hover,
+[data-theme="crest_cream"] .hover\:bg-slate-200:hover {
   background-color: var(--app-hover);
 }
 
 [data-theme="pharaonic"] .bg-\[\#30649C\],
 [data-theme="pharaonic"] .bg-\[\#062F4A\],
 [data-theme="pharaonic"] .bg-\[\#07558B\],
-[data-theme="pharaonic"] .bg-\[\#0E64B5\] {
-  background-color: var(--app-primary);
-  color: var(--app-text-on-accent);
-}
-
+[data-theme="pharaonic"] .bg-\[\#0E64B5\],
 [data-theme="crest_cream"] .bg-\[\#30649C\],
 [data-theme="crest_cream"] .bg-\[\#062F4A\],
 [data-theme="crest_cream"] .bg-\[\#07558B\],
@@ -700,7 +896,7 @@
 [data-theme="nile_emerald"] .dark\:bg-\[\#07111C\],
 [data-theme="nile_emerald"] .dark\:bg-\[\#081520\],
 [data-theme="nile_emerald"] .dark\:bg-\[\#040B11\] {
-  background-color: var(--app-bg);
+  background-color: var(--app-input-bg);
 }
 
 [data-theme="crest_dark"] .dark\:bg-\[\#132C3E\],
@@ -714,22 +910,28 @@
   background-color: var(--app-surface-2);
 }
 
+[data-theme="crest_dark"] .dark\:border-\[\#173042\],
 [data-theme="crest_dark"] .dark\:border-\[\#1D3A4F\],
 [data-theme="crest_dark"] .dark\:border-\[\#233E5C\],
 [data-theme="crest_dark"] .dark\:border-\[\#244861\],
+[data-theme="crest_dark"] .dark\:divide-\[\#173042\] > :not(:first-child),
 [data-theme="crest_dark"] .dark\:divide-\[\#1D3A4F\] > :not(:first-child),
 [data-theme="crest_dark"] .dark\:divide-\[\#233E5C\] > :not(:first-child),
+[data-theme="nile_emerald"] .dark\:border-\[\#173042\],
 [data-theme="nile_emerald"] .dark\:border-\[\#1D3A4F\],
 [data-theme="nile_emerald"] .dark\:border-\[\#233E5C\],
 [data-theme="nile_emerald"] .dark\:border-\[\#244861\],
+[data-theme="nile_emerald"] .dark\:divide-\[\#173042\] > :not(:first-child),
 [data-theme="nile_emerald"] .dark\:divide-\[\#1D3A4F\] > :not(:first-child),
 [data-theme="nile_emerald"] .dark\:divide-\[\#233E5C\] > :not(:first-child) {
   border-color: var(--app-border);
 }
 
 [data-theme="crest_dark"] .dark\:hover\:bg-\[\#132C3E\]:hover,
+[data-theme="crest_dark"] .dark\:hover\:bg-\[\#1A3950\]:hover,
 [data-theme="crest_dark"] .dark\:hover\:bg-\[\#1B3A52\]:hover,
 [data-theme="nile_emerald"] .dark\:hover\:bg-\[\#132C3E\]:hover,
+[data-theme="nile_emerald"] .dark\:hover\:bg-\[\#1A3950\]:hover,
 [data-theme="nile_emerald"] .dark\:hover\:bg-\[\#1B3A52\]:hover {
   background-color: var(--app-hover);
 }
@@ -748,20 +950,21 @@
   color: var(--app-text-on-accent);
 }
 
-[data-theme="crest_dark"] .dark\:text-\[\#60A5FA\],
-[data-theme="crest_dark"] .dark\:text-\[\#7BB4F5\],
-[data-theme="crest_dark"] .dark\:text-slate-100 {
+[data-theme="crest_dark"] .dark\:text-slate-100,
+[data-theme="nile_emerald"] .dark\:text-slate-100 {
   color: var(--app-heading);
 }
 
 [data-theme="crest_dark"] .dark\:text-\[\#60A5FA\],
-[data-theme="crest_dark"] .dark\:text-\[\#7BB4F5\] {
-  color: #D4AF37;
+[data-theme="crest_dark"] .dark\:text-\[\#7BB4F5\],
+[data-theme="crest_dark"] .dark\:text-\[\#7DD3FC\] {
+  color: var(--app-gold);
 }
 
 [data-theme="nile_emerald"] .dark\:text-\[\#60A5FA\],
-[data-theme="nile_emerald"] .dark\:text-\[\#7BB4F5\] {
-  color: #34D399;
+[data-theme="nile_emerald"] .dark\:text-\[\#7BB4F5\],
+[data-theme="nile_emerald"] .dark\:text-\[\#7DD3FC\] {
+  color: var(--app-turquoise);
 }
 
 @layer base {
