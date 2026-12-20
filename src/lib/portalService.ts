@@ -1,5 +1,9 @@
 import { isSupabaseConfigured, STORAGE_BUCKET, supabase } from './supabase.ts';
 import {
+  resolvePermissions,
+  saveStoredPermissionsForUser,
+} from './permissions.ts';
+import {
   createInitialLocalStore,
   digestPassword,
   type LocalPreviewStore,
@@ -9,6 +13,7 @@ import type {
   AdminReviewStatus,
   AdvertisingPartner,
   CenterWorkReport,
+  CouponCampaign,
   InspectionCheckItem,
   InspectionPhotoItem,
   InspectionVerdict,
@@ -16,12 +21,14 @@ import type {
   PartnerBranch,
   PartnerStaff,
   PortalUser,
+  UserPermissions,
   UserRole,
   VehicleCategory,
   VehicleInspection,
 } from '../types/portal.ts';
 
 const CENTER_WORK_META_KEY = '__center_work';
+const PRELIMINARY_META_KEY = '__preliminary_review';
 
 interface PersistedCenterWorkEnvelope {
   key: typeof CENTER_WORK_META_KEY;
@@ -31,27 +38,66 @@ interface PersistedCenterWorkEnvelope {
   center_work: CenterWorkReport;
 }
 
+interface PersistedPreliminaryEnvelope {
+  key: typeof PRELIMINARY_META_KEY;
+  label: string;
+  status: 'pass';
+  note: string;
+  preliminary_status: 'none' | 'passed';
+  preliminary_by: string | null;
+  preliminary_at: string | null;
+  preliminary_note: string | null;
+}
+
 function serializeChecksPayload(
   checks: InspectionCheckItem[],
-  centerWork?: CenterWorkReport | null
-): Array<InspectionCheckItem | PersistedCenterWorkEnvelope> {
-  const cleanChecks = checks.filter((c) => (c.key as string) !== CENTER_WORK_META_KEY);
-  if (!centerWork) return cleanChecks;
-  return [
-    ...cleanChecks,
-    {
+  centerWork?: CenterWorkReport | null,
+  preliminary?: {
+    preliminary_status: 'none' | 'passed';
+    preliminary_by: string | null;
+    preliminary_at: string | null;
+    preliminary_note: string | null;
+  } | null
+): Array<InspectionCheckItem | PersistedCenterWorkEnvelope | PersistedPreliminaryEnvelope> {
+  const cleanChecks = checks.filter(
+    (c) =>
+      (c.key as string) !== CENTER_WORK_META_KEY &&
+      (c.key as string) !== PRELIMINARY_META_KEY
+  );
+  const out: Array<
+    InspectionCheckItem | PersistedCenterWorkEnvelope | PersistedPreliminaryEnvelope
+  > = [...cleanChecks];
+  if (centerWork) {
+    out.push({
       key: CENTER_WORK_META_KEY,
       label: 'خدمات المركز والفاتورة',
       status: 'pass',
       note: '',
       center_work: centerWork,
-    },
-  ];
+    });
+  }
+  if (preliminary && preliminary.preliminary_status === 'passed') {
+    out.push({
+      key: PRELIMINARY_META_KEY,
+      label: 'التمرير المبدئي',
+      status: 'pass',
+      note: preliminary.preliminary_note || '',
+      preliminary_status: preliminary.preliminary_status,
+      preliminary_by: preliminary.preliminary_by,
+      preliminary_at: preliminary.preliminary_at,
+      preliminary_note: preliminary.preliminary_note,
+    });
+  }
+  return out;
 }
 
 function hydrateInspection(raw: VehicleInspection): VehicleInspection {
   const rawChecks = Array.isArray(raw.checks) ? raw.checks : [];
   let extractedCenterWork: CenterWorkReport | null = raw.center_work ?? null;
+  let preliminaryStatus: 'none' | 'passed' = raw.preliminary_status ?? 'none';
+  let preliminaryBy: string | null = raw.preliminary_by ?? null;
+  let preliminaryAt: string | null = raw.preliminary_at ?? null;
+  let preliminaryNote: string | null = raw.preliminary_note ?? null;
   const cleanChecks: InspectionCheckItem[] = [];
 
   for (const item of rawChecks) {
@@ -62,6 +108,16 @@ function hydrateInspection(raw: VehicleInspection): VehicleInspection {
       }
       continue;
     }
+    if ((item.key as string) === PRELIMINARY_META_KEY) {
+      const maybePrelim = item as unknown as Partial<PersistedPreliminaryEnvelope>;
+      if (maybePrelim.preliminary_status === 'passed') {
+        preliminaryStatus = 'passed';
+        preliminaryBy = maybePrelim.preliminary_by ?? null;
+        preliminaryAt = maybePrelim.preliminary_at ?? null;
+        preliminaryNote = maybePrelim.preliminary_note ?? null;
+      }
+      continue;
+    }
     cleanChecks.push(item);
   }
 
@@ -69,6 +125,10 @@ function hydrateInspection(raw: VehicleInspection): VehicleInspection {
     ...raw,
     checks: cleanChecks,
     center_work: extractedCenterWork,
+    preliminary_status: preliminaryStatus,
+    preliminary_by: preliminaryBy,
+    preliminary_at: preliminaryAt,
+    preliminary_note: preliminaryNote,
   };
 }
 
@@ -76,9 +136,16 @@ const LOCAL_STORE_KEY = '4b_partners_portal_preview_v1';
 
 let storePromise: Promise<LocalPreviewStore> | null = null;
 
+function hydrateUser(user: PortalUser): PortalUser {
+  return {
+    ...user,
+    permissions: resolvePermissions(user),
+  };
+}
+
 function stripDigest(record: LocalUserRecord): PortalUser {
   const { password_digest: _omit, ...publicUser } = record;
-  return publicUser;
+  return hydrateUser(publicUser);
 }
 
 function makeUuid(): string {
@@ -100,6 +167,12 @@ async function getLocalStore(): Promise<LocalPreviewStore> {
         if (raw) {
           const parsed = JSON.parse(raw) as LocalPreviewStore;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.partners)) {
+            if (!Array.isArray(parsed.couponCampaigns)) {
+              const defaults = await createInitialLocalStore();
+              parsed.couponCampaigns = defaults.couponCampaigns;
+              parsed.version = 2;
+              saveLocalStore(parsed);
+            }
             return parsed;
           }
         }
@@ -180,6 +253,16 @@ export type StaffUpsertInput = Omit<PartnerStaff, 'id' | 'created_at' | 'updated
 
 export type AdPartnerUpsertInput = Omit<AdvertisingPartner, 'id'> & { id?: string };
 
+export type CouponCampaignUpsertInput = Omit<
+  CouponCampaign,
+  'id' | 'fee_amount' | 'net_pool' | 'coupon_value' | 'created_at' | 'updated_at'
+> & {
+  id?: string;
+  fee_amount?: number;
+  net_pool?: number;
+  coupon_value?: number;
+};
+
 export const portalService = {
   isRemote: isSupabaseConfigured,
 
@@ -197,7 +280,7 @@ export const portalService = {
         throw new Error('تعذر الاتصال بخدمة تسجيل الدخول');
       }
       const row = Array.isArray(data) ? data[0] : data;
-      return row ? (row as PortalUser) : null;
+      return row ? hydrateUser(row as PortalUser) : null;
     }
 
     const store = await getLocalStore();
@@ -247,7 +330,7 @@ export const portalService = {
     return true;
   },
 
-  // ---------- USERS (Super Admin) ----------
+  // ---------- USERS (Super Admin / Authorized Accounts Manager) ----------
   async listUsers(): Promise<PortalUser[]> {
     if (supabase) {
       const { data, error } = await supabase
@@ -255,7 +338,7 @@ export const portalService = {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw new Error('تعذر تحميل قائمة الحسابات');
-      return (data ?? []) as PortalUser[];
+      return ((data ?? []) as PortalUser[]).map(hydrateUser);
     }
     const store = await getLocalStore();
     return [...store.users]
@@ -273,6 +356,7 @@ export const portalService = {
     linked_partner_id?: string | null;
     linked_partner_code?: string | null;
     must_change_password?: boolean;
+    permissions?: UserPermissions;
   }): Promise<PortalUser> {
     if (supabase) {
       const { data, error } = await supabase.rpc('create_portal_user', {
@@ -292,8 +376,11 @@ export const portalService = {
         }
         throw new Error('تعذر إنشاء الحساب');
       }
-      const row = Array.isArray(data) ? data[0] : data;
-      return row as PortalUser;
+      const row = (Array.isArray(data) ? data[0] : data) as PortalUser;
+      if (row && input.permissions) {
+        saveStoredPermissionsForUser(row.id, input.permissions);
+      }
+      return hydrateUser(row);
     }
 
     const store = await getLocalStore();
@@ -302,8 +389,12 @@ export const portalService = {
       throw new Error('اسم المستخدم مستخدم بالفعل');
     }
     const now = new Date().toISOString();
+    const id = makeUuid();
+    if (input.permissions) {
+      saveStoredPermissionsForUser(id, input.permissions);
+    }
     const newUser: LocalUserRecord = {
-      id: makeUuid(),
+      id,
       username: uname,
       display_name: input.display_name.trim(),
       role: input.role,
@@ -314,6 +405,7 @@ export const portalService = {
       linked_partner_code: input.linked_partner_code || null,
       is_active: true,
       must_change_password: input.must_change_password ?? true,
+      permissions: input.permissions,
       last_login_at: null,
       created_at: now,
       updated_at: now,
@@ -332,8 +424,13 @@ export const portalService = {
       is_active: boolean;
       linked_partner_id: string | null;
       linked_partner_code: string | null;
+      permissions: UserPermissions;
     }>
   ): Promise<PortalUser> {
+    if (patch.permissions) {
+      saveStoredPermissionsForUser(userId, patch.permissions);
+    }
+
     if (supabase) {
       const { data, error } = await supabase.rpc('update_portal_user_meta', {
         p_user_id: userId,
@@ -345,8 +442,8 @@ export const portalService = {
         p_linked_partner_code: patch.linked_partner_code ?? null,
       });
       if (error) throw new Error('تعذر تحديث بيانات الحساب');
-      const row = Array.isArray(data) ? data[0] : data;
-      return row as PortalUser;
+      const row = (Array.isArray(data) ? data[0] : data) as PortalUser;
+      return hydrateUser(row);
     }
 
     const store = await getLocalStore();
@@ -358,6 +455,7 @@ export const portalService = {
     if (patch.is_active !== undefined) user.is_active = patch.is_active;
     if (patch.linked_partner_id !== undefined) user.linked_partner_id = patch.linked_partner_id;
     if (patch.linked_partner_code !== undefined) user.linked_partner_code = patch.linked_partner_code;
+    if (patch.permissions !== undefined) user.permissions = patch.permissions;
     user.updated_at = new Date().toISOString();
     saveLocalStore(store);
     return stripDigest(user);
@@ -707,6 +805,55 @@ export const portalService = {
     return hydrateInspection(created);
   },
 
+  async passPreliminaryInspection(
+    inspectionId: string,
+    note: string,
+    reviewerName: string
+  ): Promise<VehicleInspection> {
+    const cleanNote = note.trim();
+    const now = new Date().toISOString();
+
+    if (supabase) {
+      const { data: existing, error: fetchError } = await supabase
+        .from('vehicle_inspections')
+        .select('*')
+        .eq('id', inspectionId)
+        .single();
+      if (fetchError || !existing) throw new Error('الكشف غير موجود');
+
+      const hydrated = hydrateInspection(existing as VehicleInspection);
+      const nextChecks = serializeChecksPayload(hydrated.checks, hydrated.center_work, {
+        preliminary_status: 'passed',
+        preliminary_by: reviewerName,
+        preliminary_at: now,
+        preliminary_note: cleanNote || null,
+      });
+
+      const { data, error } = await supabase
+        .from('vehicle_inspections')
+        .update({
+          checks: nextChecks,
+          updated_at: now,
+        })
+        .eq('id', inspectionId)
+        .select('*')
+        .single();
+      if (error) throw new Error('تعذر حفظ قرار التمرير المبدئي');
+      return hydrateInspection(data as VehicleInspection);
+    }
+
+    const store = await getLocalStore();
+    const row = store.inspections.find((i) => i.id === inspectionId);
+    if (!row) throw new Error('الكشف غير موجود');
+    row.preliminary_status = 'passed';
+    row.preliminary_by = reviewerName;
+    row.preliminary_at = now;
+    row.preliminary_note = cleanNote || null;
+    row.updated_at = now;
+    saveLocalStore(store);
+    return hydrateInspection(row);
+  },
+
   async reviewInspection(
     inspectionId: string,
     status: Exclude<AdminReviewStatus, 'pending'>,
@@ -800,6 +947,120 @@ export const portalService = {
     }
     const store = await getLocalStore();
     store.advertisingPartners = store.advertisingPartners.filter((a) => a.id !== id);
+    saveLocalStore(store);
+  },
+
+  // ---------- COUPON CAMPAIGNS ----------
+  async listCouponCampaigns(): Promise<CouponCampaign[]> {
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('coupon_campaigns')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw new Error('تعذر تحميل حملات الكوبونات');
+      return (data ?? []).map((row) => ({
+        ...(row as CouponCampaign),
+        total_deposit: Number(row.total_deposit) || 0,
+        fee_percent: Number(row.fee_percent) || 0,
+        fee_amount: Number(row.fee_amount) || 0,
+        net_pool: Number(row.net_pool) || 0,
+        total_coupons: Number(row.total_coupons) || 0,
+        coupon_value: Number(row.coupon_value) || 0,
+        redeemed_coupons: Number(row.redeemed_coupons) || 0,
+      }));
+    }
+    const store = await getLocalStore();
+    return [...(store.couponCampaigns || [])].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at)
+    );
+  },
+
+  async saveCouponCampaign(input: CouponCampaignUpsertInput): Promise<CouponCampaign> {
+    const totalDeposit = Math.max(0, Number(input.total_deposit) || 0);
+    const feePercent = Math.min(100, Math.max(0, Number(input.fee_percent) || 0));
+    const feeAmount = Number(((totalDeposit * feePercent) / 100).toFixed(2));
+    const netPool = Number(Math.max(0, totalDeposit - feeAmount).toFixed(2));
+    const totalCoupons = Math.max(0, Math.round(Number(input.total_coupons) || 0));
+    const couponValue =
+      totalCoupons > 0
+        ? Number((netPool / totalCoupons).toFixed(2))
+        : Math.max(0, Number(input.coupon_value) || 0);
+    const redeemedCoupons = Math.min(
+      totalCoupons > 0 ? totalCoupons : Number.MAX_SAFE_INTEGER,
+      Math.max(0, Math.round(Number(input.redeemed_coupons) || 0))
+    );
+    const computedStatus =
+      totalCoupons > 0 && redeemedCoupons >= totalCoupons ? 'completed' : input.status;
+
+    const normalizedPayload = {
+      ...input,
+      total_deposit: totalDeposit,
+      fee_percent: feePercent,
+      fee_amount: feeAmount,
+      net_pool: netPool,
+      total_coupons: totalCoupons,
+      coupon_value: couponValue,
+      redeemed_coupons: redeemedCoupons,
+      status: computedStatus,
+    };
+
+    if (supabase) {
+      const payload = { ...normalizedPayload };
+      delete payload.id;
+      if (input.id) {
+        const { data, error } = await supabase
+          .from('coupon_campaigns')
+          .update(payload)
+          .eq('id', input.id)
+          .select('*')
+          .single();
+        if (error) throw new Error('تعذر تحديث حملة الكوبونات');
+        return data as CouponCampaign;
+      }
+      const { data, error } = await supabase
+        .from('coupon_campaigns')
+        .insert(payload)
+        .select('*')
+        .single();
+      if (error) throw new Error('تعذر إضافة حملة الكوبونات');
+      return data as CouponCampaign;
+    }
+
+    const store = await getLocalStore();
+    if (!Array.isArray(store.couponCampaigns)) store.couponCampaigns = [];
+    const now = new Date().toISOString();
+    if (input.id) {
+      const idx = store.couponCampaigns.findIndex((c) => c.id === input.id);
+      if (idx === -1) throw new Error('الحملة غير موجودة');
+      store.couponCampaigns[idx] = {
+        ...store.couponCampaigns[idx],
+        ...normalizedPayload,
+        id: input.id,
+        updated_at: now,
+      };
+      saveLocalStore(store);
+      return store.couponCampaigns[idx];
+    }
+
+    const created: CouponCampaign = {
+      ...normalizedPayload,
+      id: makeUuid(),
+      created_at: now,
+      updated_at: now,
+    };
+    store.couponCampaigns.unshift(created);
+    saveLocalStore(store);
+    return created;
+  },
+
+  async deleteCouponCampaign(id: string): Promise<void> {
+    if (supabase) {
+      const { error } = await supabase.from('coupon_campaigns').delete().eq('id', id);
+      if (error) throw new Error('تعذر حذف الحملة');
+      return;
+    }
+    const store = await getLocalStore();
+    store.couponCampaigns = (store.couponCampaigns || []).filter((c) => c.id !== id);
     saveLocalStore(store);
   },
 };

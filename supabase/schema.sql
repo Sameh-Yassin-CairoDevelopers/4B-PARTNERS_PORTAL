@@ -1,7 +1,7 @@
 -- =============================================================================
 -- بوابة شركاء 4B — قاعدة بيانات مستقلة (Supabase / PostgreSQL)
 -- الجهة: شركة مشاوير للمنصات الرقمية — تطبيق 4B (القاهرة)
--- معزولة بالكامل عن أي نظام داخلي (CRM) — تحتوي على 6 جداول فقط.
+-- معزولة بالكامل عن أي نظام داخلي (CRM) — تحتوي على 7 جداول تشغيلية.
 -- =============================================================================
 
 -- 1) الإضافات المطلوبة
@@ -19,7 +19,7 @@ END;
 $$;
 
 -- =============================================================================
--- الجداول الستة فقط
+-- الجداول السبعة الأساسية
 -- =============================================================================
 
 -- 1. جدول الشركاء الميدانيين (partners)
@@ -162,6 +162,31 @@ CREATE TABLE IF NOT EXISTS public.advertising_partners (
   status_label text NOT NULL DEFAULT 'قيد الدراسة'
 );
 
+-- 7. جدول حملات الكوبونات والرحلات المدفوعة مسبقاً (coupon_campaigns)
+CREATE TABLE IF NOT EXISTS public.coupon_campaigns (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  campaign_code text NOT NULL,
+  sponsor_name text NOT NULL,
+  sponsor_name_en text,
+  brand_product text NOT NULL,
+  campaign_round integer NOT NULL DEFAULT 1,
+  status text NOT NULL DEFAULT 'active' CHECK (
+    status IN ('draft', 'active', 'paused', 'completed')
+  ),
+  total_deposit numeric(12,2) NOT NULL DEFAULT 0,
+  fee_percent numeric(5,2) NOT NULL DEFAULT 10,
+  fee_amount numeric(12,2) NOT NULL DEFAULT 0,
+  net_pool numeric(12,2) NOT NULL DEFAULT 0,
+  total_coupons integer NOT NULL DEFAULT 0,
+  coupon_value numeric(10,2) NOT NULL DEFAULT 0,
+  redeemed_coupons integer NOT NULL DEFAULT 0,
+  start_date date,
+  end_date date,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- =============================================================================
 -- الفهارس لتحسين السرعة على الموبايل
 -- =============================================================================
@@ -171,6 +196,8 @@ CREATE INDEX IF NOT EXISTS idx_portal_users_partner_id ON public.portal_users(li
 CREATE INDEX IF NOT EXISTS idx_vehicle_inspections_partner_id ON public.vehicle_inspections(partner_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_inspections_status ON public.vehicle_inspections(admin_review_status);
 CREATE INDEX IF NOT EXISTS idx_vehicle_inspections_created_at ON public.vehicle_inspections(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_coupon_campaigns_status ON public.coupon_campaigns(status);
+CREATE INDEX IF NOT EXISTS idx_coupon_campaigns_created_at ON public.coupon_campaigns(created_at DESC);
 
 -- =============================================================================
 -- المحفزات (Triggers) لتحديث updated_at و inspections_count
@@ -198,6 +225,11 @@ CREATE TRIGGER trg_portal_users_updated_at
 DROP TRIGGER IF EXISTS trg_vehicle_inspections_updated_at ON public.vehicle_inspections;
 CREATE TRIGGER trg_vehicle_inspections_updated_at
   BEFORE UPDATE ON public.vehicle_inspections
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS trg_coupon_campaigns_updated_at ON public.coupon_campaigns;
+CREATE TRIGGER trg_coupon_campaigns_updated_at
+  BEFORE UPDATE ON public.coupon_campaigns
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- تحديث عداد الكشوفات inspections_count في جدول partners تلقائياً
@@ -487,6 +519,7 @@ ALTER TABLE public.partner_branches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_staff ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vehicle_inspections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.advertising_partners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.coupon_campaigns ENABLE ROW LEVEL SECURITY;
 
 -- حجب كامل لجدول portal_users لمنع كشف password_hash عبر API مباشرة
 REVOKE ALL ON public.portal_users FROM anon, authenticated;
@@ -501,6 +534,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.partner_branches TO anon, authent
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.partner_staff TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.vehicle_inspections TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.advertising_partners TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.coupon_campaigns TO anon, authenticated;
 
 -- سياسات RLS
 -- ملاحظة أمنية: يتم التحقق من كلمات المرور داخل دوال SECURITY DEFINER فقط ولا يغادر password_hash قاعدة البيانات.
@@ -519,6 +553,9 @@ CREATE POLICY "vehicle_inspections_portal_access" ON public.vehicle_inspections 
 
 DROP POLICY IF EXISTS "advertising_partners_portal_access" ON public.advertising_partners;
 CREATE POLICY "advertising_partners_portal_access" ON public.advertising_partners FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "coupon_campaigns_portal_access" ON public.coupon_campaigns;
+CREATE POLICY "coupon_campaigns_portal_access" ON public.coupon_campaigns FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- السماح بتحديث حالة المستخدم (عدا password_hash) من لوحة المسؤول العام
 CREATE POLICY "portal_users_no_direct_select" ON public.portal_users FOR SELECT TO anon, authenticated USING (false);
@@ -907,3 +944,70 @@ INSERT INTO public.advertising_partners (name_ar, product_or_scale, channel_type
 VALUES
   ('شركة النيل للإطارات', 'باقات خصم 20% على الإطارات', 'عروض داخل تطبيق الكابتن', 'كود خصم شهري للكباتن النشطين مقابل ظهور العلامة داخل قسم الشركاء.', 'نشط'),
   ('مجموعة القاهرة لتأمين السيارات', 'تغطية تأمينية مخفضة للأساطيل', 'ترويج مشترك / SMS', 'باقة تأمين سنوي مخصصة لمركبات 4B المعتمدة.', 'قيد الدراسة');
+
+-- حملات الكوبونات والرحلات المدفوعة مسبقاً
+INSERT INTO public.coupon_campaigns (
+  id, campaign_code, sponsor_name, sponsor_name_en, brand_product,
+  campaign_round, status, total_deposit, fee_percent, fee_amount,
+  net_pool, total_coupons, coupon_value, redeemed_coupons,
+  start_date, end_date, notes
+)
+VALUES
+  (
+    '77777777-7777-4777-8777-777777777701',
+    'CMP-LMB-01',
+    'أوشن فودز للصناعات الغذائية',
+    'Ocean Foods',
+    'لامبادا ويفر',
+    1,
+    'active',
+    100000.00,
+    10.00,
+    10000.00,
+    90000.00,
+    1000,
+    90.00,
+    640,
+    '2026-04-01',
+    '2026-06-30',
+    'كوبونات خصم رحلات داخل عبوات لامبادا الترويجية.'
+  ),
+  (
+    '77777777-7777-4777-8777-777777777702',
+    'CMP-CHP-01',
+    'شيبسي مصر',
+    'Chipsy Egypt',
+    'شيبسي عائلي',
+    1,
+    'completed',
+    100000.00,
+    10.00,
+    10000.00,
+    90000.00,
+    1000,
+    90.00,
+    1000,
+    '2026-01-10',
+    '2026-03-10',
+    'الدورة الأولى مكتملة بالكامل.'
+  ),
+  (
+    '77777777-7777-4777-8777-777777777703',
+    'CMP-CHP-02',
+    'شيبسي مصر',
+    'Chipsy Egypt',
+    'شيبسي الصيف',
+    2,
+    'active',
+    150000.00,
+    10.00,
+    15000.00,
+    135000.00,
+    1500,
+    90.00,
+    410,
+    '2026-04-15',
+    '2026-07-15',
+    'تجديد الدورة الثانية برصيد مضاف.'
+  )
+ON CONFLICT DO NOTHING;

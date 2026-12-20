@@ -1,5 +1,7 @@
+import { getDefaultPermissions } from './permissions.ts';
 import type {
   AdvertisingPartner,
+  CouponCampaign,
   Partner,
   PartnerBranch,
   PartnerStaff,
@@ -19,6 +21,7 @@ export interface LocalPreviewStore {
   staff: PartnerStaff[];
   inspections: VehicleInspection[];
   advertisingPartners: AdvertisingPartner[];
+  couponCampaigns: CouponCampaign[];
 }
 
 export const DEMO_ACCOUNTS_INFO = [
@@ -224,6 +227,11 @@ export async function createInitialLocalStore(): Promise<LocalPreviewStore> {
       linked_partner_code: null,
       is_active: true,
       must_change_password: false,
+      permissions: {
+        ...getDefaultPermissions('staff_reviewer'),
+        can_final_approve: false,
+        can_reject_inspections: false,
+      },
       last_login_at: null,
       created_at: yesterday,
       updated_at: yesterday,
@@ -240,6 +248,7 @@ export async function createInitialLocalStore(): Promise<LocalPreviewStore> {
       linked_partner_code: null,
       is_active: true,
       must_change_password: false,
+      permissions: getDefaultPermissions('staff_reviewer'),
       last_login_at: null,
       created_at: yesterday,
       updated_at: yesterday,
@@ -378,13 +387,80 @@ export async function createInitialLocalStore(): Promise<LocalPreviewStore> {
     },
   ];
 
+  const couponCampaigns: CouponCampaign[] = [
+    {
+      id: '77777777-7777-4777-8777-777777777701',
+      campaign_code: 'CMP-LMB-01',
+      sponsor_name: 'أوشن فودز للصناعات الغذائية',
+      sponsor_name_en: 'Ocean Foods',
+      brand_product: 'لامبادا ويفر',
+      campaign_round: 1,
+      status: 'active',
+      total_deposit: 100000,
+      fee_percent: 10,
+      fee_amount: 10000,
+      net_pool: 90000,
+      total_coupons: 1000,
+      coupon_value: 90,
+      redeemed_coupons: 640,
+      start_date: '2026-04-01',
+      end_date: '2026-06-30',
+      notes: 'كوبونات خصم رحلات داخل عبوات لامبادا الترويجية.',
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: '77777777-7777-4777-8777-777777777702',
+      campaign_code: 'CMP-CHP-01',
+      sponsor_name: 'شيبسي مصر',
+      sponsor_name_en: 'Chipsy Egypt',
+      brand_product: 'شيبسي عائلي',
+      campaign_round: 1,
+      status: 'completed',
+      total_deposit: 100000,
+      fee_percent: 10,
+      fee_amount: 10000,
+      net_pool: 90000,
+      total_coupons: 1000,
+      coupon_value: 90,
+      redeemed_coupons: 1000,
+      start_date: '2026-01-10',
+      end_date: '2026-03-10',
+      notes: 'الدورة الأولى مكتملة بالكامل.',
+      created_at: yesterday,
+      updated_at: yesterday,
+    },
+    {
+      id: '77777777-7777-4777-8777-777777777703',
+      campaign_code: 'CMP-CHP-02',
+      sponsor_name: 'شيبسي مصر',
+      sponsor_name_en: 'Chipsy Egypt',
+      brand_product: 'شيبسي الصيف',
+      campaign_round: 2,
+      status: 'active',
+      total_deposit: 150000,
+      fee_percent: 10,
+      fee_amount: 15000,
+      net_pool: 135000,
+      total_coupons: 1500,
+      coupon_value: 90,
+      redeemed_coupons: 410,
+      start_date: '2026-04-15',
+      end_date: '2026-07-15',
+      notes: 'تجديد الدورة الثانية برصيد مضاف.',
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+
   return {
-    version: 1,
+    version: 2,
     users,
     partners,
     branches,
     staff,
     inspections,
     advertisingPartners,
+    couponCampaigns,
   };
 }

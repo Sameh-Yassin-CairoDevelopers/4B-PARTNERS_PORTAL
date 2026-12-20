@@ -26,9 +26,14 @@ export function OfflineIndicator() {
   return (
     <div
       role="status"
-      className="fixed top-3 inset-x-4 z-[60] mx-auto max-w-sm rounded-xl border border-[#D9A441]/60 bg-[#062F4A] text-white px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-semibold shadow-lg"
+      className="fixed top-3 inset-x-4 z-[60] mx-auto max-w-sm rounded-xl border px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-semibold shadow-lg"
+      style={{
+        backgroundColor: 'var(--topbar-bg)',
+        color: 'var(--topbar-text)',
+        borderColor: 'var(--app-gold)',
+      }}
     >
-      <WifiOff className="w-4 h-4 text-[#D9A441] shrink-0" />
+      <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--app-gold)' }} />
       <span>{lang === 'ar' ? 'لا يوجد اتصال بالإنترنت' : 'No internet connection'}</span>
     </div>
   );

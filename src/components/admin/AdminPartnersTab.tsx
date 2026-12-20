@@ -1,8 +1,22 @@
-import { Building2, Edit3, Loader2, MapPin, Plus, Search, Trash2, Users } from 'lucide-react';
+import {
+  Building2,
+  Edit3,
+  Loader2,
+  MapPin,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Search,
+  Ticket,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
+import { CurvedTabBar } from '../ui/CurvedTabBar.tsx';
 import { logActivity } from '../../lib/activityLog.ts';
 import {
+  getCouponCampaignStatusLabel,
   getPartnerCategoryLabel,
   getPartnerDisplayName,
   getPartnerStatusLabel,
@@ -14,14 +28,18 @@ import {
   portalService,
   type AdPartnerUpsertInput,
   type BranchUpsertInput,
+  type CouponCampaignUpsertInput,
   type PartnerUpsertInput,
   type StaffUpsertInput,
 } from '../../lib/portalService.ts';
 import {
+  COUPON_CAMPAIGN_STATUSES,
   PARTNER_CATEGORIES,
   PARTNER_STATUSES,
   PARTNER_TIERS,
   type AdvertisingPartner,
+  type CouponCampaign,
+  type CouponCampaignStatus,
   type Partner,
   type PartnerBranch,
   type PartnerCategory,
@@ -36,6 +54,7 @@ interface AdminPartnersTabProps {
   branches: PartnerBranch[];
   staff: PartnerStaff[];
   adPartners: AdvertisingPartner[];
+  couponCampaigns: CouponCampaign[];
   onDataChanged: () => Promise<void>;
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
@@ -72,18 +91,35 @@ const EMPTY_AD_FORM: AdPartnerUpsertInput = {
   status_label: 'قيد الدراسة',
 };
 
+const EMPTY_CAMPAIGN_FORM: CouponCampaignUpsertInput = {
+  campaign_code: '',
+  sponsor_name: '',
+  sponsor_name_en: '',
+  brand_product: '',
+  campaign_round: 1,
+  total_deposit: 100000,
+  fee_percent: 10,
+  total_coupons: 1000,
+  redeemed_coupons: 0,
+  status: 'active',
+  start_date: '',
+  end_date: '',
+  notes: '',
+};
+
 export function AdminPartnersTab({
   actorName = 'الإدارة',
   partners,
   branches,
   staff,
   adPartners,
+  couponCampaigns,
   onDataChanged,
   onNotify,
 }: AdminPartnersTabProps) {
   const { lang } = useI18n();
   const isEn = lang === 'en';
-  const [subView, setSubView] = useState<'field' | 'ads'>('field');
+  const [subView, setSubView] = useState<'field' | 'ads' | 'campaigns'>('field');
   const [query, setQuery] = useState('');
 
   // Partner form sheet
@@ -102,6 +138,13 @@ export function AdminPartnersTab({
   const [adForm, setAdForm] = useState<AdPartnerUpsertInput>(EMPTY_AD_FORM);
   const [savingAd, setSavingAd] = useState(false);
 
+  // Coupon campaigns sheet
+  const [campaignSheetOpen, setCampaignSheetOpen] = useState(false);
+  const [campaignRenewMode, setCampaignRenewMode] = useState(false);
+  const [campaignForm, setCampaignForm] = useState<CouponCampaignUpsertInput>(EMPTY_CAMPAIGN_FORM);
+  const [savingCampaign, setSavingCampaign] = useState(false);
+  const [redeemingId, setRedeemingId] = useState<string | null>(null);
+
   const filteredPartners = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return partners;
@@ -113,6 +156,32 @@ export function AdminPartnersTab({
         .includes(q)
     );
   }, [partners, query]);
+
+  const filteredCampaigns = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return couponCampaigns;
+    return couponCampaigns.filter((c) =>
+      [c.sponsor_name, c.sponsor_name_en, c.brand_product, c.campaign_code]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [couponCampaigns, query]);
+
+  const campaignCalcPreview = useMemo(() => {
+    const deposit = Math.max(0, Number(campaignForm.total_deposit) || 0);
+    const feePercent = Math.min(100, Math.max(0, Number(campaignForm.fee_percent) || 0));
+    const totalCoupons = Math.max(0, Math.round(Number(campaignForm.total_coupons) || 0));
+    const feeAmount = Math.round(deposit * (feePercent / 100) * 100) / 100;
+    const netPool = Math.round((deposit - feeAmount) * 100) / 100;
+    const couponValue = totalCoupons > 0 ? Math.round((netPool / totalCoupons) * 100) / 100 : 0;
+    return { deposit, feePercent, totalCoupons, feeAmount, netPool, couponValue };
+  }, [campaignForm.total_deposit, campaignForm.fee_percent, campaignForm.total_coupons]);
+
+  const fmtMoney = (n: number) =>
+    n.toLocaleString(isEn ? 'en-US' : 'ar-EG', { maximumFractionDigits: 2 });
+  const fmtInt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'ar-EG');
 
   const branchCountByPartner = useMemo(() => {
     const map = new Map<string, number>();
@@ -413,59 +482,260 @@ export function AdminPartnersTab({
     }
   };
 
+  const openNewCampaign = () => {
+    setCampaignRenewMode(false);
+    const yr = new Date().getFullYear();
+    setCampaignForm({
+      ...EMPTY_CAMPAIGN_FORM,
+      campaign_code: `CPN-${yr}-${String(couponCampaigns.length + 1).padStart(3, '0')}`,
+      start_date: new Date().toISOString().slice(0, 10),
+    });
+    setCampaignSheetOpen(true);
+  };
+
+  const openEditCampaign = (c: CouponCampaign) => {
+    setCampaignRenewMode(false);
+    setCampaignForm({
+      id: c.id,
+      campaign_code: c.campaign_code,
+      sponsor_name: c.sponsor_name,
+      sponsor_name_en: c.sponsor_name_en || '',
+      brand_product: c.brand_product || '',
+      campaign_round: c.campaign_round,
+      total_deposit: c.total_deposit,
+      fee_percent: c.fee_percent,
+      total_coupons: c.total_coupons,
+      redeemed_coupons: c.redeemed_coupons,
+      status: c.status,
+      start_date: c.start_date || '',
+      end_date: c.end_date || '',
+      notes: c.notes || '',
+    });
+    setCampaignSheetOpen(true);
+  };
+
+  const openRenewCampaign = (c: CouponCampaign) => {
+    setCampaignRenewMode(true);
+    const nextRound = c.campaign_round + 1;
+    const baseCode = c.campaign_code.replace(/-R\d+$/i, '');
+    setCampaignForm({
+      campaign_code: `${baseCode}-R${nextRound}`,
+      sponsor_name: c.sponsor_name,
+      sponsor_name_en: c.sponsor_name_en || '',
+      brand_product: c.brand_product || '',
+      campaign_round: nextRound,
+      total_deposit: c.total_deposit,
+      fee_percent: c.fee_percent,
+      total_coupons: c.total_coupons,
+      redeemed_coupons: 0,
+      status: 'active',
+      start_date: new Date().toISOString().slice(0, 10),
+      end_date: '',
+      notes: c.notes || '',
+    });
+    setCampaignSheetOpen(true);
+  };
+
+  const handleSaveCampaign = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!campaignForm.sponsor_name.trim() || !campaignForm.campaign_code.trim()) {
+      onNotify(
+        'error',
+        isEn ? 'Enter sponsor name and campaign code' : 'أدخل اسم الشركة الراعية وكود الحملة'
+      );
+      return;
+    }
+    if ((Number(campaignForm.total_deposit) || 0) <= 0 || (Number(campaignForm.total_coupons) || 0) < 1) {
+      onNotify(
+        'error',
+        isEn ? 'Deposit and coupons count must be positive' : 'يجب أن يكون مبلغ الإيداع وعدد الكوبونات أكبر من صفر'
+      );
+      return;
+    }
+    setSavingCampaign(true);
+    try {
+      await portalService.saveCouponCampaign({
+        ...campaignForm,
+        campaign_code: campaignForm.campaign_code.trim().toUpperCase(),
+        sponsor_name: campaignForm.sponsor_name.trim(),
+        sponsor_name_en: campaignForm.sponsor_name_en?.trim() || null,
+        brand_product: campaignForm.brand_product?.trim() || '',
+        campaign_round: Math.max(1, Math.round(Number(campaignForm.campaign_round) || 1)),
+        total_deposit: Math.max(0, Number(campaignForm.total_deposit) || 0),
+        fee_percent: Math.min(100, Math.max(0, Number(campaignForm.fee_percent) || 0)),
+        total_coupons: Math.max(1, Math.round(Number(campaignForm.total_coupons) || 1)),
+        redeemed_coupons: Math.max(0, Math.round(Number(campaignForm.redeemed_coupons) || 0)),
+        start_date: campaignForm.start_date || null,
+        end_date: campaignForm.end_date || null,
+        notes: campaignForm.notes?.trim() || null,
+      });
+      await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: campaignRenewMode ? 'coupon_campaign_renewed' : 'coupon_campaign_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: campaignRenewMode
+          ? `تجديد دورة جديدة (#${campaignForm.campaign_round}) لحملة "${campaignForm.sponsor_name.trim()}"`
+          : campaignForm.id
+            ? `تحديث حملة كوبونات "${campaignForm.sponsor_name.trim()}"`
+            : `إنشاء حملة كوبونات جديدة "${campaignForm.sponsor_name.trim()}"`,
+        details: `كود الحملة: ${campaignForm.campaign_code.trim().toUpperCase()} · الإيداع: ${fmtMoney(campaignCalcPreview.deposit)} ج.م`,
+      });
+      setCampaignSheetOpen(false);
+      setCampaignRenewMode(false);
+      onNotify(
+        'success',
+        campaignRenewMode
+          ? isEn
+            ? 'New campaign round created'
+            : 'تم تجديد دورة الحملة بنجاح'
+          : isEn
+            ? 'Coupon campaign saved'
+            : 'تم حفظ حملة الكوبونات بنجاح'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ الحملة';
+      onNotify('error', translateServerError(msg, lang));
+    } finally {
+      setSavingCampaign(false);
+    }
+  };
+
+  const handleQuickRedeem = async (c: CouponCampaign, delta: number) => {
+    const nextRedeemed = Math.min(c.total_coupons, c.redeemed_coupons + delta);
+    if (nextRedeemed === c.redeemed_coupons) return;
+    setRedeemingId(c.id);
+    try {
+      await portalService.saveCouponCampaign({
+        id: c.id,
+        campaign_code: c.campaign_code,
+        sponsor_name: c.sponsor_name,
+        sponsor_name_en: c.sponsor_name_en,
+        brand_product: c.brand_product,
+        campaign_round: c.campaign_round,
+        total_deposit: c.total_deposit,
+        fee_percent: c.fee_percent,
+        total_coupons: c.total_coupons,
+        redeemed_coupons: nextRedeemed,
+        status: c.status,
+        start_date: c.start_date,
+        end_date: c.end_date,
+        notes: c.notes,
+      });
+      await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'coupon_campaign_saved',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: `تخريج ${nextRedeemed - c.redeemed_coupons} كوبون في حملة "${c.sponsor_name}"`,
+        details: `المستخدم: ${nextRedeemed} / ${c.total_coupons}`,
+      });
+      onNotify(
+        'success',
+        isEn
+          ? `Redeemed +${nextRedeemed - c.redeemed_coupons} coupon(s)`
+          : `تم احتساب +${nextRedeemed - c.redeemed_coupons} كوبون`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث الكوبونات';
+      onNotify('error', translateServerError(msg, lang));
+    } finally {
+      setRedeemingId(null);
+    }
+  };
+
+  const handleDeleteCampaign = async (c: CouponCampaign) => {
+    try {
+      await portalService.deleteCouponCampaign(c.id);
+      await onDataChanged();
+      logActivity({
+        category: 'partners',
+        action: 'coupon_campaign_deleted',
+        actor_name: actorName,
+        actor_role: 'super_admin',
+        summary: `حذف حملة الكوبونات "${c.sponsor_name}" (${c.campaign_code})`,
+      });
+      onNotify('success', isEn ? 'Campaign deleted' : 'تم حذف الحملة');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر الحذف';
+      onNotify('error', translateServerError(msg, lang));
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Sub-view switch + primary add CTA */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="grid grid-cols-2 lg:w-auto lg:inline-grid p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D202E] border border-slate-200/80 dark:border-[#1D3A4F]">
-          <button
-            type="button"
-            onClick={() => setSubView('field')}
-            className={`min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-              subView === 'field'
-                ? 'bg-white dark:bg-[#07558B] text-[#062F4A] dark:text-white'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {isEn
-              ? `Field Partners (${partners.length})`
-              : `الشركاء الميدانيون (${partners.length})`}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubView('ads')}
-            className={`min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-              subView === 'ads'
-                ? 'bg-white dark:bg-[#07558B] text-[#062F4A] dark:text-white'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {isEn
-              ? `Promo & Ads (${adPartners.length})`
-              : `الإعلان والترويج (${adPartners.length})`}
-          </button>
-        </div>
+      {/* Sub-view Curved Tab Bar + primary add CTA */}
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <CurvedTabBar
+          maxWidthClass="w-full lg:w-[520px]"
+          ariaLabel={isEn ? 'Partner types' : 'تصنيفات الشركاء'}
+          activeId={subView}
+          onSelect={(id) => setSubView(id as 'field' | 'ads' | 'campaigns')}
+          items={[
+            {
+              id: 'field',
+              label: isEn ? 'Field' : 'الميدانيون',
+              icon: Building2,
+              count: partners.length,
+            },
+            {
+              id: 'ads',
+              label: isEn ? 'Promo & Ads' : 'الترويج',
+              icon: Megaphone,
+              count: adPartners.length,
+            },
+            {
+              id: 'campaigns',
+              label: isEn ? 'Coupons' : 'الكوبونات',
+              icon: Ticket,
+              count: couponCampaigns.length,
+            },
+          ]}
+        />
 
         {subView === 'field' ? (
           <button
             type="button"
             onClick={openNewPartner}
-            className="min-h-[44px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            style={{
+              backgroundColor: 'var(--app-primary)',
+              color: 'var(--app-text-on-accent)',
+            }}
           >
             <Plus className="w-4 h-4" />
             {isEn ? 'Add Partner' : 'إضافة شريك'}
           </button>
-        ) : (
+        ) : subView === 'ads' ? (
           <button
             type="button"
             onClick={() => {
               setAdForm(EMPTY_AD_FORM);
               setAdSheetOpen(true);
             }}
-            className="min-h-[44px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            style={{
+              backgroundColor: 'var(--app-primary)',
+              color: 'var(--app-text-on-accent)',
+            }}
           >
             <Plus className="w-4 h-4" />
             {isEn ? 'Add Promo Partner' : 'إضافة شريك ترويج'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openNewCampaign}
+            className="btn-glow min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            style={{
+              backgroundColor: 'var(--app-primary)',
+              color: 'var(--app-text-on-accent)',
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            {isEn ? 'Add Coupon Campaign' : 'إضافة حملة كوبونات'}
           </button>
         )}
       </div>
@@ -486,23 +756,29 @@ export function AdminPartnersTab({
           </div>
 
           {filteredPartners.length === 0 ? (
-            <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {isEn ? 'No matching partners' : 'لا يوجد شركاء مطابقون'}
             </div>
           ) : (
-            <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
+            <div className="space-y-3">
               {filteredPartners.map((partner) => {
                 const bCount = branchCountByPartner.get(partner.id) || 0;
                 const sCount = staffCountByPartner.get(partner.id) || 0;
                 const displayName = getPartnerDisplayName(partner, lang, partner.name_ar);
+                const borderTone =
+                  partner.status === 'نشط'
+                    ? 'border-[#10B981]/55 dark:border-[#10B981]/45'
+                    : partner.status === 'معلق'
+                      ? 'border-[#D9A441]/60 dark:border-[#D9A441]/45'
+                      : 'border-[#EF4444]/50 dark:border-[#EF4444]/40';
                 return (
-                  <div
+                  <article
                     key={partner.id}
-                    className="p-4 lg:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+                    className={`row-card-interactive bg-white dark:bg-[#0D202E] border-[1.5px] rounded-2xl p-4 lg:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 ${borderTone}`}
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-[#07558B] dark:text-[#60A5FA] tabular-nums" dir="ltr">
+                        <span className="font-bold text-[#0E64B5] dark:text-[#60A5FA] tabular-nums" dir="ltr">
                           {partner.partner_code}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -522,7 +798,7 @@ export function AdminPartnersTab({
                           {getPartnerStatusLabel(partner.status, lang)}
                         </span>
                       </div>
-                      <h3 className="text-base font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+                      <h3 className="text-base font-bold text-[#062F4A] dark:text-slate-100 truncate">
                         {displayName}
                       </h3>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -539,7 +815,7 @@ export function AdminPartnersTab({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-[#1D3A4F]">
                       <button
                         type="button"
                         onClick={() => {
@@ -547,7 +823,7 @@ export function AdminPartnersTab({
                           setBranchForm(null);
                           setStaffForm(null);
                         }}
-                        className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                        className="btn-neon-turquoise min-h-[42px] px-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                       >
                         <Building2 className="w-4 h-4" />
                         {isEn ? 'Branches & Staff' : 'الفروع والموظفون'}
@@ -555,33 +831,37 @@ export function AdminPartnersTab({
                       <button
                         type="button"
                         onClick={() => openEditPartner(partner)}
-                        className="min-w-[44px] min-h-[44px] rounded-xl border border-slate-300 dark:border-[#244861] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center transition-colors"
+                        className="min-h-[42px] px-3 rounded-xl bg-[#0E64B5]/14 hover:bg-[#0E64B5] text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC] dark:hover:bg-[#0EA5E9] hover:text-white border border-[#0E64B5]/35 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors"
                         aria-label={isEn ? `Edit ${displayName}` : `تعديل ${displayName}`}
                       >
                         <Edit3 className="w-4 h-4" />
+                        <span>{isEn ? 'Edit' : 'تعديل'}</span>
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
           )}
         </>
-      ) : (
-        <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
+      ) : subView === 'ads' ? (
+        <div className="space-y-3">
           {adPartners.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {isEn ? 'No promo records yet' : 'لا توجد سجلات ترويج مشترك حالياً'}
             </div>
           ) : (
             adPartners.map((ad) => (
-              <div key={ad.id} className="p-4 flex items-start justify-between gap-3">
+              <article
+                key={ad.id}
+                className="row-card-interactive bg-white dark:bg-[#0D202E] border-[1.5px] border-[#0D9488]/40 dark:border-[#1D3A4F] rounded-2xl p-4 lg:px-5 flex items-start justify-between gap-3"
+              >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[#062F4A] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#062F4A] dark:text-slate-100">
                       {ad.name_ar}
                     </h3>
-                    <span className="text-xs text-[#07558B] dark:text-[#60A5FA] font-medium">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0E64B5]/12 text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC]">
                       {ad.status_label}
                     </span>
                   </div>
@@ -601,7 +881,7 @@ export function AdminPartnersTab({
                       setAdForm(ad);
                       setAdSheetOpen(true);
                     }}
-                    className="min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132C3E] inline-flex items-center justify-center"
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#0E64B5]/12 hover:bg-[#0E64B5] text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC] hover:text-white border border-[#0E64B5]/30 inline-flex items-center justify-center transition-colors"
                     aria-label={isEn ? `Edit ${ad.name_ar}` : `تعديل ${ad.name_ar}`}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -609,14 +889,214 @@ export function AdminPartnersTab({
                   <button
                     type="button"
                     onClick={() => handleDeleteAdPartner(ad.id)}
-                    className="min-w-[44px] min-h-[44px] rounded-xl text-[#B71919] dark:text-[#FCA5A5] hover:bg-[#B71919]/10 inline-flex items-center justify-center"
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#DC2626]/12 hover:bg-[#DC2626] text-[#B71919] dark:text-[#FCA5A5] hover:text-white border border-[#DC2626]/35 inline-flex items-center justify-center transition-colors"
                     aria-label={isEn ? `Delete ${ad.name_ar}` : `حذف ${ad.name_ar}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-              </div>
+              </article>
             ))
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="relative lg:max-w-md">
+            <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                isEn
+                  ? 'Search sponsor, product, or campaign code...'
+                  : 'ابحث باسم الشركة الراعية أو المنتج أو كود الحملة...'
+              }
+              className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+            />
+          </div>
+
+          {filteredCampaigns.length === 0 ? (
+            <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              {isEn ? 'No coupon campaigns found' : 'لا توجد حملات كوبونات مطابقة'}
+            </div>
+          ) : (
+            filteredCampaigns.map((c) => {
+              const remaining = Math.max(0, c.total_coupons - c.redeemed_coupons);
+              const pct =
+                c.total_coupons > 0
+                  ? Math.min(100, Math.round((c.redeemed_coupons / c.total_coupons) * 100))
+                  : 0;
+              const sponsorTitle = isEn && c.sponsor_name_en ? c.sponsor_name_en : c.sponsor_name;
+              const statusTone =
+                c.status === 'active'
+                  ? 'border-[#10B981]/55 dark:border-[#10B981]/45'
+                  : c.status === 'completed'
+                    ? 'border-[#0E64B5]/50 dark:border-[#38BDF8]/40'
+                    : c.status === 'paused'
+                      ? 'border-[#D9A441]/60 dark:border-[#D9A441]/45'
+                      : 'border-slate-300 dark:border-[#1D3A4F]';
+              const statusBadgeClass =
+                c.status === 'active'
+                  ? 'bg-[#08734A]/14 text-[#08734A] dark:text-[#34D399]'
+                  : c.status === 'completed'
+                    ? 'bg-[#0E64B5]/14 text-[#0A4E91] dark:text-[#7DD3FC]'
+                    : c.status === 'paused'
+                      ? 'bg-[#D9A441]/18 text-[#9A6B12] dark:text-[#FBBF24]'
+                      : 'bg-slate-200/80 dark:bg-[#132C3E] text-slate-600 dark:text-slate-300';
+
+              return (
+                <article
+                  key={c.id}
+                  className={`row-card-interactive bg-white dark:bg-[#0D202E] border-[1.5px] rounded-2xl p-4 lg:px-5 space-y-3.5 ${statusTone}`}
+                >
+                  {/* Header row */}
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className="font-bold text-[#0E64B5] dark:text-[#60A5FA] tabular-nums"
+                          dir="ltr"
+                        >
+                          {c.campaign_code}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md font-semibold bg-[#D9A441]/16 text-[#9A6B12] dark:text-[#FBBF24] tabular-nums">
+                          {isEn ? `Round ${c.campaign_round}` : `دورة ${c.campaign_round}`}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-md font-semibold ${statusBadgeClass}`}>
+                          {getCouponCampaignStatusLabel(c.status, lang)}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                        {sponsorTitle}
+                      </h3>
+                      {c.brand_product && (
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {c.brand_product}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {c.status === 'active' && remaining > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={redeemingId === c.id}
+                            onClick={() => handleQuickRedeem(c, 1)}
+                            className="min-h-[38px] px-2.5 rounded-xl bg-[#08734A]/14 hover:bg-[#08734A] text-[#08734A] dark:text-[#34D399] hover:text-white border border-[#08734A]/35 text-xs font-bold tabular-nums transition-colors disabled:opacity-50"
+                          >
+                            +1
+                          </button>
+                          {remaining >= 10 && (
+                            <button
+                              type="button"
+                              disabled={redeemingId === c.id}
+                              onClick={() => handleQuickRedeem(c, 10)}
+                              className="min-h-[38px] px-2.5 rounded-xl bg-[#08734A]/14 hover:bg-[#08734A] text-[#08734A] dark:text-[#34D399] hover:text-white border border-[#08734A]/35 text-xs font-bold tabular-nums transition-colors disabled:opacity-50"
+                            >
+                              +10
+                            </button>
+                          )}
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openRenewCampaign(c)}
+                        className="min-h-[38px] px-3 rounded-xl bg-[#D9A441]/16 hover:bg-[#D9A441] text-[#9A6B12] dark:text-[#FBBF24] hover:text-[#062F4A] border border-[#D9A441]/45 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{isEn ? 'Renew Round' : 'تجديد دورة'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditCampaign(c)}
+                        className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0E64B5]/12 hover:bg-[#0E64B5] text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC] hover:text-white border border-[#0E64B5]/30 inline-flex items-center justify-center transition-colors"
+                        aria-label={isEn ? `Edit ${sponsorTitle}` : `تعديل ${sponsorTitle}`}
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCampaign(c)}
+                        className="min-w-[38px] min-h-[38px] rounded-xl bg-[#DC2626]/12 hover:bg-[#DC2626] text-[#B71919] dark:text-[#FCA5A5] hover:text-white border border-[#DC2626]/35 inline-flex items-center justify-center transition-colors"
+                        aria-label={isEn ? `Delete ${sponsorTitle}` : `حذف ${sponsorTitle}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Financial summary grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rounded-xl p-2.5 bg-slate-50 dark:bg-[#081520] border border-slate-200/80 dark:border-[#1D3A4F]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Total Deposit' : 'الإيداع الكلي'}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#062F4A] dark:text-slate-100 tabular-nums">
+                        {fmtMoney(c.total_deposit)} {isEn ? 'EGP' : 'ج.م'}
+                      </div>
+                    </div>
+                    <div className="rounded-xl p-2.5 bg-slate-50 dark:bg-[#081520] border border-slate-200/80 dark:border-[#1D3A4F]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {isEn ? `4B Fee (${c.fee_percent}%)` : `عمولة 4B (${c.fee_percent}%)`}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#9A6B12] dark:text-[#FBBF24] tabular-nums">
+                        {fmtMoney(c.fee_amount)} {isEn ? 'EGP' : 'ج.م'}
+                      </div>
+                    </div>
+                    <div className="rounded-xl p-2.5 bg-slate-50 dark:bg-[#081520] border border-slate-200/80 dark:border-[#1D3A4F]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Net Coupon Pool' : 'صافي رصيد الكوبونات'}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#08734A] dark:text-[#34D399] tabular-nums">
+                        {fmtMoney(c.net_pool)} {isEn ? 'EGP' : 'ج.م'}
+                      </div>
+                    </div>
+                    <div className="rounded-xl p-2.5 bg-slate-50 dark:bg-[#081520] border border-slate-200/80 dark:border-[#1D3A4F]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {isEn ? 'Coupon Value' : 'قيمة الكوبون'}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#0E64B5] dark:text-[#60A5FA] tabular-nums">
+                        {fmtMoney(c.coupon_value)} {isEn ? 'EGP' : 'ج.م'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Redemption progress bar */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs tabular-nums">
+                      <span className="font-semibold text-[#062F4A] dark:text-slate-200">
+                        {isEn
+                          ? `Redeemed: ${fmtInt(c.redeemed_coupons)} / ${fmtInt(c.total_coupons)} (${pct}%)`
+                          : `المستهلك: ${fmtInt(c.redeemed_coupons)} من ${fmtInt(c.total_coupons)} (${pct}%)`}
+                      </span>
+                      <span className="font-semibold text-slate-500 dark:text-slate-400">
+                        {isEn ? `Remaining: ${fmtInt(remaining)}` : `المتبقي: ${fmtInt(remaining)}`}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#081520] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            pct >= 100
+                              ? 'var(--app-success)'
+                              : 'var(--app-primary)',
+                        }}
+                      />
+                    </div>
+                    {c.notes && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+                        {c.notes}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           )}
         </div>
       )}
@@ -1335,6 +1815,266 @@ export function AdminPartnersTab({
               rows={3}
               value={adForm.proposal_summary || ''}
               onChange={(e) => setAdForm({ ...adForm, proposal_summary: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
+            />
+          </div>
+        </form>
+      </BottomSheet>
+
+      {/* Coupon Campaign Add / Edit / Renew Round Sheet */}
+      <BottomSheet
+        open={campaignSheetOpen}
+        onClose={() => {
+          setCampaignSheetOpen(false);
+          setCampaignRenewMode(false);
+        }}
+        title={
+          campaignRenewMode
+            ? isEn
+              ? 'Renew Campaign Round'
+              : 'تجديد دورة حملة الكوبونات'
+            : campaignForm.id
+              ? isEn
+                ? 'Edit Coupon Campaign'
+                : 'تعديل حملة الكوبونات'
+              : isEn
+                ? 'Add Coupon Campaign'
+                : 'إضافة حملة كوبونات جديدة'
+        }
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <button
+            type="submit"
+            form="coupon-campaign-form"
+            disabled={savingCampaign}
+            className="btn-glow w-full min-h-[48px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            style={{
+              backgroundColor: 'var(--app-primary)',
+              color: 'var(--app-text-on-accent)',
+            }}
+          >
+            {savingCampaign && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>
+              {campaignRenewMode
+                ? isEn
+                  ? 'Start New Round'
+                  : 'اعتماد الدورة الجديدة'
+                : isEn
+                  ? 'Save Campaign'
+                  : 'حفظ الحملة'}
+            </span>
+          </button>
+        }
+      >
+        <form id="coupon-campaign-form" onSubmit={handleSaveCampaign} className="space-y-3.5">
+          {/* Live Financial Calculator Preview */}
+          <div className="rounded-2xl p-3.5 border border-[#0D9488]/35 bg-[#0D9488]/[0.06] dark:bg-[#0D9488]/[0.12] grid grid-cols-3 gap-2.5 text-center">
+            <div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? '4B Handling Fee' : 'عمولة التشغيل'}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[#9A6B12] dark:text-[#FBBF24] tabular-nums">
+                {fmtMoney(campaignCalcPreview.feeAmount)} {isEn ? 'EGP' : 'ج.م'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? 'Net Coupon Pool' : 'صافي الكوبونات'}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[#08734A] dark:text-[#34D399] tabular-nums">
+                {fmtMoney(campaignCalcPreview.netPool)} {isEn ? 'EGP' : 'ج.م'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? 'Value / Coupon' : 'قيمة الكوبون'}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[#0E64B5] dark:text-[#60A5FA] tabular-nums">
+                {fmtMoney(campaignCalcPreview.couponValue)} {isEn ? 'EGP' : 'ج.م'}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Sponsor Name (AR) *' : 'الشركة الراعية (عربي) *'}
+              </label>
+              <input
+                type="text"
+                value={campaignForm.sponsor_name}
+                onChange={(e) => setCampaignForm({ ...campaignForm, sponsor_name: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Sponsor Name (EN)' : 'الشركة الراعية (إنجليزي)'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={campaignForm.sponsor_name_en || ''}
+                onChange={(e) => setCampaignForm({ ...campaignForm, sponsor_name_en: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Product / Brand' : 'المنتج أو العلامة التجارية'}
+              </label>
+              <input
+                type="text"
+                value={campaignForm.brand_product || ''}
+                onChange={(e) => setCampaignForm({ ...campaignForm, brand_product: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Campaign Code *' : 'كود الحملة *'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={campaignForm.campaign_code}
+                onChange={(e) => setCampaignForm({ ...campaignForm, campaign_code: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Total Deposit (EGP) *' : 'مبلغ الإيداع (ج.م) *'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                dir="ltr"
+                value={campaignForm.total_deposit}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, total_deposit: Number(e.target.value) || 0 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? '4B Handling Fee (%)' : 'نسبة عمولة 4B (%)'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                dir="ltr"
+                value={campaignForm.fee_percent}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, fee_percent: Number(e.target.value) || 0 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Total Coupons *' : 'عدد الكوبونات *'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                dir="ltr"
+                value={campaignForm.total_coupons}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, total_coupons: Number(e.target.value) || 1 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Redeemed Coupons' : 'الكوبونات المستخدمة'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                dir="ltr"
+                value={campaignForm.redeemed_coupons}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, redeemed_coupons: Number(e.target.value) || 0 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Campaign Round' : 'رقم الدورة'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                dir="ltr"
+                value={campaignForm.campaign_round}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, campaign_round: Number(e.target.value) || 1 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] text-start tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Status' : 'الحالة'}
+              </label>
+              <select
+                value={campaignForm.status}
+                onChange={(e) =>
+                  setCampaignForm({ ...campaignForm, status: e.target.value as CouponCampaignStatus })
+                }
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
+              >
+                {COUPON_CAMPAIGN_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {getCouponCampaignStatusLabel(st, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'Start Date' : 'تاريخ البدء'}
+              </label>
+              <input
+                type="date"
+                value={campaignForm.start_date || ''}
+                onChange={(e) => setCampaignForm({ ...campaignForm, start_date: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                {isEn ? 'End Date' : 'تاريخ الانتهاء'}
+              </label>
+              <input
+                type="date"
+                value={campaignForm.end_date || ''}
+                onChange={(e) => setCampaignForm({ ...campaignForm, end_date: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520] tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              {isEn ? 'Notes' : 'ملاحظات'}
+            </label>
+            <textarea
+              rows={2}
+              value={campaignForm.notes || ''}
+              onChange={(e) => setCampaignForm({ ...campaignForm, notes: e.target.value })}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
             />
           </div>

@@ -127,9 +127,10 @@ export function CurvedBottomNav({
   }, []);
 
   // RTL: index 0 is on the RIGHT; LTR: index 0 is on the LEFT
+  const safeCount = Math.max(1, count);
   const targetX = isRtl
-    ? ((count - 1 - activeIndex + 0.5) / count) * barWidth
-    : ((activeIndex + 0.5) / count) * barWidth;
+    ? ((safeCount - 1 - activeIndex + 0.5) / safeCount) * barWidth
+    : ((activeIndex + 0.5) / safeCount) * barWidth;
 
   // Synchronize SVG circular cradle path & floating puck position smoothly at 60fps
   useEffect(() => {
@@ -186,6 +187,8 @@ export function CurvedBottomNav({
       }
     };
   }, [targetX, barWidth]);
+
+  if (count === 0) return null;
 
   const initialX = animatedXRef.current ?? targetX;
 

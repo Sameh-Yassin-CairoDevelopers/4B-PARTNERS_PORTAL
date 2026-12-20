@@ -124,7 +124,11 @@ export function ForcePasswordChangeView({
             <button
               type="submit"
               disabled={loading}
-              className="btn-glow w-full min-h-[48px] px-4 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white font-semibold text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-semibold text-sm transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              style={{
+                backgroundColor: 'var(--app-primary)',
+                color: 'var(--app-text-on-accent)',
+              }}
             >
               {loading ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               <span>{lang === 'ar' ? 'حفظ والمتابعة' : 'Save & Continue'}</span>

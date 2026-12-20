@@ -1,5 +1,15 @@
-import { AlertTriangle, CheckCircle2, History, Loader2, Receipt, Wrench, X, XCircle } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Forward,
+  History,
+  Loader2,
+  Receipt,
+  Wrench,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
 import { ReviewStatusText, VerdictText } from '../ui/StatusLabels.tsx';
 import {
@@ -23,6 +33,8 @@ import {
   type VehicleInspection,
 } from '../../types/portal.ts';
 
+type SheetDecisionType = 'pass' | Exclude<AdminReviewStatus, 'pending'>;
+
 interface InspectionDetailSheetProps {
   inspection: VehicleInspection | null;
   allInspections?: VehicleInspection[];
@@ -30,8 +42,13 @@ interface InspectionDetailSheetProps {
   partnerName?: string;
   branchName?: string;
   canReview?: boolean;
+  canPassPreliminary?: boolean;
+  canFinalApprove?: boolean;
+  canReject?: boolean;
   showReviewStatus?: boolean;
+  focusReviewNote?: boolean;
   onClose: () => void;
+  onPreliminaryPass?: (inspectionId: string, note: string) => Promise<void>;
   onReviewDecision?: (
     inspectionId: string,
     status: Exclude<AdminReviewStatus, 'pending'>,
@@ -46,23 +63,41 @@ export function InspectionDetailSheet({
   partnerName,
   branchName,
   canReview = false,
+  canPassPreliminary = true,
+  canFinalApprove = true,
+  canReject = true,
   showReviewStatus = false,
+  focusReviewNote = false,
   onClose,
+  onPreliminaryPass,
   onReviewDecision,
 }: InspectionDetailSheetProps) {
   const { lang } = useI18n();
   const isEn = lang === 'en';
   const [reviewNote, setReviewNote] = useState('');
-  const [submitting, setSubmitting] = useState<'approved' | 'rejected' | null>(null);
+  const [confirmDecision, setConfirmDecision] = useState<SheetDecisionType | null>(null);
+  const [submitting, setSubmitting] = useState<SheetDecisionType | null>(null);
   const [error, setError] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const reviewNoteRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     setReviewNote(inspection?.admin_review_note || '');
+    setConfirmDecision(null);
     setError('');
     setSubmitting(null);
     setLightboxUrl(null);
   }, [inspection?.id, inspection?.admin_review_note]);
+
+  useEffect(() => {
+    if (inspection && focusReviewNote) {
+      const t = window.setTimeout(() => {
+        reviewNoteRef.current?.focus();
+      }, 160);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [inspection, focusReviewNote]);
 
   const vehicleHistory = useMemo(() => {
     if (!showReviewStatus || !inspection || allInspections.length === 0) return [];
@@ -82,25 +117,57 @@ export function InspectionDetailSheet({
       .slice(0, 12);
   }, [showReviewStatus, inspection]);
 
-  const handleDecision = async (status: Exclude<AdminReviewStatus, 'pending'>) => {
-    if (!inspection || !onReviewDecision) return;
+  const requestDecision = (status: SheetDecisionType) => {
+    if (!inspection) return;
+    if (status === 'pass' && !onPreliminaryPass) return;
+    if (status !== 'pass' && !onReviewDecision) return;
     if (status === 'rejected' && !reviewNote.trim()) {
       setError(
-        isEn ? 'Please enter a rejection reason or reviewer note' : 'يرجى كتابة سبب الرفض أو ملاحظة المراجع'
+        isEn
+          ? 'Please enter a rejection reason or reviewer note'
+          : 'يرجى كتابة سبب الرفض أو ملاحظة المراجع'
       );
+      reviewNoteRef.current?.focus();
       return;
     }
     setError('');
-    setSubmitting(status);
+    setConfirmDecision(status);
+  };
+
+  const executeConfirmedDecision = async () => {
+    if (!inspection || !confirmDecision) return;
+    setError('');
+    setSubmitting(confirmDecision);
     try {
-      await onReviewDecision(inspection.id, status, reviewNote.trim());
+      if (confirmDecision === 'pass') {
+        if (onPreliminaryPass) {
+          await onPreliminaryPass(inspection.id, reviewNote.trim());
+        }
+      } else if (onReviewDecision) {
+        await onReviewDecision(inspection.id, confirmDecision, reviewNote.trim());
+      }
+      setConfirmDecision(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'تعذر حفظ القرار';
       setError(translateServerError(msg, lang));
+      setConfirmDecision(null);
     } finally {
       setSubmitting(null);
     }
   };
+
+  const isPendingReview = inspection?.admin_review_status === 'pending';
+  const isPrelimPassed = Boolean(
+    inspection && isPendingReview && inspection.preliminary_status === 'passed'
+  );
+  const canDoPassBtn = Boolean(
+    canPassPreliminary && onPreliminaryPass && !isPrelimPassed
+  );
+  const canDoApproveBtn = Boolean(canFinalApprove && onReviewDecision);
+  const canDoRejectBtn = Boolean(canReject && onReviewDecision);
+  const hasPendingActions = canDoPassBtn || canDoApproveBtn || canDoRejectBtn;
+  const actionCount =
+    (canDoApproveBtn ? 1 : 0) + (canDoPassBtn ? 1 : 0) + (canDoRejectBtn ? 1 : 0);
 
   return (
     <>
@@ -115,57 +182,106 @@ export function InspectionDetailSheet({
             : undefined
         }
         footer={
-          canReview && inspection ? (
+          canReview && inspection && isPendingReview && hasPendingActions ? (
             <div className="space-y-3">
               <div>
                 <label
                   htmlFor="review-note-input"
                   className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                 >
-                  {isEn ? 'Reviewer Note (required when rejecting)' : 'ملاحظة المراجع (إلزامية عند الرفض)'}
+                  {canDoRejectBtn
+                    ? isEn
+                      ? 'Reviewer Note (required when rejecting)'
+                      : 'ملاحظة المراجع (إلزامية عند الرفض)'
+                    : isEn
+                      ? 'Reviewer Note (Optional)'
+                      : 'ملاحظة المراجع (اختيارية)'}
                 </label>
                 <textarea
+                  ref={reviewNoteRef}
                   id="review-note-input"
                   rows={2}
                   value={reviewNote}
-                  onChange={(e) => setReviewNote(e.target.value)}
+                  onChange={(e) => {
+                    setReviewNote(e.target.value);
+                    if (error) setError('');
+                  }}
                   placeholder={
-                    isEn ? 'Add approval note or rejection reason...' : 'أضف ملاحظة اعتماد أو سبب الرفض...'
+                    isEn ? 'Add review note...' : 'أضف ملاحظة المراجعة أو الاعتماد...'
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-[#244861] bg-white dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#07558B]"
+                  className={`w-full px-3 py-2 rounded-xl border bg-white dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                    focusReviewNote || error
+                      ? 'border-[#DC2626]/60 focus:ring-[#DC2626]'
+                      : 'border-slate-300 dark:border-[#244861] focus:ring-[#0D9488]'
+                  }`}
                 />
               </div>
               {error && (
                 <p className="text-xs font-medium text-[#B71919] dark:text-[#FCA5A5]">{error}</p>
               )}
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={submitting !== null}
-                  onClick={() => handleDecision('approved')}
-                  className="min-h-[46px] px-4 rounded-xl bg-[#08734A] hover:bg-[#065E3C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
-                >
-                  {submitting === 'approved' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
+              <div
+                className={`grid gap-2.5 ${
+                  actionCount >= 3
+                    ? 'grid-cols-1 sm:grid-cols-3'
+                    : actionCount === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-1'
+                }`}
+              >
+                {canDoApproveBtn && (
+                  <button
+                    type="button"
+                    disabled={submitting !== null}
+                    onClick={() => requestDecision('approved')}
+                    className="btn-neon-emerald min-h-[46px] px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
                     <CheckCircle2 className="w-4 h-4" />
-                  )}
-                  <span>{isEn ? 'Approve for 4B' : 'اعتماد لتطبيق 4B'}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting !== null}
-                  onClick={() => handleDecision('rejected')}
-                  className="min-h-[46px] px-4 rounded-xl bg-[#B71919] hover:bg-[#961414] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
-                >
-                  {submitting === 'rejected' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
+                    <span>{isEn ? 'Final Approve' : 'اعتماد نهائي لتطبيق 4B'}</span>
+                  </button>
+                )}
+                {canDoPassBtn && (
+                  <button
+                    type="button"
+                    disabled={submitting !== null}
+                    onClick={() => requestDecision('pass')}
+                    className="btn-neon-amber min-h-[46px] px-4 rounded-xl bg-[#D9A441] hover:bg-[#C28D2C] text-[#062F4A] text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    <Forward className="w-4 h-4" />
+                    <span>{isEn ? 'Pass to Final' : 'تمرير للاعتماد النهائي'}</span>
+                  </button>
+                )}
+                {canDoRejectBtn && (
+                  <button
+                    type="button"
+                    disabled={submitting !== null}
+                    onClick={() => requestDecision('rejected')}
+                    className="btn-neon-crimson min-h-[46px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
                     <XCircle className="w-4 h-4" />
-                  )}
-                  <span>{isEn ? 'Reject' : 'رفض الكشف'}</span>
-                </button>
+                    <span>{isEn ? 'Reject' : 'رفض الكشف'}</span>
+                  </button>
+                )}
               </div>
+            </div>
+          ) : canReview && inspection ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {isPrelimPassed ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#92400E] dark:text-[#FDE68A]">
+                  <Forward className="w-4 h-4" />
+                  <span>
+                    {isEn ? 'Passed — Awaiting Final Approval' : 'تم التمرير — بانتظار الاعتماد النهائي'}
+                  </span>
+                </span>
+              ) : (
+                <ReviewStatusText status={inspection.admin_review_status} />
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[40px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#132C3E] dark:hover:bg-[#1A3950] border border-slate-300 dark:border-[#244861] text-xs font-semibold text-[#062F4A] dark:text-slate-100 transition-colors"
+              >
+                {isEn ? 'Close' : 'إغلاق'}
+              </button>
             </div>
           ) : undefined
         }
@@ -189,6 +305,31 @@ export function InspectionDetailSheet({
                 <span className="tabular-nums">{formatPortalDateTime(inspection.created_at, lang)}</span>
               </div>
             </div>
+
+            {/* Preliminary pass banner (admin only) */}
+            {showReviewStatus && inspection.preliminary_status === 'passed' && (
+              <div className="rounded-xl border border-[#D9A441]/45 bg-[#D9A441]/12 px-4 py-3 text-sm text-[#92400E] dark:text-[#FDE68A] space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-xs">
+                  <Forward className="w-4 h-4 shrink-0" />
+                  <span>
+                    {isEn
+                      ? 'Preliminary Review Passed — Forwarded for Final Approval'
+                      : 'تم التمرير المبدئي للاعتماد النهائي'}
+                  </span>
+                </div>
+                {inspection.preliminary_note && (
+                  <p className="text-xs leading-relaxed opacity-95">{inspection.preliminary_note}</p>
+                )}
+                {inspection.preliminary_by && (
+                  <p className="text-[11px] opacity-80 tabular-nums">
+                    {isEn ? 'Passed by:' : 'مُمرَّر بواسطة:'} {inspection.preliminary_by}
+                    {inspection.preliminary_at
+                      ? ` · ${formatPortalDateTime(inspection.preliminary_at, lang)}`
+                      : ''}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Review note readout (admin only) */}
             {showReviewStatus && (inspection.admin_review_note || inspection.reviewed_by) && (
@@ -578,6 +719,140 @@ export function InspectionDetailSheet({
                   </div>
                 )}
               </section>
+            )}
+          </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet
+        open={Boolean(confirmDecision && inspection)}
+        onClose={() => {
+          if (!submitting) setConfirmDecision(null);
+        }}
+        zIndexClass="z-[85]"
+        maxWidthClass="sm:max-w-md"
+        title={
+          confirmDecision === 'approved'
+            ? isEn
+              ? 'Confirm Final Approval'
+              : 'تأكيد الاعتماد النهائي للسيارة'
+            : confirmDecision === 'pass'
+              ? isEn
+                ? 'Confirm Preliminary Pass'
+                : 'تأكيد تمرير الكشف للاعتماد النهائي'
+              : isEn
+                ? 'Confirm Rejection'
+                : 'تأكيد رفض الكشف'
+        }
+        subtitle={
+          inspection
+            ? `${inspection.inspection_code} · ${inspection.vehicle_make} ${inspection.vehicle_model} (${inspection.plate_number})`
+            : undefined
+        }
+        footer={
+          confirmDecision && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={submitting !== null}
+                onClick={() => void executeConfirmedDecision()}
+                className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 ${
+                  confirmDecision === 'approved'
+                    ? 'btn-neon-emerald bg-[#059669] hover:bg-[#047857] text-white'
+                    : confirmDecision === 'pass'
+                      ? 'btn-neon-amber bg-[#D9A441] hover:bg-[#C28D2C] text-[#062F4A]'
+                      : 'btn-neon-crimson bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+                }`}
+              >
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : confirmDecision === 'approved' ? (
+                  <CheckCircle2 className="w-4 h-4" />
+                ) : confirmDecision === 'pass' ? (
+                  <Forward className="w-4 h-4" />
+                ) : (
+                  <XCircle className="w-4 h-4" />
+                )}
+                <span>
+                  {confirmDecision === 'approved'
+                    ? isEn
+                      ? 'Confirm Approval'
+                      : 'تأكيد الاعتماد'
+                    : confirmDecision === 'pass'
+                      ? isEn
+                        ? 'Confirm Pass'
+                        : 'تأكيد التمرير'
+                      : isEn
+                        ? 'Confirm Rejection'
+                        : 'تأكيد الرفض'}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting !== null}
+                onClick={() => setConfirmDecision(null)}
+                className="min-h-[44px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#132C3E] dark:hover:bg-[#1A3950] border border-slate-300 dark:border-[#244861] text-[#062F4A] dark:text-slate-100 text-sm font-semibold transition-colors disabled:opacity-50"
+              >
+                {isEn ? 'Cancel' : 'إلغاء'}
+              </button>
+            </div>
+          )
+        }
+      >
+        {confirmDecision && (
+          <div className="space-y-3">
+            <div
+              className={`rounded-2xl border p-4 flex items-start gap-3 ${
+                confirmDecision === 'approved'
+                  ? 'bg-[#059669]/10 border-[#059669]/35 text-[#065F46] dark:text-[#A7F3D0]'
+                  : confirmDecision === 'pass'
+                    ? 'bg-[#D9A441]/12 border-[#D9A441]/45 text-[#92400E] dark:text-[#FDE68A]'
+                    : 'bg-[#DC2626]/10 border-[#DC2626]/35 text-[#7F1D1D] dark:text-[#FECACA]'
+              }`}
+            >
+              {confirmDecision === 'approved' ? (
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-[#059669] dark:text-[#34D399]" />
+              ) : confirmDecision === 'pass' ? (
+                <Forward className="w-5 h-5 shrink-0 mt-0.5 text-[#B45309] dark:text-[#FBBF24]" />
+              ) : (
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#DC2626] dark:text-[#F87171]" />
+              )}
+              <div className="space-y-1 text-sm">
+                <p className="font-bold">
+                  {confirmDecision === 'approved'
+                    ? isEn
+                      ? 'Are you sure you want to issue final approval for 4B?'
+                      : 'هل أنت متأكد من الاعتماد النهائي لهذه السيارة لتطبيق 4B؟'
+                    : confirmDecision === 'pass'
+                      ? isEn
+                        ? 'Forward this vehicle for final approval?'
+                        : 'هل تريد تمرير هذا الكشف إلى المسؤول المختص للاعتماد النهائي؟'
+                      : isEn
+                        ? 'Are you sure you want to reject this inspection?'
+                        : 'هل أنت متأكد من رفض هذا الكشف؟'}
+                </p>
+                <p className="text-xs opacity-90 leading-relaxed">
+                  {confirmDecision === 'approved'
+                    ? isEn
+                      ? 'This decision is final and cannot be undone after confirmation.'
+                      : 'هذا القرار نهائي ولا يمكن التراجع عنه أو رفض الكشف بعد الاعتماد.'
+                    : confirmDecision === 'pass'
+                      ? isEn
+                        ? 'The inspection will be marked as reviewed by you and queued for final sign-off.'
+                        : 'سيُسجَّل مرور الكشف من جهتك وسيظهر لدى مسؤول الاعتماد النهائي.'
+                      : isEn
+                        ? 'This rejection cannot be undone after confirmation.'
+                        : 'هذا الرفض نهائي ولن يتم التراجع عنه بعد التأكيد.'}
+                </p>
+              </div>
+            </div>
+            {reviewNote.trim() && (
+              <div className="rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-slate-50 dark:bg-[#081520] px-3.5 py-2.5 text-xs text-[#062F4A] dark:text-slate-200">
+                <span className="font-semibold">
+                  {isEn ? 'Note to be saved: ' : 'الملاحظة المسجلة: '}
+                </span>
+                <span>{reviewNote.trim()}</span>
+              </div>
             )}
           </div>
         )}

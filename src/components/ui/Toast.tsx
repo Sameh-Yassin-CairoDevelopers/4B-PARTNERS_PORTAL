@@ -36,10 +36,12 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       <div
         key={toast.id}
         className={`pointer-events-auto fade-enter max-w-md w-full rounded-2xl border overflow-hidden text-white ${
-          isSuccess
-            ? 'bg-[#1F8B55] border-[#1F8B55]/80 toast-success-glow'
-            : 'bg-[#B5302F] border-[#B5302F]/80 toast-error-glow'
+          isSuccess ? 'toast-success-glow' : 'toast-error-glow'
         }`}
+        style={{
+          backgroundColor: isSuccess ? 'var(--toast-success-bg)' : 'var(--toast-error-bg)',
+          borderColor: isSuccess ? 'var(--toast-success-border)' : 'var(--toast-error-border)',
+        }}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 text-sm font-semibold">
           <span className="w-8 h-8 rounded-full bg-white/18 inline-flex items-center justify-center shrink-0">

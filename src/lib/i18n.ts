@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type {
   AdminReviewStatus,
+  CouponCampaignStatus,
   InspectionCheckItem,
   InspectionPhotoItem,
   InspectionVerdict,
@@ -169,6 +170,28 @@ export function getPartnerStatusLabel(status: PartnerStatus, lang: PortalLang): 
   return lang === 'en' ? PARTNER_STATUS_TEXT[status] || status : status;
 }
 
+const CAMPAIGN_STATUS_TEXT: Record<PortalLang, Record<CouponCampaignStatus, string>> = {
+  ar: {
+    active: 'نشطة',
+    completed: 'مكتملة',
+    paused: 'متوقفة مؤقتاً',
+    draft: 'مسودة',
+  },
+  en: {
+    active: 'Active',
+    completed: 'Completed',
+    paused: 'Paused',
+    draft: 'Draft',
+  },
+};
+
+export function getCouponCampaignStatusLabel(
+  status: CouponCampaignStatus,
+  lang: PortalLang
+): string {
+  return CAMPAIGN_STATUS_TEXT[lang][status] || status;
+}
+
 const VEHICLE_CATEGORY_TEXT: Record<VehicleCategory, string> = {
   'سيدان اقتصادي': 'Economy Sedan',
   'سيدان مميز VIP': 'VIP Sedan',
@@ -225,6 +248,7 @@ const ACTIVITY_ACTION_EN: Record<ActivityActionType, string> = {
   photo_added: 'Photo Added',
   photo_removed: 'Photo Removed',
   inspection_created: 'Inspection Created',
+  inspection_passed: 'Forwarded for Final Approval',
   inspection_approved: 'Inspection Approved',
   inspection_rejected: 'Inspection Rejected',
   partner_saved: 'Partner Saved',
@@ -236,6 +260,9 @@ const ACTIVITY_ACTION_EN: Record<ActivityActionType, string> = {
   user_updated: 'Account Updated',
   ad_partner_saved: 'Promo Partner Saved',
   ad_partner_deleted: 'Promo Partner Deleted',
+  coupon_campaign_saved: 'Coupon Campaign Saved',
+  coupon_campaign_renewed: 'Campaign Round Renewed',
+  coupon_campaign_deleted: 'Coupon Campaign Deleted',
 };
 
 export function getActivityActionLabel(
@@ -306,6 +333,11 @@ export function translateServerError(msg: string, lang: PortalLang): string {
     'تعذر إضافة شريك الترويج': 'Failed to add promo partner',
     'السجل غير موجود': 'Record not found',
     'تعذر حذف السجل': 'Failed to delete record',
+    'تعذر تحميل حملات الكوبونات': 'Failed to load coupon campaigns',
+    'تعذر تحديث حملة الكوبونات': 'Failed to update coupon campaign',
+    'تعذر إضافة حملة الكوبونات': 'Failed to add coupon campaign',
+    'الحملة غير موجودة': 'Campaign not found',
+    'تعذر حذف الحملة': 'Failed to delete campaign',
   };
   if (map[msg]) return map[msg];
   if (msg.startsWith('تعذر رفع صورة')) return 'Failed to upload photo';

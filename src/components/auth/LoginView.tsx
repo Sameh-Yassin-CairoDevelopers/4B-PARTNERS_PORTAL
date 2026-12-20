@@ -58,8 +58,14 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#EAF1F8] dark:bg-[#07111C] flex justify-center">
-      <div className="w-full max-w-lg min-h-dvh bg-[#F7F9FC] dark:bg-[#0B1623] sm:border-x sm:border-slate-200 dark:sm:border-[#233E5C] flex flex-col px-5 py-6 pt-safe pb-safe">
+    <div
+      className="min-h-dvh flex justify-center"
+      style={{ backgroundColor: 'var(--app-shell-bg)', color: 'var(--app-text)' }}
+    >
+      <div
+        className="w-full max-w-lg min-h-dvh sm:border-x flex flex-col px-5 py-6 pt-safe pb-safe"
+        style={{ backgroundColor: 'var(--app-bg)', borderColor: 'var(--app-border)' }}
+      >
         <div className="flex items-center justify-between gap-2">
           <LanguageToggle variant="compact" />
           <ThemeSwitcher theme={theme} onChange={onChangeTheme} variant="icon" />
@@ -69,14 +75,22 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
           <div className="w-full max-w-sm">
             <div className="flex flex-col items-center text-center mb-7">
               <BrandMark size="xl" />
-              <h1 dir="ltr" className="mt-4 text-2xl font-bold text-[#0E1A2B] dark:text-slate-100">
+              <h1
+                dir="ltr"
+                className="mt-4 text-2xl font-bold"
+                style={{ color: 'var(--app-heading)' }}
+              >
                 4B Partner
               </h1>
             </div>
 
             <form
               onSubmit={handleSubmit}
-              className="bg-white dark:bg-[#122336] border border-[#E5EAF0] dark:border-[#233E5C] rounded-2xl p-5 space-y-4 shadow-sm"
+              className="border rounded-2xl p-5 space-y-4 shadow-sm"
+              style={{
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
+              }}
               noValidate
             >
               <div>
@@ -163,7 +177,11 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-glow w-full min-h-[48px] px-4 rounded-xl bg-[#30649C] hover:bg-[#28557F] active:bg-[#1F4571] text-white font-semibold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                className="btn-glow w-full min-h-[48px] px-4 rounded-xl font-semibold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                style={{
+                  backgroundColor: 'var(--app-primary)',
+                  color: 'var(--app-text-on-accent)',
+                }}
               >
                 {loading && <Loader2 className="w-4.5 h-4.5 animate-spin" />}
                 <span>{lang === 'ar' ? 'تسجيل الدخول' : 'Sign In'}</span>

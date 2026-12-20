@@ -47,10 +47,10 @@ export const PORTAL_THEMES: ThemeMeta[] = [
     id: 'pharaonic',
     name: 'ملكي فرعوني',
     nameEn: 'Pharaonic Royal',
-    subtitle: 'رمال دافئة وذهب ملكي',
-    subtitleEn: 'Warm Sand & Royal Gold',
+    subtitle: 'بردي وفيروزي وذهب ملكي',
+    subtitleEn: 'Papyrus, Turquoise & Royal Gold',
     isDark: false,
-    swatches: ['#F4D7A2', '#07558B', '#D9A441'],
+    swatches: ['#0D9488', '#D9A441', '#08734A'],
     themeColor: '#03263B',
   },
   {
@@ -114,6 +114,8 @@ interface ThemeSwitcherProps {
   theme: PortalTheme;
   onChange: (theme: PortalTheme) => void;
   variant?: 'grid' | 'icon';
+  surface?: 'default' | 'sidebar';
+  iconOnly?: boolean;
 }
 
 function ThemeGrid({
@@ -181,7 +183,13 @@ function ThemeGrid({
   );
 }
 
-export function ThemeSwitcher({ theme, onChange, variant = 'grid' }: ThemeSwitcherProps) {
+export function ThemeSwitcher({
+  theme,
+  onChange,
+  variant = 'grid',
+  surface = 'default',
+  iconOnly = false,
+}: ThemeSwitcherProps) {
   const { lang } = useI18n();
   const [open, setOpen] = useState(false);
 
@@ -191,6 +199,7 @@ export function ThemeSwitcher({ theme, onChange, variant = 'grid' }: ThemeSwitch
 
   const currentMeta = PORTAL_THEMES.find((t) => t.id === theme) || PORTAL_THEMES[0];
   const currentName = lang === 'en' ? currentMeta.nameEn : currentMeta.name;
+  const isSidebar = surface === 'sidebar';
 
   return (
     <>
@@ -199,12 +208,24 @@ export function ThemeSwitcher({ theme, onChange, variant = 'grid' }: ThemeSwitch
         onClick={() => setOpen(true)}
         title={currentName}
         aria-label={lang === 'ar' ? `تغيير المظهر (${currentName})` : `Change theme (${currentName})`}
-        className="min-w-[44px] min-h-[44px] px-2.5 rounded-2xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-100 active:scale-[0.94] inline-flex items-center justify-center gap-1.5 transition-all border border-transparent hover:border-[var(--app-border-strong)]"
+        className={`${
+          isSidebar ? 'w-full h-10' : 'w-10 h-10'
+        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center transition-all border ${
+          isSidebar
+            ? 'hover:opacity-90'
+            : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+        }`}
+        style={
+          isSidebar
+            ? {
+                backgroundColor: 'var(--sidebar-btn-bg)',
+                borderColor: 'var(--sidebar-btn-border)',
+                color: 'var(--sidebar-text)',
+              }
+            : undefined
+        }
       >
-        <Palette className="w-4.5 h-4.5 shrink-0" style={{ color: 'var(--app-gold)' }} />
-        <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
-          {currentName}
-        </span>
+        <Palette className="w-4 h-4 shrink-0" style={{ color: 'var(--app-gold)' }} />
       </button>
 
       <BottomSheet
@@ -217,7 +238,11 @@ export function ThemeSwitcher({ theme, onChange, variant = 'grid' }: ThemeSwitch
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="btn-glow w-full min-h-[44px] rounded-xl bg-[#30649C] hover:bg-[#28557F] text-white text-sm font-semibold transition-colors"
+            className="btn-glow w-full min-h-[44px] rounded-xl text-sm font-semibold transition-colors"
+            style={{
+              backgroundColor: 'var(--app-primary)',
+              color: 'var(--app-text-on-accent)',
+            }}
           >
             {lang === 'ar' ? 'تم — إغلاق' : 'Done'}
           </button>

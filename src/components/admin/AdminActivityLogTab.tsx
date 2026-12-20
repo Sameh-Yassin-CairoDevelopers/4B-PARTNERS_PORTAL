@@ -1,4 +1,5 @@
 import {
+  Building2,
   Camera,
   CheckCircle2,
   ClipboardPlus,
@@ -14,7 +15,6 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import {
   ACTIVITY_ACTION_LABELS,
-  ACTIVITY_CATEGORY_LABELS,
   buildMergedTimeline,
   readActivityLogs,
   type ActivityActionType,
@@ -24,12 +24,12 @@ import {
 import {
   formatPortalDateTime,
   getActivityActionLabel,
-  getActivityCategoryLabel,
   getPartnerDisplayName,
   getRoleLabel,
   useI18n,
 } from '../../lib/i18n.ts';
 import type { Partner, VehicleInspection } from '../../types/portal.ts';
+import { CurvedTabBar } from '../ui/CurvedTabBar.tsx';
 
 interface AdminActivityLogTabProps {
   inspections: VehicleInspection[];
@@ -119,16 +119,19 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
     let inspectionsCount = 0;
     let reviewsCount = 0;
     let partnersCount = 0;
+    let accountsCount = 0;
     for (const row of timeline) {
       if (row.category === 'inspections') inspectionsCount += 1;
       else if (row.category === 'reviews') reviewsCount += 1;
       else if (row.category === 'partners') partnersCount += 1;
+      else if (row.category === 'accounts') accountsCount += 1;
     }
     return {
       total: timeline.length,
       inspections: inspectionsCount,
       reviews: reviewsCount,
       partners: partnersCount,
+      accounts: accountsCount,
     };
   }, [timeline]);
 
@@ -193,9 +196,9 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col lg:flex-row gap-2.5 lg:gap-3">
-        <div className="relative flex-1">
+      {/* Filters: Search + Curved Category Tab Bar */}
+      <div className="flex flex-col xl:flex-row xl:items-end gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-4.5 h-4.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
           <input
             type="search"
@@ -206,37 +209,66 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
                 ? 'Search by user, code, plate, or event...'
                 : 'ابحث بالموظف أو الكود أو رقم اللوحة أو الحدث...'
             }
-            className="w-full min-h-[46px] ps-10 pe-4 rounded-xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
+            className="w-full h-[50px] ps-10 pe-4 rounded-2xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
           />
         </div>
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value as 'all' | ActivityCategory)}
-          aria-label={isEn ? 'Filter event type' : 'تصفية نوع الحدث'}
-          className="w-full lg:w-56 min-h-[46px] px-3.5 rounded-xl border border-slate-200 dark:border-[#233E5C] bg-white dark:bg-[#122336] text-[#0E1A2B] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#30649C]"
-        >
-          {(Object.keys(ACTIVITY_CATEGORY_LABELS) as ('all' | ActivityCategory)[]).map((key) => (
-            <option key={key} value={key}>
-              {getActivityCategoryLabel(key, lang)}
-            </option>
-          ))}
-        </select>
+        <CurvedTabBar
+          maxWidthClass="w-full xl:w-[560px] shrink-0"
+          ariaLabel={isEn ? 'Filter event type' : 'تصفية نوع الحدث'}
+          activeId={category}
+          onSelect={(id) => setCategory(id as 'all' | ActivityCategory)}
+          items={[
+            {
+              id: 'all',
+              label: isEn ? 'All' : 'الكل',
+              icon: History,
+              count: counts.total,
+            },
+            {
+              id: 'inspections',
+              label: isEn ? 'Inspect' : 'الكشوفات',
+              icon: ClipboardPlus,
+              count: counts.inspections,
+            },
+            {
+              id: 'reviews',
+              label: isEn ? 'Reviews' : 'الاعتماد',
+              icon: CheckCircle2,
+              count: counts.reviews,
+            },
+            {
+              id: 'partners',
+              label: isEn ? 'Partners' : 'الشركاء',
+              icon: Building2,
+              count: counts.partners,
+            },
+            {
+              id: 'accounts',
+              label: isEn ? 'Accounts' : 'الحسابات',
+              icon: Users,
+              count: counts.accounts,
+            },
+          ]}
+        />
       </div>
 
       {/* Timeline */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-[#122336] border-[1.5px] border-slate-200 dark:border-[#233E5C] rounded-2xl p-10 text-center space-y-2">
           <History className="w-7 h-7 mx-auto text-slate-400" />
           <p className="text-sm font-medium text-[#0E1A2B] dark:text-slate-200">
             {isEn ? 'No matching events' : 'لا توجد أحداث مسجلة مطابقة للبحث'}
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#122336] border border-slate-200 dark:border-[#233E5C] rounded-2xl divide-y divide-slate-200 dark:divide-[#233E5C] overflow-hidden">
+        <div className="space-y-2.5">
           {filtered.map((item) => {
             const { icon: Icon, tone } = getActionMeta(item.action);
             return (
-              <div key={item.id} className="p-4 lg:px-5 flex items-start gap-3.5">
+              <article
+                key={item.id}
+                className="row-card-interactive bg-white dark:bg-[#122336] border-[1.5px] border-[#0D9488]/30 dark:border-[#233E5C] rounded-2xl p-4 lg:px-5 flex items-start gap-3.5"
+              >
                 <span
                   className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 mt-0.5 ${tone}`}
                 >
@@ -286,7 +318,7 @@ export function AdminActivityLogTab({ inspections, partners }: AdminActivityLogT
                     {item.captain_name ? ` · ${isEn ? 'Captain:' : 'الكابتن:'} ${item.captain_name}` : ''}
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

@@ -9,6 +9,7 @@ export type ActivityActionType =
   | 'photo_added'
   | 'photo_removed'
   | 'inspection_created'
+  | 'inspection_passed'
   | 'inspection_approved'
   | 'inspection_rejected'
   | 'partner_saved'
@@ -19,7 +20,10 @@ export type ActivityActionType =
   | 'user_created'
   | 'user_updated'
   | 'ad_partner_saved'
-  | 'ad_partner_deleted';
+  | 'ad_partner_deleted'
+  | 'coupon_campaign_saved'
+  | 'coupon_campaign_renewed'
+  | 'coupon_campaign_deleted';
 
 export interface ActivityLogEntry {
   id: string;
@@ -43,6 +47,7 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityActionType, string> = {
   photo_added: 'رفع صورة',
   photo_removed: 'حذف صورة',
   inspection_created: 'إنشاء كشف فحص',
+  inspection_passed: 'تمرير للاعتماد النهائي',
   inspection_approved: 'اعتماد كشف',
   inspection_rejected: 'رفض كشف',
   partner_saved: 'حفظ بيانات شريك',
@@ -54,6 +59,9 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityActionType, string> = {
   user_updated: 'تحديث حساب',
   ad_partner_saved: 'حفظ شريك ترويج',
   ad_partner_deleted: 'حذف شريك ترويج',
+  coupon_campaign_saved: 'حفظ حملة كوبونات',
+  coupon_campaign_renewed: 'تجديد دورة كوبونات',
+  coupon_campaign_deleted: 'حذف حملة كوبونات',
 };
 
 export const ACTIVITY_CATEGORY_LABELS: Record<'all' | ActivityCategory, string> = {

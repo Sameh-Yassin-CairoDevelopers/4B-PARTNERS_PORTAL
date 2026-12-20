@@ -1,5 +1,26 @@
 export type UserRole = 'super_admin' | 'staff_reviewer' | 'field_partner';
 
+export interface StaffPermissions {
+  can_view_inspections: boolean;
+  can_pass_preliminary: boolean;
+  can_final_approve: boolean;
+  can_reject_inspections: boolean;
+  can_manage_partners: boolean;
+  can_view_activity: boolean;
+  can_manage_accounts: boolean;
+}
+
+export interface PartnerPermissions {
+  can_submit_inspections: boolean;
+  can_view_own_inspections: boolean;
+  can_upload_photos: boolean;
+  can_record_center_services: boolean;
+  can_switch_branch: boolean;
+  can_view_partner_profile: boolean;
+}
+
+export type UserPermissions = StaffPermissions & PartnerPermissions;
+
 export type PartnerCategory =
   | 'مغاسل وورش'
   | 'مراكز صيانة'
@@ -48,6 +69,7 @@ export interface PortalUser {
   linked_partner_code: string | null;
   is_active: boolean;
   must_change_password: boolean;
+  permissions?: UserPermissions;
   last_login_at: string | null;
   created_at: string;
   updated_at: string;
@@ -161,6 +183,10 @@ export interface VehicleInspection {
   admin_review_note: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  preliminary_status?: 'none' | 'passed';
+  preliminary_by?: string | null;
+  preliminary_at?: string | null;
+  preliminary_note?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -173,6 +199,37 @@ export interface AdvertisingPartner {
   proposal_summary: string | null;
   status_label: string;
 }
+
+export type CouponCampaignStatus = 'draft' | 'active' | 'paused' | 'completed';
+
+export interface CouponCampaign {
+  id: string;
+  campaign_code: string;
+  sponsor_name: string;
+  sponsor_name_en: string | null;
+  brand_product: string;
+  campaign_round: number;
+  status: CouponCampaignStatus;
+  total_deposit: number;
+  fee_percent: number;
+  fee_amount: number;
+  net_pool: number;
+  total_coupons: number;
+  coupon_value: number;
+  redeemed_coupons: number;
+  start_date: string | null;
+  end_date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const COUPON_CAMPAIGN_STATUSES: CouponCampaignStatus[] = [
+  'active',
+  'completed',
+  'paused',
+  'draft',
+];
 
 export const PARTNER_CATEGORIES: PartnerCategory[] = [
   'مغاسل وورش',

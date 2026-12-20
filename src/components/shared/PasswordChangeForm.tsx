@@ -103,7 +103,11 @@ export function PasswordChangeForm({ userId, onSuccess, onError }: PasswordChang
       <button
         type="submit"
         disabled={saving}
-        className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#062F4A] hover:bg-[#07558B] dark:bg-[#07558B] dark:hover:bg-[#0969AB] text-white text-sm font-semibold transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+        className="btn-glow w-full sm:w-auto min-h-[44px] px-5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+        style={{
+          backgroundColor: 'var(--app-primary)',
+          color: 'var(--app-text-on-accent)',
+        }}
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
         <span>{isEn ? 'Change Password' : 'تغيير كلمة المرور'}</span>

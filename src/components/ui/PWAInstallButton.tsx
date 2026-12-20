@@ -6,9 +6,15 @@ import { BottomSheet } from './BottomSheet.tsx';
 
 interface PWAInstallButtonProps {
   variant?: 'row' | 'compact' | 'subtle';
+  surface?: 'default' | 'sidebar';
+  iconOnly?: boolean;
 }
 
-export function PWAInstallButton({ variant = 'row' }: PWAInstallButtonProps) {
+export function PWAInstallButton({
+  variant = 'row',
+  surface = 'default',
+  iconOnly = false,
+}: PWAInstallButtonProps) {
   const { lang } = useI18n();
   const { canPromptNatively, shouldShowInstallUI, install } = usePWAInstall();
   const [iosModalOpen, setIosModalOpen] = useState(false);
@@ -22,6 +28,8 @@ export function PWAInstallButton({ variant = 'row' }: PWAInstallButtonProps) {
       setIosModalOpen(true);
     }
   };
+
+  const isSidebar = surface === 'sidebar';
 
   return (
     <>
@@ -43,10 +51,29 @@ export function PWAInstallButton({ variant = 'row' }: PWAInstallButtonProps) {
         <button
           type="button"
           onClick={handleClick}
-          className="w-full min-h-[44px] px-3 rounded-xl border border-[#07558B]/30 dark:border-[#60A5FA]/30 bg-[#07558B]/5 dark:bg-[#07558B]/15 text-[#062F4A] dark:text-slate-100 hover:bg-[#07558B]/10 dark:hover:bg-[#07558B]/25 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+          title={lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}
+          className={`w-full h-10 ${
+            iconOnly ? 'px-0' : 'px-3'
+          } rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+            isSidebar
+              ? 'hover:opacity-90'
+              : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+          }`}
+          style={
+            isSidebar
+              ? {
+                  backgroundColor: 'var(--sidebar-btn-bg)',
+                  borderColor: 'var(--sidebar-btn-border)',
+                  color: 'var(--sidebar-text)',
+                }
+              : undefined
+          }
         >
-          <Download className="w-4 h-4 text-[#07558B] dark:text-[#60A5FA] shrink-0" />
-          <span>{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
+          <Download
+            className="w-4 h-4 shrink-0"
+            style={{ color: isSidebar ? 'var(--app-turquoise)' : 'var(--app-primary)' }}
+          />
+          {!iconOnly && <span className="truncate">{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>}
         </button>
       )}
 
@@ -54,9 +81,14 @@ export function PWAInstallButton({ variant = 'row' }: PWAInstallButtonProps) {
         <button
           type="button"
           onClick={handleClick}
-          className="min-h-[40px] px-3.5 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#0D202E] text-xs font-semibold text-[#062F4A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center gap-2 transition-colors"
+          className="h-10 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors hover:opacity-90"
+          style={{
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
+            color: 'var(--app-heading)',
+          }}
         >
-          <Download className="w-3.5 h-3.5 text-[#07558B] dark:text-[#60A5FA]" />
+          <Download className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
           <span>{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
         </button>
       )}

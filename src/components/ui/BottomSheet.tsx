@@ -11,6 +11,7 @@ interface BottomSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
+  zIndexClass?: string;
 }
 
 export function BottomSheet({
@@ -21,6 +22,7 @@ export function BottomSheet({
   children,
   footer,
   maxWidthClass = 'sm:max-w-2xl',
+  zIndexClass = 'z-[70]',
 }: BottomSheetProps) {
   const { lang } = useI18n();
 
@@ -42,7 +44,7 @@ export function BottomSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center"
+      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -50,22 +52,37 @@ export function BottomSheet({
       <button
         type="button"
         onClick={onClose}
-        className="absolute inset-0 bg-[#062F4A]/55 dark:bg-black/75 backdrop-blur-[2px] cursor-default touch-none"
+        className="absolute inset-0 backdrop-blur-[2px] cursor-default touch-none"
+        style={{ backgroundColor: 'var(--sheet-backdrop)' }}
         aria-label={lang === 'ar' ? 'إغلاق النافذة' : 'Close dialog'}
       />
       <div
-        className={`relative sheet-enter w-full ${maxWidthClass} max-h-[85dvh] sm:max-h-[86vh] flex flex-col bg-white dark:bg-[#0D202E] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-[#1D3A4F] shadow-2xl overflow-hidden`}
+        className={`relative sheet-enter w-full ${maxWidthClass} max-h-[85dvh] sm:max-h-[86vh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden`}
+        style={{
+          backgroundColor: 'var(--sheet-bg)',
+          borderColor: 'var(--sheet-border)',
+          color: 'var(--app-text)',
+        }}
       >
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <div className="w-10 h-1 rounded-full opacity-35" style={{ backgroundColor: 'var(--app-muted)' }} />
         </div>
-        <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-slate-200 dark:border-[#1D3A4F] shrink-0">
+        <div
+          className="flex items-start justify-between gap-4 px-5 py-3.5 border-b shrink-0"
+          style={{
+            backgroundColor: 'var(--sheet-header-bg)',
+            borderColor: 'var(--sheet-border)',
+          }}
+        >
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-[#062F4A] dark:text-slate-100 truncate">
+            <h2
+              className="text-base sm:text-lg font-semibold truncate"
+              style={{ color: 'var(--app-heading)' }}
+            >
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--app-muted)' }}>
                 {subtitle}
               </p>
             )}
@@ -73,7 +90,12 @@ export function BottomSheet({
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[44px] min-h-[44px] -m-1.5 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-[#062F4A] dark:text-slate-400 dark:hover:text-white bg-slate-100/80 dark:bg-[#132C3E] hover:bg-slate-200/80 dark:hover:bg-[#1B3A52] transition-colors shrink-0"
+            className="min-w-[40px] min-h-[40px] -m-1 inline-flex items-center justify-center rounded-xl transition-opacity hover:opacity-80 shrink-0 border"
+            style={{
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
+              color: 'var(--app-heading)',
+            }}
             aria-label={lang === 'ar' ? 'إغلاق' : 'Close'}
           >
             <X className="w-5 h-5" />
@@ -81,7 +103,13 @@ export function BottomSheet({
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && (
-          <div className="border-t border-slate-200 dark:border-[#1D3A4F] px-5 py-3.5 pb-safe bg-slate-50 dark:bg-[#0A1924] shrink-0">
+          <div
+            className="border-t px-5 py-3.5 pb-safe shrink-0"
+            style={{
+              backgroundColor: 'var(--sheet-footer-bg)',
+              borderColor: 'var(--sheet-border)',
+            }}
+          >
             {footer}
           </div>
         )}

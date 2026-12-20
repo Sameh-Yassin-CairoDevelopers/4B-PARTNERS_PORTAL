@@ -9,6 +9,10 @@ import {
   LogOut,
   MapPin,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   RefreshCw,
   UserCircle2,
   Users,
@@ -46,12 +50,14 @@ import {
   translateServerError,
   type PortalLang,
 } from './lib/i18n.ts';
+import { resolvePermissions } from './lib/permissions.ts';
 import { portalService } from './lib/portalService.ts';
 import { initTelegramMiniApp, triggerHaptic } from './lib/telegram.ts';
 import {
   ROLE_LABELS,
   type AdminReviewStatus,
   type AdvertisingPartner,
+  type CouponCampaign,
   type Partner,
   type PartnerBranch,
   type PartnerStaff,
@@ -106,11 +112,32 @@ export default function App() {
   const [inspections, setInspections] = useState<VehicleInspection[]>([]);
   const [users, setUsers] = useState<PortalUser[]>([]);
   const [adPartners, setAdPartners] = useState<AdvertisingPartner[]>([]);
+  const [couponCampaigns, setCouponCampaigns] = useState<CouponCampaign[]>([]);
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('4b-sidebar-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const toggleSidebar = useCallback(() => {
+    triggerHaptic('select');
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('4b-sidebar-collapsed', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     initTelegramMiniApp();
@@ -159,20 +186,25 @@ export default function App() {
           setStaff([]);
           setUsers([]);
           setAdPartners([]);
+          setCouponCampaigns([]);
         } else {
-          const [pRows, bRows, sRows, iRows, adRows, uRows] = await Promise.all([
+          const canManageUsers =
+            activeUser.role === 'super_admin' || resolvePermissions(activeUser).can_manage_accounts;
+          const [pRows, bRows, sRows, iRows, adRows, ccRows, uRows] = await Promise.all([
             portalService.listPartners(),
             portalService.listBranches(),
             portalService.listStaff(),
             portalService.listInspections(),
             portalService.listAdPartners(),
-            activeUser.role === 'super_admin' ? portalService.listUsers() : Promise.resolve([]),
+            portalService.listCouponCampaigns(),
+            canManageUsers ? portalService.listUsers() : Promise.resolve([]),
           ]);
           setPartners(pRows);
           setBranches(bRows);
           setStaff(sRows);
           setInspections(iRows);
           setAdPartners(adRows);
+          setCouponCampaigns(ccRows);
           setUsers(uRows);
         }
       } catch (err) {
@@ -253,6 +285,7 @@ export default function App() {
     setInspections([]);
     setUsers([]);
     setAdPartners([]);
+    setCouponCampaigns([]);
     setAccountSheetOpen(false);
     setPartnerMenuOpen(false);
     setSelectedBranchId('');
@@ -299,6 +332,38 @@ export default function App() {
       setPartnerTab('list');
     },
     [user]
+  );
+
+  const handlePreliminaryPass = useCallback(
+    async (inspectionId: string, note: string) => {
+      if (!user) return;
+      const updated = await portalService.passPreliminaryInspection(
+        inspectionId,
+        note,
+        user.display_name
+      );
+      setInspections((prev) => prev.map((row) => (row.id === inspectionId ? updated : row)));
+      logActivity({
+        category: 'reviews',
+        action: 'inspection_passed',
+        actor_name: user.display_name,
+        actor_role: user.role,
+        summary: `تمرير الكشف ${updated.inspection_code} للاعتماد النهائي`,
+        details: note.trim() || undefined,
+        inspection_code: updated.inspection_code,
+        plate_number: updated.plate_number,
+        captain_name: updated.captain_name,
+        captain_phone: updated.captain_phone,
+      });
+      triggerHaptic('success');
+      notify(
+        'success',
+        isEn
+          ? 'Inspection forwarded for final approval'
+          : 'تم تمرير الكشف للاعتماد النهائي بنجاح'
+      );
+    },
+    [user, notify, isEn]
   );
 
   const handleReviewDecision = useCallback(
@@ -384,77 +449,88 @@ export default function App() {
 
     const isPartner = user.role === 'field_partner';
     const isSuperAdmin = user.role === 'super_admin';
+    const perms = resolvePermissions(user);
 
     const navItems: NavTabItem[] = isPartner
       ? [
+          ...(perms.can_submit_inspections
+            ? [
+                {
+                  id: 'new' as PartnerTab,
+                  label: isEn ? 'New' : 'فحص جديد',
+                  pageTitle: isEn ? 'New Inspection' : 'فحص جديد',
+                  icon: ClipboardPlus,
+                },
+              ]
+            : []),
           {
-            id: 'new',
-            label: isEn ? 'New' : 'فحص جديد',
-            pageTitle: isEn ? 'New Inspection' : 'فحص جديد',
-            icon: ClipboardPlus,
-          },
-          {
-            id: 'profile',
+            id: 'profile' as PartnerTab,
             label: isEn ? 'Profile' : 'بياناتي',
             pageTitle: isEn ? 'Profile' : 'بياناتي',
             icon: UserCircle2,
           },
-          {
-            id: 'list',
-            label: isEn ? 'Inspections' : 'كشوفاتي',
-            pageTitle: isEn ? 'My Inspections' : 'كشوفاتي',
-            icon: FileText,
-          },
+          ...(perms.can_view_own_inspections
+            ? [
+                {
+                  id: 'list' as PartnerTab,
+                  label: isEn ? 'Inspections' : 'كشوفاتي',
+                  pageTitle: isEn ? 'My Inspections' : 'كشوفاتي',
+                  icon: FileText,
+                },
+              ]
+            : []),
         ]
-      : isSuperAdmin
-        ? [
-            {
-              id: 'inspections',
-              label: isEn ? 'Inspections' : 'الكشوفات',
-              pageTitle: isEn ? 'Inspections' : 'الكشوفات',
-              icon: ClipboardCheck,
-            },
-            {
-              id: 'partners',
-              label: isEn ? 'Partners' : 'الشركاء',
-              pageTitle: isEn ? 'Partners & Branches' : 'الشركاء والفروع',
-              icon: Building2,
-            },
-            {
-              id: 'activity',
-              label: isEn ? 'Activity' : 'السجل',
-              pageTitle: isEn ? 'Activity Log' : 'سجل الأحداث',
-              icon: History,
-            },
-            {
-              id: 'accounts',
-              label: isEn ? 'Accounts' : 'الحسابات',
-              pageTitle: isEn ? 'Accounts' : 'الحسابات',
-              icon: Users,
-            },
-          ]
-        : [
-            {
-              id: 'inspections',
-              label: isEn ? 'Inspections' : 'الكشوفات',
-              pageTitle: isEn ? 'Inspections' : 'الكشوفات',
-              icon: ClipboardCheck,
-            },
-            {
-              id: 'partners',
-              label: isEn ? 'Partners' : 'الشركاء',
-              pageTitle: isEn ? 'Partners & Branches' : 'الشركاء والفروع',
-              icon: Building2,
-            },
-            {
-              id: 'activity',
-              label: isEn ? 'Activity' : 'السجل',
-              pageTitle: isEn ? 'Activity Log' : 'سجل الأحداث',
-              icon: History,
-            },
-          ];
+      : [
+          ...(isSuperAdmin || perms.can_view_inspections
+            ? [
+                {
+                  id: 'inspections' as AdminTab,
+                  label: isEn ? 'Inspections' : 'الكشوفات',
+                  pageTitle: isEn ? 'Inspections' : 'الكشوفات',
+                  icon: ClipboardCheck,
+                },
+              ]
+            : []),
+          ...(isSuperAdmin || perms.can_manage_partners
+            ? [
+                {
+                  id: 'partners' as AdminTab,
+                  label: isEn ? 'Partners' : 'الشركاء',
+                  pageTitle: isEn ? 'Partners & Branches' : 'الشركاء والفروع',
+                  icon: Building2,
+                },
+              ]
+            : []),
+          ...(isSuperAdmin || perms.can_view_activity
+            ? [
+                {
+                  id: 'activity' as AdminTab,
+                  label: isEn ? 'Activity' : 'السجل',
+                  pageTitle: isEn ? 'Activity Log' : 'سجل الأحداث',
+                  icon: History,
+                },
+              ]
+            : []),
+          ...(isSuperAdmin || perms.can_manage_accounts
+            ? [
+                {
+                  id: 'accounts' as AdminTab,
+                  label: isEn ? 'Accounts' : 'الحسابات',
+                  pageTitle: isEn ? 'Accounts' : 'الحسابات',
+                  icon: Users,
+                },
+              ]
+            : []),
+        ];
 
-    const activeNavId = isPartner ? partnerTab : adminTab;
+    const effectivePartnerTab: PartnerTab = navItems.some((n) => n.id === partnerTab)
+      ? partnerTab
+      : ((navItems[0]?.id as PartnerTab) || 'profile');
+    const effectiveAdminTab: AdminTab | null = navItems.some((n) => n.id === adminTab)
+      ? adminTab
+      : ((navItems[0]?.id as AdminTab) || null);
+
+    const activeNavId = isPartner ? effectivePartnerTab : effectiveAdminTab || 'inspections';
     const currentTabMeta = navItems.find((n) => n.id === activeNavId);
     const currentPartner = isPartner ? partners[0] || null : null;
 
@@ -470,7 +546,7 @@ export default function App() {
 
     const workspaceContent = loadingData ? (
       <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-        <Loader2 className="w-6 h-6 animate-spin text-[#07558B]" />
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--app-primary)' }} />
         <span className="text-sm">{isEn ? 'Loading...' : 'جارٍ التحميل...'}</span>
       </div>
     ) : dataError ? (
@@ -479,35 +555,43 @@ export default function App() {
         <button
           type="button"
           onClick={() => void loadWorkspaceData(user)}
-          className="min-h-[44px] px-5 rounded-xl bg-[#062F4A] text-white text-sm font-semibold active:scale-[0.97] transition-transform"
+          className="min-h-[44px] px-5 rounded-xl text-sm font-semibold active:scale-[0.97] transition-transform"
+          style={{
+            backgroundColor: 'var(--app-primary)',
+            color: 'var(--app-text-on-accent)',
+          }}
         >
           {isEn ? 'Retry' : 'إعادة المحاولة'}
         </button>
       </div>
     ) : isPartner ? (
       <>
-        {partnerTab === 'new' && (
+        {effectivePartnerTab === 'new' && perms.can_submit_inspections && (
           <NewInspectionTab
             user={user}
             branches={branches}
             selectedBranchId={selectedBranchId}
+            canUploadPhotos={perms.can_upload_photos}
+            canRecordServices={perms.can_record_center_services}
             onCreated={handleInspectionCreated}
             onNotify={notify}
           />
         )}
-        {partnerTab === 'list' && (
+        {effectivePartnerTab === 'list' && perms.can_view_own_inspections && (
           <MyInspectionsTab
             inspections={inspections}
             branches={branches}
             partnerName={getPartnerDisplayName(currentPartner, lang, user.display_name)}
           />
         )}
-        {partnerTab === 'profile' && (
+        {effectivePartnerTab === 'profile' && (
           <PartnerProfileTab
             user={user}
             partner={currentPartner}
             branches={branches}
             selectedBranchId={selectedBranchId}
+            canViewProfile={perms.can_view_partner_profile}
+            canSwitchBranch={perms.can_switch_branch}
             onSelectBranch={handleSelectBranch}
             theme={theme}
             onChangeTheme={handleChangeTheme}
@@ -518,29 +602,34 @@ export default function App() {
       </>
     ) : (
       <>
-        {adminTab === 'inspections' && (
+        {effectiveAdminTab === 'inspections' && (isSuperAdmin || perms.can_view_inspections) && (
           <AdminInspectionsTab
             inspections={inspections}
             partners={partners}
             branches={branches}
+            canPassPreliminary={isSuperAdmin || perms.can_pass_preliminary}
+            canFinalApprove={isSuperAdmin || perms.can_final_approve}
+            canReject={isSuperAdmin || perms.can_reject_inspections}
+            onPreliminaryPass={handlePreliminaryPass}
             onReviewDecision={handleReviewDecision}
           />
         )}
-        {adminTab === 'partners' && (
+        {effectiveAdminTab === 'partners' && (isSuperAdmin || perms.can_manage_partners) && (
           <AdminPartnersTab
             actorName={user.display_name}
             partners={partners}
             branches={branches}
             staff={staff}
             adPartners={adPartners}
+            couponCampaigns={couponCampaigns}
             onDataChanged={() => loadWorkspaceData(user)}
             onNotify={notify}
           />
         )}
-        {adminTab === 'activity' && (
+        {effectiveAdminTab === 'activity' && (isSuperAdmin || perms.can_view_activity) && (
           <AdminActivityLogTab inspections={inspections} partners={partners} />
         )}
-        {adminTab === 'accounts' && isSuperAdmin && (
+        {effectiveAdminTab === 'accounts' && (isSuperAdmin || perms.can_manage_accounts) && (
           <AdminAccountsTab
             currentUser={user}
             users={users}
@@ -549,31 +638,95 @@ export default function App() {
             onNotify={notify}
           />
         )}
+        {!effectiveAdminTab && (
+          <div className="bg-white dark:bg-[#0D202E] border-[1.5px] border-[#D9A441]/55 rounded-2xl p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-[#062F4A] dark:text-slate-100">
+              {isEn
+                ? 'No workspace sections are enabled for your account.'
+                : 'لا توجد أقسام مفعلة لهذا الحساب حالياً.'}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isEn
+                ? 'Contact the system administrator to enable permissions.'
+                : 'يرجى التواصل مع المسؤول العام لتفعيل الصلاحيات المطلوبة.'}
+            </p>
+          </div>
+        )}
       </>
     );
 
     if (!isPartner) {
       return (
-        <div className="min-h-dvh bg-[#F1F5F9] dark:bg-[#07131C] text-[#062F4A] dark:text-slate-100 flex">
+        <div
+          className="min-h-dvh flex"
+          style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
+        >
           <OfflineIndicator />
 
-          {/* Desktop Sidebar */}
-          <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white dark:bg-[#0D202E] border-e border-slate-200 dark:border-[#1D3A4F] sticky top-0 h-dvh">
-            {/* Sidebar Brand: Logo on Left + 4B Partner */}
+          {/* Desktop Sidebar (Collapsible) */}
+          <aside
+            className={`hidden lg:flex lg:flex-col lg:shrink-0 border-e sticky top-0 h-dvh transition-[width] duration-200 ease-out ${
+              sidebarCollapsed ? 'lg:w-[78px]' : 'lg:w-64'
+            }`}
+            style={{
+              backgroundColor: 'var(--sidebar-bg)',
+              color: 'var(--sidebar-text)',
+              borderColor: 'var(--sidebar-border)',
+            }}
+          >
+            {/* Sidebar Brand Header */}
             <div
-              dir="ltr"
-              className="px-5 h-20 flex items-center gap-3 border-b border-slate-200/80 dark:border-[#1D3A4F]"
+              className="border-b shrink-0"
+              style={{
+                backgroundColor: 'var(--topbar-bg)',
+                borderColor: 'var(--topbar-border)',
+              }}
             >
-              <BrandMark size="header" />
-              <div className="text-base font-bold text-[#062F4A] dark:text-slate-100 truncate">
-                4B Partner
-              </div>
+              {sidebarCollapsed ? (
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  title={isEn ? 'Expand sidebar' : 'توسيع القائمة الجانبية'}
+                  aria-label={isEn ? 'Expand sidebar' : 'توسيع القائمة الجانبية'}
+                  className="w-full h-20 flex items-center justify-center hover:opacity-90 transition-opacity"
+                >
+                  <BrandMark size="header" />
+                </button>
+              ) : (
+                <div className="px-4 h-20 flex items-center justify-between gap-2">
+                  <div dir="ltr" className="flex items-center gap-2.5 min-w-0">
+                    <BrandMark size="header" />
+                    <div
+                      className="text-base font-bold truncate"
+                      style={{ color: 'var(--topbar-text)' }}
+                    >
+                      4B Partner
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    title={isEn ? 'Collapse sidebar' : 'طي القائمة الجانبية'}
+                    aria-label={isEn ? 'Collapse sidebar' : 'طي القائمة الجانبية'}
+                    className="min-w-[34px] min-h-[34px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 inline-flex items-center justify-center transition-all shrink-0"
+                    style={{ color: 'var(--topbar-text)' }}
+                  >
+                    {isEn ? (
+                      <PanelLeftClose className="w-4 h-4" />
+                    ) : (
+                      <PanelRightClose className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Sidebar Nav */}
             <nav
               aria-label={isEn ? 'Sidebar Navigation' : 'القائمة الجانبية'}
-              className="flex-1 px-3 py-5 space-y-1 overflow-y-auto"
+              className={`flex-1 py-5 space-y-1.5 overflow-y-auto ${
+                sidebarCollapsed ? 'px-2.5' : 'px-3'
+              }`}
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -583,26 +736,81 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => selectTab(item.id)}
-                    className={`w-full min-h-[46px] px-3.5 rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors ${
+                    title={sidebarCollapsed ? item.pageTitle : undefined}
+                    aria-label={item.pageTitle}
+                    className={`relative w-full min-h-[46px] rounded-xl flex items-center transition-all text-sm font-semibold ${
+                      sidebarCollapsed
+                        ? 'justify-center px-0'
+                        : 'justify-between gap-2 px-3.5'
+                    } ${active ? '' : 'hover:bg-[var(--sidebar-hover)]'}`}
+                    style={
                       active
-                        ? 'bg-[#062F4A] dark:bg-[#07558B] text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132C3E]'
-                    }`}
+                        ? {
+                            backgroundColor: 'var(--sidebar-active-bg)',
+                            color: 'var(--sidebar-active-text)',
+                            boxShadow: 'var(--sidebar-active-shadow)',
+                          }
+                        : {
+                            color: 'var(--sidebar-muted)',
+                          }
+                    }
                   >
-                    <span className="inline-flex items-center gap-3 min-w-0">
-                      <Icon className="w-5 h-5 shrink-0" strokeWidth={active ? 2.2 : 1.85} />
-                      <span className="truncate">{item.pageTitle}</span>
+                    <span
+                      className={`inline-flex items-center min-w-0 ${
+                        sidebarCollapsed ? 'justify-center' : 'gap-3'
+                      }`}
+                    >
+                      <Icon
+                        className="w-5 h-5 shrink-0"
+                        strokeWidth={active ? 2.2 : 1.85}
+                        style={active ? undefined : { color: 'var(--sidebar-text)' }}
+                      />
+                      {!sidebarCollapsed && (
+                        <span
+                          className="truncate"
+                          style={active ? undefined : { color: 'var(--sidebar-text)' }}
+                        >
+                          {item.pageTitle}
+                        </span>
+                      )}
                     </span>
+
                     {item.id === 'inspections' && pendingCount > 0 && (
-                      <span
-                        className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-md ${
-                          active
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#D9A441]/15 text-[#9A6B12] dark:text-[#D9A441]'
-                        }`}
-                      >
-                        {pendingCount}
-                      </span>
+                      sidebarCollapsed ? (
+                        <span
+                          className="absolute top-1.5 end-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold tabular-nums flex items-center justify-center"
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'rgba(255,255,255,0.28)',
+                                  color: 'var(--sidebar-active-text)',
+                                }
+                              : {
+                                  backgroundColor: 'var(--app-gold)',
+                                  color: '#062F4A',
+                                }
+                          }
+                        >
+                          {pendingCount}
+                        </span>
+                      ) : (
+                        <span
+                          className="text-xs font-bold tabular-nums px-2 py-0.5 rounded-md"
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'rgba(255,255,255,0.22)',
+                                  color: 'var(--sidebar-active-text)',
+                                }
+                              : {
+                                  backgroundColor: 'rgba(217,164,65,0.20)',
+                                  color: 'var(--app-gold)',
+                                }
+                          }
+                        >
+                          {pendingCount}
+                        </span>
+                      )
                     )}
                   </button>
                 );
@@ -610,53 +818,144 @@ export default function App() {
             </nav>
 
             {/* Sidebar Footer */}
-            <div className="p-3 border-t border-slate-200/80 dark:border-[#1D3A4F] space-y-2.5">
-              <PWAInstallButton variant="compact" />
+            <div
+              className={`border-t space-y-2.5 ${sidebarCollapsed ? 'p-2.5' : 'p-3'}`}
+              style={{ borderColor: 'var(--sidebar-border)' }}
+            >
+              <PWAInstallButton
+                variant="compact"
+                surface="sidebar"
+                iconOnly={sidebarCollapsed}
+              />
 
-              <div className="px-2 py-1.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#0E1A2B] dark:text-slate-100 truncate">
-                    {user.display_name}
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {getRoleLabel(user.role, lang)}
-                  </div>
+              {sidebarCollapsed ? (
+                <div className="flex flex-col items-center gap-2">
+                  <LanguageToggle variant="compact" surface="sidebar" />
+                  <ThemeSwitcher
+                    theme={theme}
+                    onChange={handleChangeTheme}
+                    variant="icon"
+                    surface="sidebar"
+                    iconOnly
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAccountSheetOpen(true)}
+                    title={isEn ? 'Account & Settings' : 'الحساب والإعدادات'}
+                    aria-label={isEn ? 'Account & Settings' : 'الحساب والإعدادات'}
+                    className="btn-glow w-full h-10 rounded-xl border text-xs font-semibold inline-flex items-center justify-center transition-all hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--sidebar-btn-bg)',
+                      borderColor: 'var(--sidebar-btn-border)',
+                      color: 'var(--sidebar-text)',
+                    }}
+                  >
+                    <UserCircle2
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: 'var(--app-turquoise)' }}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title={isEn ? 'Sign Out' : 'تسجيل الخروج'}
+                    aria-label={isEn ? 'Sign Out' : 'تسجيل الخروج'}
+                    className="btn-neon-crimson w-full h-10 rounded-xl border text-xs font-semibold inline-flex items-center justify-center transition-all hover:bg-[#DC2626] hover:text-white"
+                    style={{
+                      backgroundColor: 'var(--sidebar-logout-bg)',
+                      borderColor: 'var(--sidebar-logout-border)',
+                      color: 'var(--sidebar-logout-text)',
+                    }}
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                  </button>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <LanguageToggle variant="compact" />
-                  <ThemeSwitcher theme={theme} onChange={handleChangeTheme} variant="icon" />
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className="px-1 py-0.5 min-w-0">
+                    <div
+                      className="text-sm font-bold truncate"
+                      style={{ color: 'var(--sidebar-text)' }}
+                    >
+                      {user.display_name}
+                    </div>
+                    <div
+                      className="text-xs truncate"
+                      style={{ color: 'var(--sidebar-muted)' }}
+                    >
+                      {getRoleLabel(user.role, lang)}
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAccountSheetOpen(true)}
-                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 dark:border-[#244861] text-xs font-semibold text-[#0E1A2B] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132C3E] inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <UserCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{isEn ? 'Account' : 'الحساب'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="min-h-[40px] px-2.5 rounded-xl border border-[#B5302F]/30 text-xs font-semibold text-[#B5302F] dark:text-[#FCA5A5] hover:bg-[#B5302F]/8 inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>{isEn ? 'Sign Out' : 'خروج'}</span>
-                </button>
-              </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <LanguageToggle variant="compact" surface="sidebar" />
+                    <ThemeSwitcher
+                      theme={theme}
+                      onChange={handleChangeTheme}
+                      variant="icon"
+                      surface="sidebar"
+                      iconOnly
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAccountSheetOpen(true)}
+                      className="btn-glow h-10 px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--sidebar-btn-bg)',
+                        borderColor: 'var(--sidebar-btn-border)',
+                        color: 'var(--sidebar-text)',
+                      }}
+                    >
+                      <UserCircle2
+                        className="w-4 h-4 shrink-0"
+                        style={{ color: 'var(--app-turquoise)' }}
+                      />
+                      <span className="truncate">{isEn ? 'Account' : 'الحساب'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="btn-neon-crimson h-10 px-2.5 rounded-xl border text-xs font-semibold hover:bg-[#DC2626] hover:text-white inline-flex items-center justify-center gap-1.5 transition-all"
+                      style={{
+                        backgroundColor: 'var(--sidebar-logout-bg)',
+                        borderColor: 'var(--sidebar-logout-border)',
+                        color: 'var(--sidebar-logout-text)',
+                      }}
+                    >
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{isEn ? 'Sign Out' : 'خروج'}</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </aside>
 
           {/* Main Workspace */}
-          <div className="flex-1 min-w-0 h-dvh overflow-hidden lg:h-auto lg:min-h-dvh lg:overflow-visible flex flex-col bg-[#F7F9FC] dark:bg-[#0B1623]">
-            {/* Mobile Header (<lg) — App Bar: Logo Left + Refresh + Lang + Account */}
-            <header className="lg:hidden shrink-0 z-30 bg-white/95 dark:bg-[#122336]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#233E5C] pt-safe">
+          <div
+            className="flex-1 min-w-0 h-dvh overflow-hidden lg:h-auto lg:min-h-dvh lg:overflow-visible flex flex-col"
+            style={{ backgroundColor: 'var(--app-bg)' }}
+          >
+            {/* Mobile Header (<lg) — Elevated Colored App Bar */}
+            <header
+              className="lg:hidden shrink-0 z-30 border-b pt-safe"
+              style={{
+                backgroundColor: 'var(--topbar-bg)',
+                color: 'var(--topbar-text)',
+                borderColor: 'var(--topbar-border)',
+                boxShadow: 'var(--topbar-shadow)',
+              }}
+            >
               <div className="px-3.5 h-14 flex items-center justify-between gap-2" dir="ltr">
                 <div className="inline-flex items-center gap-2.5 min-w-0">
                   <BrandMark size="sm" />
-                  <span className="text-[17px] font-bold text-[#0E1A2B] dark:text-slate-100 whitespace-nowrap tracking-tight">
+                  <span
+                    className="text-[17px] font-bold whitespace-nowrap tracking-tight"
+                    style={{ color: 'var(--topbar-text)' }}
+                  >
                     4B Partner
                   </span>
                 </div>
@@ -668,16 +967,18 @@ export default function App() {
                       triggerHaptic('select');
                       void loadWorkspaceData(user);
                     }}
-                    className="min-w-[38px] min-h-[38px] rounded-xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-200 active:scale-[0.94] inline-flex items-center justify-center transition-transform disabled:opacity-50"
+                    className="min-w-[38px] min-h-[38px] rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center transition-all border border-white/15 disabled:opacity-50"
+                    style={{ color: 'var(--topbar-text)' }}
                     aria-label={isEn ? 'Refresh data' : 'تحديث البيانات'}
                   >
                     <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
                   </button>
-                  <LanguageToggle variant="compact" />
+                  <LanguageToggle variant="header" />
                   <button
                     type="button"
                     onClick={() => setAccountSheetOpen(true)}
-                    className="min-w-[38px] min-h-[38px] rounded-xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-200 active:scale-[0.94] inline-flex items-center justify-center transition-transform"
+                    className="min-w-[38px] min-h-[38px] rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center transition-all border border-white/15"
+                    style={{ color: 'var(--topbar-text)' }}
                     aria-label={isEn ? 'Account' : 'حسابي'}
                   >
                     <UserCircle2 className="w-5 h-5" />
@@ -686,33 +987,91 @@ export default function App() {
               </div>
             </header>
 
-            {/* Desktop Top Bar (lg+) */}
-            <header className="hidden lg:flex items-center justify-between gap-4 px-8 h-20 sticky top-0 z-20 bg-white/95 dark:bg-[#0D202E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#1D3A4F]">
-              <div className="min-w-0">
-                <h1 className="text-xl font-bold text-[#062F4A] dark:text-slate-100 truncate">
-                  {currentTabMeta?.pageTitle}
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                  {getRoleLabel(user.role, lang)}
-                </p>
+            {/* Desktop Top Bar (lg+) — Elevated Distinct Header */}
+            <header
+              className="hidden lg:block sticky top-0 z-20 border-b"
+              style={{
+                backgroundColor: 'var(--topbar-bg)',
+                color: 'var(--topbar-text)',
+                borderColor: 'var(--topbar-border)',
+                boxShadow: 'var(--topbar-shadow)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-4 px-7 h-20">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    title={
+                      sidebarCollapsed
+                        ? isEn
+                          ? 'Expand sidebar'
+                          : 'توسيع القائمة الجانبية'
+                        : isEn
+                          ? 'Collapse sidebar'
+                          : 'طي القائمة الجانبية'
+                    }
+                    aria-label={
+                      sidebarCollapsed
+                        ? isEn
+                          ? 'Expand sidebar'
+                          : 'توسيع القائمة الجانبية'
+                        : isEn
+                          ? 'Collapse sidebar'
+                          : 'طي القائمة الجانبية'
+                    }
+                    className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.95] border border-white/15 inline-flex items-center justify-center transition-all shrink-0"
+                    style={{ color: 'var(--topbar-text)' }}
+                  >
+                    {sidebarCollapsed ? (
+                      isEn ? (
+                        <PanelLeftOpen className="w-4.5 h-4.5" />
+                      ) : (
+                        <PanelRightOpen className="w-4.5 h-4.5" />
+                      )
+                    ) : isEn ? (
+                      <PanelLeftClose className="w-4.5 h-4.5" />
+                    ) : (
+                      <PanelRightClose className="w-4.5 h-4.5" />
+                    )}
+                  </button>
+                  <div className="min-w-0">
+                    <h1
+                      className="text-xl font-bold truncate"
+                      style={{ color: 'var(--topbar-text)' }}
+                    >
+                      {currentTabMeta?.pageTitle}
+                    </h1>
+                    <p
+                      className="text-xs mt-0.5 truncate"
+                      style={{ color: 'var(--topbar-muted)' }}
+                    >
+                      {getRoleLabel(user.role, lang)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={loadingData}
+                  onClick={() => {
+                    triggerHaptic('select');
+                    void loadWorkspaceData(user);
+                  }}
+                  className="btn-neon-turquoise min-h-[42px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 shrink-0 disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--topbar-btn-bg)',
+                    color: 'var(--topbar-btn-text)',
+                  }}
+                >
+                  <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+                  <span>{isEn ? 'Refresh' : 'تحديث البيانات'}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={loadingData}
-                onClick={() => {
-                  triggerHaptic('select');
-                  void loadWorkspaceData(user);
-                }}
-                className="min-h-[42px] px-4 rounded-xl border border-slate-200 dark:border-[#1D3A4F] bg-white dark:bg-[#132C3E] hover:bg-slate-50 dark:hover:bg-[#1B3A52] text-[#062F4A] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-2 shrink-0 transition-colors disabled:opacity-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
-                <span>{isEn ? 'Refresh' : 'تحديث البيانات'}</span>
-              </button>
             </header>
 
             {/* Main Scrollable Content */}
-            <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain lg:overflow-visible px-4 py-3.5 lg:pb-8 lg:px-8 lg:py-6">
-              <div className="max-w-lg mx-auto lg:max-w-6xl">
+            <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain lg:overflow-visible px-4 py-3.5 lg:pb-8 lg:px-7 lg:py-6">
+              <div className="max-w-lg mx-auto lg:max-w-7xl">
                 <div className="lg:hidden mb-3 min-w-0">
                   <h1 className="text-lg font-bold text-[#062F4A] dark:text-slate-100 truncate">
                     {currentTabMeta?.pageTitle}
@@ -812,10 +1171,11 @@ export default function App() {
         >
           {/* App Top Bar: Always LTR lockup [Logo + 4B Partner] on Left, [Refresh + Lang + Menu] on Right */}
           <header
-            className="shrink-0 z-30 border-b pt-safe shadow-xs"
+            className="shrink-0 z-30 border-b pt-safe"
             style={{
-              backgroundColor: 'var(--nav-bar-bg)',
-              borderColor: 'var(--nav-bar-border)',
+              backgroundColor: 'var(--topbar-bg)',
+              borderColor: 'var(--topbar-border)',
+              boxShadow: 'var(--topbar-shadow)',
             }}
           >
             <div dir="ltr" className="px-3.5 h-14 flex items-center justify-between gap-2">
@@ -823,7 +1183,7 @@ export default function App() {
                 <BrandMark size="sm" />
                 <span
                   className="text-[17px] font-bold whitespace-nowrap tracking-tight"
-                  style={{ color: 'var(--nav-label-active)' }}
+                  style={{ color: 'var(--topbar-text)' }}
                 >
                   4B Partner
                 </span>
@@ -840,7 +1200,7 @@ export default function App() {
                   aria-label={isEn ? 'Refresh data' : 'تحديث البيانات'}
                   title={isEn ? 'Refresh data' : 'تحديث البيانات'}
                   className="min-w-[38px] min-h-[38px] rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center transition-all border border-white/15 disabled:opacity-50"
-                  style={{ color: 'var(--nav-label-active)' }}
+                  style={{ color: 'var(--topbar-text)' }}
                 >
                   <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
                 </button>
@@ -853,7 +1213,7 @@ export default function App() {
                   }}
                   aria-label={isEn ? 'Menu' : 'القائمة'}
                   className="min-w-[38px] min-h-[38px] rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center transition-all border border-white/15"
-                  style={{ color: 'var(--nav-label-active)' }}
+                  style={{ color: 'var(--topbar-text)' }}
                 >
                   <Menu className="w-4.5 h-4.5" />
                 </button>
@@ -911,9 +1271,17 @@ export default function App() {
                     }}
                     className={`w-full min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold transition-colors ${
                       active
-                        ? 'bg-[#30649C] text-white'
+                        ? ''
                         : 'bg-slate-100/80 dark:bg-[#081520] text-[#062F4A] dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-[#132C3E]'
                     }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--app-primary)',
+                            color: 'var(--app-text-on-accent)',
+                          }
+                        : undefined
+                    }
                   >
                     <Icon className="w-4.5 h-4.5 shrink-0" />
                     <span>{item.pageTitle}</span>
@@ -923,7 +1291,7 @@ export default function App() {
             </div>
 
             {/* Quick active branch switcher */}
-            {branches.some((b) => b.is_active) && (
+            {perms.can_switch_branch && branches.some((b) => b.is_active) && (
               <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-[#1D3A4F]">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {isEn ? 'Active Working Branch' : 'فرع العمل النشط'}

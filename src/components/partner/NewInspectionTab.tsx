@@ -56,6 +56,8 @@ interface NewInspectionTabProps {
   user: PortalUser;
   branches: PartnerBranch[];
   selectedBranchId: string;
+  canUploadPhotos?: boolean;
+  canRecordServices?: boolean;
   onCreated: (inspection: VehicleInspection) => void;
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
@@ -108,10 +110,18 @@ function SectionHeader({
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="w-full flex items-center justify-between gap-2 text-start py-0.5 select-none"
+      className={`w-full px-4 py-3.5 flex items-center justify-between gap-2 text-start cursor-pointer select-none transition-colors ${
+        open ? 'border-b' : ''
+      } ${
+        complete
+          ? 'bg-[#08734A]/[0.07] dark:bg-[#10B981]/[0.10] border-[#08734A]/20 dark:border-[#34D399]/25 hover:bg-[#08734A]/[0.11]'
+          : open
+            ? 'bg-slate-50/90 dark:bg-[#0A1924]/70 border-slate-200/80 dark:border-[#1D3A4F] hover:bg-slate-100/80 dark:hover:bg-[#132C3E]/70'
+            : 'border-transparent hover:bg-slate-50/90 dark:hover:bg-[#132C3E]/60'
+      }`}
     >
       <h2
-        className={`text-xs font-bold transition-colors ${
+        className={`text-[14px] font-bold leading-snug transition-colors ${
           complete
             ? 'text-[#08734A] dark:text-[#34D399]'
             : 'text-[#062F4A] dark:text-slate-100'
@@ -119,13 +129,13 @@ function SectionHeader({
       >
         {title}
       </h2>
-      <div className="inline-flex items-center gap-1.5 shrink-0">
+      <div className="inline-flex items-center gap-2 shrink-0">
         {counter && (
           <span
-            className={`text-[11px] font-semibold tabular-nums ${
+            className={`text-xs font-semibold tabular-nums ${
               complete
                 ? 'text-[#08734A] dark:text-[#34D399]'
-                : 'text-slate-400 dark:text-slate-500'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             {counter}
@@ -139,19 +149,27 @@ function SectionHeader({
         ) : showCircle ? (
           <Circle className="w-4 h-4 text-slate-300 dark:text-slate-600" aria-hidden="true" />
         ) : null}
-        <ChevronDown
-          className={`w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
-            open ? 'rotate-180' : ''
+        <span
+          className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors ${
+            complete
+              ? 'bg-[#08734A]/12 text-[#08734A] dark:bg-[#34D399]/15 dark:text-[#34D399]'
+              : 'bg-slate-200/70 dark:bg-[#132C3E] text-slate-500 dark:text-slate-300'
           }`}
-          aria-hidden="true"
-        />
+        >
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-200 ${
+              open ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </span>
       </div>
     </button>
   );
 }
 
 const baseCardClass =
-  'bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl p-3.5 transition-colors duration-200';
+  'bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl overflow-hidden transition-all duration-200 shadow-xs';
 const inputBaseClass =
   'w-full min-h-[40px] px-3 rounded-xl border bg-[#F8FAFC] dark:bg-[#081520] text-sm text-[#062F4A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#30649C] transition-shadow';
 const labelClass = 'block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1';
@@ -160,6 +178,8 @@ export function NewInspectionTab({
   user,
   branches,
   selectedBranchId,
+  canUploadPhotos = true,
+  canRecordServices = true,
   onCreated,
   onNotify,
 }: NewInspectionTabProps) {
@@ -280,13 +300,14 @@ export function NewInspectionTab({
 
   const verdictComplete = verdict !== null;
 
-  const totalSections = 6;
+  const totalSections =
+    4 + (canUploadPhotos ? 1 : 0) + (canRecordServices ? 1 : 0);
   const completedSections = [
     captainComplete,
     vehicleComplete,
     checksComplete,
-    photosComplete,
-    centerWorkComplete,
+    ...(canUploadPhotos ? [photosComplete] : []),
+    ...(canRecordServices ? [centerWorkComplete] : []),
     verdictComplete,
   ].filter(Boolean).length;
   const progressPct = Math.round((completedSections / totalSections) * 100);
@@ -529,7 +550,9 @@ export function NewInspectionTab({
         hasEmptyAlertNotes = true;
       }
     }
-    if (invoiceIssued && !invoiceNumber.trim()) missing.invoiceNumber = true;
+    if (canRecordServices && invoiceIssued && !invoiceNumber.trim()) {
+      missing.invoiceNumber = true;
+    }
     if (!verdict) missing.verdict = true;
     setInvalidFields(missing);
 
@@ -612,16 +635,22 @@ export function NewInspectionTab({
     }));
 
     const parsedInvAmount = parseFloat(invoiceAmount);
-    const centerWorkPayload: CenterWorkReport = {
-      services_done: selectedServices,
-      custom_service: customService.trim() || undefined,
-      invoice_issued: invoiceIssued,
-      invoice_number: invoiceIssued ? invoiceNumber.trim() : undefined,
-      invoice_amount:
-        invoiceIssued && Number.isFinite(parsedInvAmount) && parsedInvAmount > 0
-          ? parsedInvAmount
-          : null,
-    };
+    const centerWorkPayload: CenterWorkReport = canRecordServices
+      ? {
+          services_done: selectedServices,
+          custom_service: customService.trim() || undefined,
+          invoice_issued: invoiceIssued,
+          invoice_number: invoiceIssued ? invoiceNumber.trim() : undefined,
+          invoice_amount:
+            invoiceIssued && Number.isFinite(parsedInvAmount) && parsedInvAmount > 0
+              ? parsedInvAmount
+              : null,
+        }
+      : {
+          services_done: [],
+          invoice_issued: false,
+          invoice_amount: null,
+        };
 
     setSubmitting(true);
     try {
@@ -644,7 +673,7 @@ export function NewInspectionTab({
         verdict,
         technician_notes: technicianNotes || null,
         center_work: centerWorkPayload,
-        photos: Object.values(photos),
+        photos: canUploadPhotos ? Object.values(photos) : [],
       });
       triggerHaptic('success');
       resetForm();
@@ -713,7 +742,7 @@ export function NewInspectionTab({
             onToggle={() => toggleSection('captain')}
           />
           {openSections.captain && (
-            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+            <div className="p-3.5 grid grid-cols-2 gap-2.5">
               <div>
                 <label className={labelClass}>{isEn ? 'Captain Name *' : 'اسم الكابتن *'}</label>
                 <input
@@ -766,7 +795,7 @@ export function NewInspectionTab({
             onToggle={() => toggleSection('vehicle')}
           />
           {openSections.vehicle && (
-            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+            <div className="p-3.5 grid grid-cols-2 gap-2.5">
             <div>
               <label className={labelClass}>{isEn ? 'Make *' : 'الماركة *'}</label>
               <select
@@ -998,7 +1027,7 @@ export function NewInspectionTab({
           />
 
           {openSections.checks && (
-            <div className="divide-y divide-slate-200/80 dark:divide-[#1D3A4F] mt-2">
+            <div className="px-3.5 py-2 divide-y divide-slate-200/80 dark:divide-[#1D3A4F]">
               {checks.map((item, idx) => {
                 const scoreVal = typeof item.score === 'number' ? item.score : 90;
                 const isPass = item.status === 'pass';
@@ -1153,7 +1182,8 @@ export function NewInspectionTab({
         </section>
 
         {/* 4. Photos (up to 4) */}
-        <section className={`${baseCardClass} ${photosComplete ? 'card-completed' : ''}`}>
+        {canUploadPhotos && (
+          <section className={`${baseCardClass} ${photosComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={isEn ? 'Vehicle Photos' : 'صور المركبة'}
             complete={photosComplete}
@@ -1163,7 +1193,7 @@ export function NewInspectionTab({
           />
 
           {openSections.photos && (
-            <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+            <div className="p-3.5 grid grid-cols-2 gap-2.5">
               {PHOTO_SLOTS.map(({ slot, label }) => {
                 const photo = photos[slot];
                 const isCompressing = compressingSlot === slot;
@@ -1241,6 +1271,7 @@ export function NewInspectionTab({
             </div>
           )}
         </section>
+        )}
 
         {/* 5. Technician Notes (Collapsible optional card) */}
         <section
@@ -1261,7 +1292,7 @@ export function NewInspectionTab({
             showCircle={false}
           />
           {openSections.notes && (
-            <div className="mt-2.5">
+            <div className="p-3.5">
               <textarea
                 id="tech-notes"
                 rows={2}
@@ -1277,7 +1308,8 @@ export function NewInspectionTab({
         </section>
 
         {/* 6. Services Performed by Center & Enforced Invoice Tracking */}
-        <section className={`${baseCardClass} ${centerWorkComplete ? 'card-completed' : ''}`}>
+        {canRecordServices && (
+          <section className={`${baseCardClass} ${centerWorkComplete ? 'card-completed' : ''}`}>
           <SectionHeader
             title={
               isEn
@@ -1301,7 +1333,7 @@ export function NewInspectionTab({
           />
 
           {openSections.centerWork && (
-            <div className="space-y-3 mt-2.5">
+            <div className="p-3.5 space-y-3">
               {/* Quick Multi-Select Services Grid */}
               <div>
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-2">
@@ -1461,6 +1493,7 @@ export function NewInspectionTab({
             </div>
           )}
         </section>
+        )}
 
         {/* 7. Final Verdict (Collapsible LAST card right before Submit button) */}
         <section
@@ -1476,15 +1509,15 @@ export function NewInspectionTab({
             onToggle={() => toggleSection('verdict')}
           />
           {openSections.verdict && (
-            <div className="grid grid-cols-3 gap-2 mt-2.5">
+            <div className="p-3.5 grid grid-cols-3 gap-2">
               {(['fit', 'conditional', 'unfit'] as InspectionVerdict[]).map((value) => {
                 const active = verdict === value;
                 const activeClasses =
                   value === 'fit'
-                    ? 'bg-[#08734A] text-white border-[#08734A]'
+                    ? 'bg-[#08734A] text-white border-[#08734A] btn-neon-emerald'
                     : value === 'conditional'
-                      ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441]'
-                      : 'bg-[#B71919] text-white border-[#B71919]';
+                      ? 'bg-[#D9A441] text-[#062F4A] border-[#D9A441] btn-neon-amber'
+                      : 'bg-[#B71919] text-white border-[#B71919] btn-neon-crimson';
                 return (
                   <button
                     key={value}
@@ -1494,7 +1527,7 @@ export function NewInspectionTab({
                       setVerdict(value);
                       if (invalidFields.verdict) setInvalidFields((p) => ({ ...p, verdict: false }));
                     }}
-                    className={`min-h-[42px] px-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap truncate ${
+                    className={`min-h-[42px] px-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap truncate ${
                       active
                         ? activeClasses
                         : 'bg-[#F8FAFC] dark:bg-[#081520] text-[#062F4A] dark:text-slate-200 border-slate-200 dark:border-[#244861] hover:bg-slate-100 dark:hover:bg-[#132C3E]'
@@ -1515,7 +1548,11 @@ export function NewInspectionTab({
         <button
           type="submit"
           disabled={submitting}
-          className="btn-glow w-full min-h-[46px] px-4 rounded-xl bg-[#30649C] hover:bg-[#28557F] active:bg-[#1F4571] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+          className={`w-full min-h-[48px] px-4 rounded-xl text-white text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 ${
+            completedSections === totalSections
+              ? 'bg-[#059669] hover:bg-[#047857] btn-neon-emerald'
+              : 'bg-[#0E64B5] hover:bg-[#0A5398] btn-neon-blue'
+          }`}
         >
           {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
           <span>{isEn ? 'Submit Inspection' : 'إرسال كشف الفحص'}</span>

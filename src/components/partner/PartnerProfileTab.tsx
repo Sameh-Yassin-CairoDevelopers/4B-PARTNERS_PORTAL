@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, LogOut, MapPin, Phone } from 'lucide-react';
+import { CheckCircle2, Circle, Lock, LogOut, MapPin, Phone } from 'lucide-react';
 import {
   getPartnerCategoryLabel,
   getPartnerDisplayName,
@@ -17,6 +17,8 @@ interface PartnerProfileTabProps {
   partner: Partner | null;
   branches: PartnerBranch[];
   selectedBranchId: string;
+  canViewProfile?: boolean;
+  canSwitchBranch?: boolean;
   onSelectBranch: (branchId: string) => void;
   theme: PortalTheme;
   onChangeTheme: (theme: PortalTheme) => void;
@@ -29,6 +31,8 @@ export function PartnerProfileTab({
   partner,
   branches,
   selectedBranchId,
+  canViewProfile = true,
+  canSwitchBranch = true,
   onSelectBranch,
   theme,
   onChangeTheme,
@@ -59,7 +63,7 @@ export function PartnerProfileTab({
           </span>
         </div>
 
-        {partner && (
+        {partner && canViewProfile && (
           <dl className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200 dark:border-[#1D3A4F] text-xs">
             <div>
               <dt className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -104,8 +108,17 @@ export function PartnerProfileTab({
             {lang === 'ar' ? `فرع العمل (${branches.length})` : `Working Branch (${branches.length})`}
           </h2>
           {branches.length > 1 && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {lang === 'ar' ? 'اختر فرع الفحص' : 'Tap to switch'}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+              {!canSwitchBranch && <Lock className="w-3 h-3" />}
+              <span>
+                {canSwitchBranch
+                  ? lang === 'ar'
+                    ? 'اختر فرع الفحص'
+                    : 'Tap to switch'
+                  : lang === 'ar'
+                    ? 'تبديل الفرع مقيد من الإدارة'
+                    : 'Branch locked by admin'}
+              </span>
             </span>
           )}
         </div>
@@ -121,9 +134,9 @@ export function PartnerProfileTab({
                 <li key={branch.id}>
                   <button
                     type="button"
-                    disabled={!branch.is_active}
-                    onClick={() => onSelectBranch(branch.id)}
-                    className={`w-full text-start rounded-xl border p-2.5 transition-colors flex items-start gap-2.5 disabled:opacity-50 ${
+                    disabled={!branch.is_active || !canSwitchBranch}
+                    onClick={() => canSwitchBranch && onSelectBranch(branch.id)}
+                    className={`w-full text-start rounded-xl border p-2.5 transition-colors flex items-start gap-2.5 disabled:opacity-70 ${
                       isSelected
                         ? 'card-completed'
                         : 'border-slate-200 dark:border-[#1D3A4F] bg-[#F8FAFC] dark:bg-[#081520] hover:bg-slate-100 dark:hover:bg-[#132C3E]'

@@ -79,36 +79,48 @@ export function MyInspectionsTab({
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#0D202E] border border-slate-200 dark:border-[#1D3A4F] rounded-2xl divide-y divide-slate-200 dark:divide-[#1D3A4F] overflow-hidden">
-          {filtered.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSelected(item)}
-              className="w-full min-h-[64px] px-3.5 py-3 flex items-center justify-between gap-2.5 text-start hover:bg-slate-50 dark:hover:bg-[#132C3E] transition-colors"
-            >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span className="font-semibold text-[#07558B] dark:text-[#60A5FA] tabular-nums" dir="ltr">
-                    {item.inspection_code}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{formatPortalDate(item.created_at, lang)}</span>
+        <div className="space-y-2.5">
+          {filtered.map((item) => {
+            const isFit = item.verdict === 'fit';
+            const isUnfit = item.verdict === 'unfit';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelected(item)}
+                className={`row-card-interactive w-full min-h-[70px] px-4 py-3 rounded-2xl bg-white dark:bg-[#0D202E] border-[1.5px] flex items-center justify-between gap-2.5 text-start shadow-xs ${
+                  isFit
+                    ? 'border-[#10B981]/55 dark:border-[#34D399]/50'
+                    : isUnfit
+                      ? 'border-[#EF4444]/55 dark:border-[#F87171]/50'
+                      : 'border-[#D9A441]/60 dark:border-[#FBBF24]/50'
+                }`}
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-bold text-[#0D9488] dark:text-[#2DD4BF] tabular-nums" dir="ltr">
+                      {item.inspection_code}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{formatPortalDate(item.created_at, lang)}</span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-[#062F4A] dark:text-slate-100 truncate">
+                    {item.vehicle_make} {item.vehicle_model} — {item.plate_number}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">{item.captain_name}</span>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                      ·
+                    </span>
+                    <VerdictText verdict={item.verdict} />
+                  </div>
                 </div>
-                <div className="text-xs sm:text-sm font-semibold text-[#062F4A] dark:text-slate-100 truncate">
-                  {item.vehicle_make} {item.vehicle_model} — {item.plate_number}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                  <span className="text-slate-600 dark:text-slate-300">{item.captain_name}</span>
-                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                    ·
-                  </span>
-                  <VerdictText verdict={item.verdict} />
-                </div>
-              </div>
-              <ChevronLeft className="w-4 h-4 text-slate-400 shrink-0 ltr:rotate-180" />
-            </button>
-          ))}
+                <span className="w-8 h-8 rounded-xl bg-[#0D9488]/12 dark:bg-[#2DD4BF]/15 text-[#0D9488] dark:text-[#2DD4BF] inline-flex items-center justify-center shrink-0">
+                  <ChevronLeft className="w-4 h-4 ltr:rotate-180" />
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 

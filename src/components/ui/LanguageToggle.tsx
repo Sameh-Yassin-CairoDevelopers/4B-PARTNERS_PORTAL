@@ -1,11 +1,14 @@
-import { Languages } from 'lucide-react';
 import { useI18n, type PortalLang } from '../../lib/i18n.ts';
 
 interface LanguageToggleProps {
   variant?: 'segmented' | 'compact' | 'header';
+  surface?: 'default' | 'sidebar';
 }
 
-export function LanguageToggle({ variant = 'segmented' }: LanguageToggleProps) {
+export function LanguageToggle({
+  variant = 'segmented',
+  surface = 'default',
+}: LanguageToggleProps) {
   const { lang, setLang } = useI18n();
 
   if (variant === 'header') {
@@ -15,26 +18,41 @@ export function LanguageToggle({ variant = 'segmented' }: LanguageToggleProps) {
         type="button"
         onClick={() => setLang(next)}
         aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-        className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center gap-1 text-[11px] font-bold transition-all border border-white/15"
+        className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.94] inline-flex items-center justify-center text-xs font-bold tracking-wide transition-all border border-white/15"
         style={{ color: 'var(--nav-label-active)' }}
       >
-        <Languages className="w-3.5 h-3.5 shrink-0" />
-        <span>{lang === 'ar' ? 'EN' : 'ع'}</span>
+        <span>{lang === 'ar' ? 'EN' : 'AR'}</span>
       </button>
     );
   }
 
   if (variant === 'compact') {
     const next: PortalLang = lang === 'ar' ? 'en' : 'ar';
+    const isSidebar = surface === 'sidebar';
     return (
       <button
         type="button"
         onClick={() => setLang(next)}
+        title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
         aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-        className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-slate-100/90 dark:bg-[#1A314A] text-[#0E1A2B] dark:text-slate-100 active:scale-[0.94] inline-flex items-center justify-center gap-1.5 text-xs font-bold transition-all border border-transparent hover:border-[var(--app-border-strong)]"
+        className={`${
+          isSidebar ? 'w-full h-10' : 'min-w-[40px] h-10 px-3'
+        } rounded-xl active:scale-[0.94] inline-flex items-center justify-center text-xs font-bold tracking-wide transition-all border ${
+          isSidebar
+            ? 'hover:opacity-90'
+            : 'bg-[var(--app-surface-2)] text-[var(--app-heading)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]'
+        }`}
+        style={
+          isSidebar
+            ? {
+                backgroundColor: 'var(--sidebar-btn-bg)',
+                borderColor: 'var(--sidebar-btn-border)',
+                color: 'var(--sidebar-text)',
+              }
+            : undefined
+        }
       >
-        <Languages className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
-        <span>{lang === 'ar' ? 'EN' : 'ع'}</span>
+        <span>{lang === 'ar' ? 'EN' : 'AR'}</span>
       </button>
     );
   }
