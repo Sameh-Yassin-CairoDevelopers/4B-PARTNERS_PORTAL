@@ -16,7 +16,6 @@ const config = {
   appId: 'com.mashawir.partners4b',
   appName: 'بوابة شركاء 4B',
   webDir: 'dist',
-  bundledWebRuntime: false,
   backgroundColor: '#F8FAFC',
   android: {
     allowMixedContent: false,

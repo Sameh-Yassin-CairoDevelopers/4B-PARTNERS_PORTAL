@@ -35,6 +35,7 @@ DROP FUNCTION IF EXISTS public.current_portal_user() CASCADE;
 DROP FUNCTION IF EXISTS public.portal_has_perm(text) CASCADE;
 DROP FUNCTION IF EXISTS public.is_portal_staff() CASCADE;
 DROP FUNCTION IF EXISTS public.sync_partner_inspections_count() CASCADE;
+DROP FUNCTION IF EXISTS public.enforce_inspection_insert_auth() CASCADE;
 DROP FUNCTION IF EXISTS public.enforce_inspection_update_auth() CASCADE;
 DROP FUNCTION IF EXISTS public.handle_updated_at() CASCADE;
 
@@ -149,6 +150,8 @@ CREATE TABLE public.portal_users (
   is_active boolean NOT NULL DEFAULT true,
   must_change_password boolean NOT NULL DEFAULT true,
   permissions jsonb NOT NULL DEFAULT '{}'::jsonb,
+  failed_login_attempts integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,
   last_login_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -419,6 +422,53 @@ CREATE TRIGGER trg_sync_inspections_count
   AFTER INSERT OR DELETE OR UPDATE OF partner_id ON public.vehicle_inspections
   FOR EACH ROW EXECUTE FUNCTION public.sync_partner_inspections_count();
 
+-- التحقق الصارم عند إنشاء كشف فحص: فرض الحالة المبدئية pending/none وهوية المرسل وتطابق الفرع مع الشريك
+CREATE OR REPLACE FUNCTION public.enforce_inspection_insert_auth()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_user public.portal_users%ROWTYPE;
+  v_branch_partner_id uuid;
+BEGIN
+  v_user := public.current_portal_user();
+  IF v_user.id IS NULL THEN
+    RAISE EXCEPTION 'غير مصرح بإنشاء كشف فحص';
+  END IF;
+
+  NEW.submitted_by_user_id := v_user.id;
+  NEW.submitted_by_name := v_user.display_name;
+
+  IF NEW.branch_id IS NOT NULL THEN
+    SELECT b.partner_id
+      INTO v_branch_partner_id
+      FROM public.partner_branches b
+     WHERE b.id = NEW.branch_id;
+
+    IF v_branch_partner_id IS NULL OR v_branch_partner_id IS DISTINCT FROM NEW.partner_id THEN
+      RAISE EXCEPTION 'الفرع المحدد لا يتبع هذا الشريك';
+    END IF;
+  END IF;
+
+  NEW.preliminary_status := 'none';
+  NEW.preliminary_by := NULL;
+  NEW.preliminary_at := NULL;
+  NEW.preliminary_note := NULL;
+  NEW.admin_review_status := 'pending';
+  NEW.admin_review_note := NULL;
+  NEW.reviewed_by := NULL;
+  NEW.reviewed_at := NULL;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_enforce_inspection_insert_auth
+  BEFORE INSERT ON public.vehicle_inspections
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_inspection_insert_auth();
+
 -- التحقق الصارم من صلاحية كل قرار عند تحديث كشف الفحص ومنع تزوير اسم المراجع
 CREATE OR REPLACE FUNCTION public.enforce_inspection_update_auth()
 RETURNS trigger
@@ -434,10 +484,13 @@ BEGIN
     RAISE EXCEPTION 'غير مصرح بتنفيذ هذا الإجراء';
   END IF;
 
-  -- غير المسؤول العام لا يغيّر بيانات المركبة أو الكابتن أو الصور بعد الإرسال
+  -- غير المسؤول العام لا يغيّر بيانات المركبة أو الكابتن أو الصور أو المرسل بعد الإرسال
   IF v_user.role <> 'super_admin' THEN
     IF NEW.inspection_code IS DISTINCT FROM OLD.inspection_code
        OR NEW.partner_id IS DISTINCT FROM OLD.partner_id
+       OR NEW.branch_id IS DISTINCT FROM OLD.branch_id
+       OR NEW.submitted_by_user_id IS DISTINCT FROM OLD.submitted_by_user_id
+       OR NEW.submitted_by_name IS DISTINCT FROM OLD.submitted_by_name
        OR NEW.captain_name IS DISTINCT FROM OLD.captain_name
        OR NEW.captain_phone IS DISTINCT FROM OLD.captain_phone
        OR NEW.plate_number IS DISTINCT FROM OLD.plate_number
@@ -596,7 +649,7 @@ BEGIN
 END;
 $$;
 
--- ج) تسجيل الدخول وإصدار جلسة محمية
+-- ج) تسجيل الدخول وإصدار جلسة محمية (مع قفل مؤقت بعد 5 محاولات خاطئة لمدة 15 دقيقة)
 CREATE OR REPLACE FUNCTION public.portal_login(
   p_username text,
   p_password text
@@ -609,18 +662,56 @@ AS $$
 DECLARE
   v_user public.portal_users%ROWTYPE;
   v_token text;
+  v_dummy_hash constant text := '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+  v_max_attempts constant integer := 5;
+  v_lock_duration constant interval := interval '15 minutes';
+  v_next_attempts integer;
 BEGIN
   SELECT *
     INTO v_user
     FROM public.portal_users u
    WHERE lower(u.username) = lower(trim(coalesce(p_username, '')))
-   LIMIT 1;
+   FOR UPDATE;
 
   IF NOT FOUND OR NOT v_user.is_active THEN
+    PERFORM crypt(coalesce(p_password, ''), v_dummy_hash);
     RETURN NULL;
   END IF;
 
+  IF v_user.locked_until IS NOT NULL AND v_user.locked_until > now() THEN
+    RAISE EXCEPTION 'PORTAL_LOGIN_LOCKED';
+  END IF;
+
   IF v_user.password_hash <> crypt(coalesce(p_password, ''), v_user.password_hash) THEN
+    v_next_attempts := CASE
+      WHEN v_user.locked_until IS NOT NULL AND v_user.locked_until <= now() THEN 1
+      ELSE v_user.failed_login_attempts + 1
+    END;
+
+    IF v_next_attempts >= v_max_attempts THEN
+      UPDATE public.portal_users
+         SET failed_login_attempts = 0,
+             locked_until = now() + v_lock_duration,
+             updated_at = now()
+       WHERE id = v_user.id;
+
+      INSERT INTO public.portal_activity_log (
+        category, action, actor_user_id, actor_name, actor_role, summary
+      )
+      VALUES (
+        'accounts', 'login_locked', v_user.id, v_user.display_name, v_user.role,
+        'قفل مؤقت للحساب بعد ' || v_max_attempts || ' محاولات دخول خاطئة: ' || v_user.display_name
+      );
+
+      RAISE EXCEPTION 'PORTAL_LOGIN_LOCKED';
+    ELSE
+      UPDATE public.portal_users
+         SET failed_login_attempts = v_next_attempts,
+             locked_until = NULL,
+             updated_at = now()
+       WHERE id = v_user.id;
+    END IF;
+
     RETURN NULL;
   END IF;
 
@@ -628,7 +719,9 @@ BEGIN
   DELETE FROM public.portal_sessions WHERE expires_at < now() - interval '1 day';
 
   UPDATE public.portal_users
-     SET last_login_at = now()
+     SET last_login_at = now(),
+         failed_login_attempts = 0,
+         locked_until = NULL
    WHERE id = v_user.id
    RETURNING * INTO v_user;
 
@@ -795,6 +888,8 @@ BEGIN
   UPDATE public.portal_users
      SET password_hash = crypt(p_new_password, gen_salt('bf', 10)),
          must_change_password = p_must_change,
+         failed_login_attempts = 0,
+         locked_until = NULL,
          updated_at = now()
    WHERE id = p_user_id;
 
