@@ -364,9 +364,6 @@ export const portalService = {
         p_password: password,
       });
       if (error) {
-        if (error.message?.includes('PORTAL_LOGIN_LOCKED')) {
-          throw new Error('تم قفل الحساب مؤقتاً لمدة 15 دقيقة بسبب كثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً أو التواصل مع المسؤول.');
-        }
         throw new Error('تعذر الاتصال بخدمة تسجيل الدخول');
       }
       if (!data) return null;

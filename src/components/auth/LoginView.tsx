@@ -73,8 +73,8 @@ export function LoginView({ onSuccess, theme, onChangeTheme }: LoginViewProps) {
       if (!user) {
         setError(
           isEn
-            ? 'Invalid credentials or suspended account'
-            : 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف'
+            ? 'Invalid credentials, or account is suspended or temporarily locked'
+            : 'اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب موقوف أو مقفل مؤقتاً'
         );
         return;
       }

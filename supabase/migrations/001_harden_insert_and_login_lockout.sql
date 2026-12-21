@@ -154,9 +154,9 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  -- فحص حالة القفل المؤقت
+  -- فحص حالة القفل المؤقت (إرجاع NULL موحّد يمنع كشف وجود الحساب ولا يتراجع عن التعديلات)
   IF v_user.locked_until IS NOT NULL AND v_user.locked_until > now() THEN
-    RAISE EXCEPTION 'PORTAL_LOGIN_LOCKED';
+    RETURN NULL;
   END IF;
 
   -- كلمة مرور خاطئة => زيادة العدّاد وتفعيل القفل عند بلوغ الحد
@@ -181,7 +181,8 @@ BEGIN
         'قفل مؤقت للحساب بعد ' || v_max_attempts || ' محاولات دخول خاطئة: ' || v_user.display_name
       );
 
-      RAISE EXCEPTION 'PORTAL_LOGIN_LOCKED';
+      -- لا نستخدم RAISE EXCEPTION حتى لا يُلغى تحديث القفل وسجل النشاط (rollback)
+      RETURN NULL;
     ELSE
       UPDATE public.portal_users
          SET failed_login_attempts = v_next_attempts,
