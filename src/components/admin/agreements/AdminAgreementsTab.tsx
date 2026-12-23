@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CurvedTabBar } from '../../ui/CurvedTabBar.tsx';
+import { PartnerTypeBadge } from '../../ui/PartnerTypeBadge.tsx';
 import { useI18n } from '../../../lib/i18n.ts';
 import {
   AD_PARTNER_TYPES,
@@ -353,7 +354,12 @@ export function AdminAgreementsTab({
               <div
                 key={a.id}
                 onClick={() => setSelectedId(a.id)}
-                className="group app-card row-card-interactive rounded-2xl flex items-stretch cursor-pointer"
+                className="group app-card row-card-interactive rounded-2xl border-t-[3px] flex items-stretch cursor-pointer"
+                style={
+                  partner
+                    ? { borderTopColor: `var(--cat-${partner.partner_type}-base)` }
+                    : undefined
+                }
               >
                 <div className="flex-1 min-w-0 p-4 flex items-center gap-3.5">
                   {a.kind === 'coupons' ? (
@@ -403,6 +409,7 @@ export function AdminAgreementsTab({
                       >
                         {AGREEMENT_STATUS_LABELS[a.status][lang]}
                       </span>
+                      {partner && <PartnerTypeBadge type={partner.partner_type} className="text-[11px]" />}
                     </div>
 
                     <div className="text-sm font-extrabold truncate" style={{ color: 'var(--app-heading)' }}>

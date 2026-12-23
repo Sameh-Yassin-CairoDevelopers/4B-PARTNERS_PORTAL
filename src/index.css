@@ -30,16 +30,16 @@
   --safe-top: env(safe-area-inset-top, 0px);
 
   --app-bg: #F3F7FC;
-  --app-shell-bg: #E4EDF7;
+  --app-shell-bg: #D9E6F4;
   --app-surface: #FFFFFF;
   --app-surface-elevated: #FFFFFF;
   --app-surface-2: #EEF3F9;
-  --app-input-bg: #F6F9FD;
+  --app-input-bg: #F1F5FA;
   --app-input-border: #CBD5E1;
   --app-heading: #0E1A2B;
   --app-text: #162438;
   --app-muted: #5A6A80;
-  --app-muted-2: #7A899E;
+  --app-muted-2: #63738A;
 
   --app-primary: #2563EB;
   --app-primary-hover: #1D4ED8;
@@ -48,12 +48,31 @@
   --app-text-on-accent: #FFFFFF;
 
   --app-gold: #EA580C;
+  --app-gold-text: #9A3412;
   --app-turquoise: #0891B2;
   --app-accent-soft: rgba(8, 145, 178, 0.10);
   --app-palette-1: #F3F7FC;
   --app-palette-2: #2563EB;
   --app-palette-3: #0891B2;
   --app-palette-4: #EA580C;
+
+  /* 8 Partner Category Tokens (4B Modern Neutral) */
+  --cat-rider_acquisition-base: #0891B2;
+  --cat-rider_acquisition-text: #0E4F63;
+  --cat-captain_services-base: #2563EB;
+  --cat-captain_services-text: #173A8A;
+  --cat-vehicles-base: #78552B;
+  --cat-vehicles-text: #4A3215;
+  --cat-venues-base: #7E22CE;
+  --cat-venues-text: #4C147D;
+  --cat-corporate-base: #334155;
+  --cat-corporate-text: #0F172A;
+  --cat-payments-base: #CA8A04;
+  --cat-payments-text: #5C3D00;
+  --cat-technology-base: #0D9488;
+  --cat-technology-text: #064E48;
+  --cat-community-base: #C2410C;
+  --cat-community-text: #7C2D12;
 
   --app-border: #DDE5F0;
   --app-border-strong: #C3D0E0;
@@ -87,11 +106,11 @@
   --topbar-btn-hover: #1D4ED8;
   --topbar-btn-text: #FFFFFF;
 
-  --sidebar-bg: #FFFFFF;
+  --sidebar-bg: #E9EFF6;
   --sidebar-text: #0E1A2B;
-  --sidebar-muted: #5F6E82;
-  --sidebar-border: #E2E8F0;
-  --sidebar-hover: #F1F5F9;
+  --sidebar-muted: #536275;
+  --sidebar-border: #D4DFEC;
+  --sidebar-hover: #DCE6F2;
   --sidebar-active-bg: #2563EB;
   --sidebar-active-text: #FFFFFF;
   --sidebar-active-shadow: 0 4px 16px rgba(37, 99, 235, 0.34);
@@ -104,7 +123,7 @@
   --sidebar-theme-color: #7C3F0E;
   --sidebar-account-color: #0F5288;
 
-  --nav-bar-bg: #1D4675;
+  --nav-bar-bg: #122E50;
   --nav-bar-border: rgba(56, 189, 248, 0.30);
   --nav-bar-shadow: 0 12px 30px rgba(16, 40, 71, 0.32);
   --nav-active-bg: #FFFFFF;
@@ -126,8 +145,8 @@
 
   --sheet-backdrop: rgba(15, 38, 68, 0.55);
   --sheet-bg: #FFFFFF;
-  --sheet-header-bg: #F6F9FD;
-  --sheet-footer-bg: #EEF3F9;
+  --sheet-header-bg: #ECF2F9;
+  --sheet-footer-bg: #DEE7F3;
   --sheet-border: #DDE5F0;
 
   --toast-success-bg: #15803D;
@@ -160,21 +179,40 @@
   --app-heading: #F1F5F9;
   --app-text: #E2E8F0;
   --app-muted: #9FB1C6;
-  --app-muted-2: #768DA8;
+  --app-muted-2: #7F96B0;
 
-  --app-primary: #3B82F6;
-  --app-primary-hover: #2563EB;
-  --app-primary-soft: rgba(59, 130, 246, 0.16);
-  --app-primary-border: rgba(59, 130, 246, 0.38);
-  --app-text-on-accent: #FFFFFF;
+  --app-primary: #60A5FA;
+  --app-primary-hover: #93C5FD;
+  --app-primary-soft: rgba(96, 165, 250, 0.16);
+  --app-primary-border: rgba(96, 165, 250, 0.40);
+  --app-text-on-accent: #08121E;
 
   --app-gold: #F97316;
+  --app-gold-text: #FDBA74;
   --app-turquoise: #22D3EE;
   --app-accent-soft: rgba(34, 211, 238, 0.14);
   --app-palette-1: #08121E;
   --app-palette-2: #3B82F6;
   --app-palette-3: #22D3EE;
   --app-palette-4: #F97316;
+
+  /* 8 Partner Category Tokens (4B Dark Luminous) */
+  --cat-rider_acquisition-base: #22D3EE;
+  --cat-rider_acquisition-text: #A5F3FC;
+  --cat-captain_services-base: #60A5FA;
+  --cat-captain_services-text: #BFDBFE;
+  --cat-vehicles-base: #D99B66;
+  --cat-vehicles-text: #FDE2C4;
+  --cat-venues-base: #C084FC;
+  --cat-venues-text: #E9D5FF;
+  --cat-corporate-base: #94A3B8;
+  --cat-corporate-text: #E2E8F0;
+  --cat-payments-base: #FDE047;
+  --cat-payments-text: #FEF9C3;
+  --cat-technology-base: #2DD4BF;
+  --cat-technology-text: #99F6E4;
+  --cat-community-base: #FB7185;
+  --cat-community-text: #FFE4E6;
 
   --app-border: #213B58;
   --app-border-strong: #32547B;
@@ -204,18 +242,18 @@
   --topbar-muted: #94A3B8;
   --topbar-border: rgba(56, 189, 248, 0.18);
   --topbar-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
-  --topbar-btn-bg: #0EA5E9;
-  --topbar-btn-hover: #0284C7;
-  --topbar-btn-text: #FFFFFF;
+  --topbar-btn-bg: #38BDF8;
+  --topbar-btn-hover: #7DD3FC;
+  --topbar-btn-text: #08121E;
 
   --sidebar-bg: #0C1929;
   --sidebar-text: #F1F5F9;
   --sidebar-muted: #8BA2BD;
   --sidebar-border: rgba(56, 189, 248, 0.14);
   --sidebar-hover: rgba(56, 189, 248, 0.10);
-  --sidebar-active-bg: #0EA5E9;
-  --sidebar-active-text: #FFFFFF;
-  --sidebar-active-shadow: 0 4px 20px rgba(14, 165, 233, 0.45);
+  --sidebar-active-bg: #38BDF8;
+  --sidebar-active-text: #08121E;
+  --sidebar-active-shadow: 0 4px 20px rgba(56, 189, 248, 0.45);
   --sidebar-btn-bg: rgba(255, 255, 255, 0.08);
   --sidebar-btn-border: rgba(255, 255, 255, 0.14);
   --sidebar-logout-bg: rgba(239, 68, 68, 0.16);
@@ -229,7 +267,7 @@
   --nav-bar-border: rgba(56, 189, 248, 0.25);
   --nav-bar-shadow: 0 14px 34px rgba(0, 0, 0, 0.58);
   --nav-active-bg: #FFFFFF;
-  --nav-active-icon: #F97316;
+  --nav-active-icon: #C2410C;
   --nav-active-glow: 0 8px 24px rgba(249, 115, 22, 0.48);
   --nav-label-inactive: rgba(255, 255, 255, 0.74);
   --nav-label-active: #FFFFFF;
@@ -238,7 +276,7 @@
   --tab-bar-border: rgba(56, 189, 248, 0.25);
   --tab-bar-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   --tab-active-bg: #FFFFFF;
-  --tab-active-icon: #F97316;
+  --tab-active-icon: #C2410C;
   --tab-active-pill-text: #0E1A2B;
   --tab-active-glow: 0 6px 20px rgba(249, 115, 22, 0.42);
   --tab-active-text: #FFFFFF;
@@ -247,8 +285,8 @@
 
   --sheet-backdrop: rgba(0, 0, 0, 0.75);
   --sheet-bg: #112234;
-  --sheet-header-bg: #0E1D2D;
-  --sheet-footer-bg: #0C1929;
+  --sheet-header-bg: #0B1827;
+  --sheet-footer-bg: #060F1A;
   --sheet-border: #213B58;
 
   --toast-success-bg: #15803D;
@@ -272,17 +310,17 @@
 [data-theme="pharaonic"] {
   color-scheme: light;
   --app-ivory: #F7EED7;         /* warm limestone ivory */
-  --app-bg: #EFE2C1;            /* sunlit papyrus canvas — lets ivory cards stand out */
-  --app-shell-bg: #E4CF9F;      /* warm sandstone frame */
+  --app-bg: #F1E5C8;            /* sunlit papyrus canvas — lets ivory cards stand out */
+  --app-shell-bg: #DBC48E;      /* warm sandstone frame */
   --app-surface: #FFFDF5;       /* crisp luminous ivory card */
   --app-surface-elevated: #FFFDF9;
   --app-surface-2: #F4E9CE;     /* woven ivory-linen inset */
-  --app-input-bg: #FFFBF0;
+  --app-input-bg: #F6ECD2;
   --app-input-border: rgba(13, 148, 136, 0.36);
   --app-heading: #062F4A;       /* royal lapis navy */
   --app-text: #0C3147;          /* deep Nile ink */
   --app-muted: #506170;         /* balanced stone slate */
-  --app-muted-2: #6E7B85;
+  --app-muted-2: #5E6B76;
   --app-text-on-accent: #FAF2DF;
 
   --app-primary: #0B7A72;       /* deep Nile turquoise (AA contrast with ivory text) */
@@ -291,9 +329,40 @@
   --app-primary-border: rgba(13, 148, 136, 0.36);
 
   --app-navy-deep: #03263B;
-  --app-gold: #D9A441;          /* royal temple gold */
+  --app-gold: #D9A441;          /* royal temple gold (fills/borders) */
+  --app-gold-text: #7A540E;     /* high-contrast antique gold text on ivory */
   --app-turquoise: #0D9488;     /* Nile turquoise */
   --app-accent-soft: rgba(217, 164, 65, 0.14);
+
+  /* لوحة الجداريات المصرية (الأسرة الـ 18 — مراجع لونية تقريبية) */
+  --eg-egyptian-blue: #2B7BA8;      /* الأزرق المصري: معلومات، روابط، تقدّم عادي */
+  --eg-egyptian-blue-deep: #17496B; /* درجة أعمق */
+  --eg-malachite: #2F8F5B;          /* المالاكيت: اكتمال، رسوم بيانية، تقدّم مكتمل */
+  --eg-red-ochre: #A8402A;          /* المغرة الحمراء: تزيين وفئات فقط (الخطر يبقى عقيقاً) */
+  --eg-yellow-ochre: #C48A2C;       /* المغرة الصفراء: خلفيات تمييز */
+  --eg-orpiment: #E6B422;           /* الأوربيمنت (ذهب الجداريات): تمييز وتعبئة */
+  --eg-jarosite: #F0DC96;           /* الأصفر الباهت */
+  --eg-brown-ochre: #7A4A25;        /* المغرة البنية */
+  --eg-gesso: #F2EAD3;              /* الأبيض الكريمي (الجِسو) */
+  --eg-soot: #1E1A16;               /* الأسود الدخاني (حبر على الذهبي والأوربيمنت) */
+
+  /* 8 Partner Category Tokens (Pharaonic Mural Palette — verified >=7.77 contrast) */
+  --cat-rider_acquisition-base: #0B7A72;
+  --cat-rider_acquisition-text: #064E48;
+  --cat-captain_services-base: #2B7BA8;
+  --cat-captain_services-text: #123F5C;
+  --cat-vehicles-base: #7A4A25;
+  --cat-vehicles-text: #4A2B12;
+  --cat-venues-base: #7B3F9E;
+  --cat-venues-text: #4B2166;
+  --cat-corporate-base: #1F3F7A;
+  --cat-corporate-text: #0F2350;
+  --cat-payments-base: #E6B422;
+  --cat-payments-text: #5E4300;
+  --cat-technology-base: #5C6F7B;
+  --cat-technology-text: #2F3E48;
+  --cat-community-base: #A8402A;
+  --cat-community-text: #6B2415;
 
   --app-palette-1: #F7EED7;     /* Ivory */
   --app-palette-2: #0D9488;     /* Turquoise */
@@ -332,7 +401,7 @@
   --topbar-btn-hover: #C28D2C;
   --topbar-btn-text: #03263B;
 
-  --sidebar-bg: #EFE1C0;
+  --sidebar-bg: #E6D3A6;
   --sidebar-text: #062F4A;
   --sidebar-muted: #4A5B6B;
   --sidebar-border: rgba(217, 164, 65, 0.42);
@@ -371,8 +440,8 @@
 
   --sheet-backdrop: rgba(3, 38, 59, 0.58);
   --sheet-bg: #FFFDF5;
-  --sheet-header-bg: #F5E8C8;
-  --sheet-footer-bg: #EFE0BC;
+  --sheet-header-bg: #F2E4C2;
+  --sheet-footer-bg: #E5D09F;
   --sheet-border: rgba(182, 134, 48, 0.44);
 
   --toast-success-bg: #08734A;
@@ -413,12 +482,31 @@
   --app-text-on-accent: #0D1B2A;
 
   --app-gold: #D4AF37;
+  --app-gold-text: #F0D06B;
   --app-turquoise: #2B4570;
   --app-accent-soft: rgba(212, 175, 55, 0.14);
   --app-palette-1: #0D1B2A;
   --app-palette-2: #2B4570;
   --app-palette-3: #D4AF37;
   --app-palette-4: #F5F1E6;
+
+  /* 8 Partner Category Tokens (European Heraldic Dark) */
+  --cat-rider_acquisition-base: #48B5A3;
+  --cat-rider_acquisition-text: #B5F0E6;
+  --cat-captain_services-base: #5B8DD9;
+  --cat-captain_services-text: #C9DDFB;
+  --cat-vehicles-base: #C98A55;
+  --cat-vehicles-text: #F7DEC6;
+  --cat-venues-base: #B47CD6;
+  --cat-venues-text: #EAD5F7;
+  --cat-corporate-base: #94A8C4;
+  --cat-corporate-text: #DCE6F5;
+  --cat-payments-base: #F2DF6D;
+  --cat-payments-text: #FDF7C8;
+  --cat-technology-base: #6FA8B8;
+  --cat-technology-text: #CBE9F2;
+  --cat-community-base: #C25B75;
+  --cat-community-text: #FAD4DE;
 
   --app-border: rgba(212, 175, 55, 0.24);
   --app-border-strong: rgba(212, 175, 55, 0.56);
@@ -452,7 +540,7 @@
   --topbar-btn-hover: #E0BE4F;
   --topbar-btn-text: #0D1B2A;
 
-  --sidebar-bg: #111F31;
+  --sidebar-bg: #172A40;
   --sidebar-text: #F5F1E6;
   --sidebar-muted: #98A5B8;
   --sidebar-border: rgba(212, 175, 55, 0.24);
@@ -491,8 +579,8 @@
 
   --sheet-backdrop: rgba(4, 10, 18, 0.78);
   --sheet-bg: #132235;
-  --sheet-header-bg: #0E1B2B;
-  --sheet-footer-bg: #111F31;
+  --sheet-header-bg: #0D1B2A;
+  --sheet-footer-bg: #07111C;
   --sheet-border: rgba(212, 175, 55, 0.30);
 
   --toast-success-bg: #158055;
@@ -515,16 +603,16 @@
 [data-theme="crest_cream"] {
   color-scheme: light;
   --app-bg: #F5F1E6;
-  --app-shell-bg: #E8E0CE;
+  --app-shell-bg: #DFD4BC;
   --app-surface: #FFFDF8;
   --app-surface-elevated: #FFFFFF;
   --app-surface-2: #EDE5D4;
-  --app-input-bg: #FFFDF8;
+  --app-input-bg: #F2EBDC;
   --app-input-border: rgba(27, 38, 59, 0.24);
   --app-heading: #0D1B2A;
   --app-text: #1B263B;
   --app-muted: #586270;
-  --app-muted-2: #76808E;
+  --app-muted-2: #616B79;
 
   --app-primary: #1B263B;
   --app-primary-hover: #0D1B2A;
@@ -533,12 +621,31 @@
   --app-text-on-accent: #F5F1E6;
 
   --app-gold: #B88B20;
+  --app-gold-text: #75560E;
   --app-turquoise: #0D7A72;
   --app-accent-soft: rgba(184, 139, 32, 0.13);
   --app-palette-1: #F5F1E6;
   --app-palette-2: #0D1B2A;
   --app-palette-3: #B88B20;
   --app-palette-4: #0D7A72;
+
+  /* 8 Partner Category Tokens (European Heraldic Light) */
+  --cat-rider_acquisition-base: #0F5E57;
+  --cat-rider_acquisition-text: #083D38;
+  --cat-captain_services-base: #1E4C8A;
+  --cat-captain_services-text: #0F2B52;
+  --cat-vehicles-base: #6E4726;
+  --cat-vehicles-text: #3F2712;
+  --cat-venues-base: #6B2D82;
+  --cat-venues-text: #401750;
+  --cat-corporate-base: #3B495E;
+  --cat-corporate-text: #1B2533;
+  --cat-payments-base: #D9AC26;
+  --cat-payments-text: #594200;
+  --cat-technology-base: #4C6D7D;
+  --cat-technology-text: #243B46;
+  --cat-community-base: #8A2942;
+  --cat-community-text: #521425;
 
   --app-border: rgba(27, 38, 59, 0.15);
   --app-border-strong: rgba(184, 139, 32, 0.60);
@@ -611,8 +718,8 @@
 
   --sheet-backdrop: rgba(13, 27, 42, 0.58);
   --sheet-bg: #FFFDF8;
-  --sheet-header-bg: #F3ECE0;
-  --sheet-footer-bg: #EDE5D4;
+  --sheet-header-bg: #F2EADA;
+  --sheet-footer-bg: #E4D9C2;
   --sheet-border: rgba(27, 38, 59, 0.16);
 
   --toast-success-bg: #1F8B55;
@@ -653,12 +760,31 @@
   --app-text-on-accent: #04100E;
 
   --app-gold: #E5B94C;
+  --app-gold-text: #F3D16B;
   --app-turquoise: #2DD4BF;
   --app-accent-soft: rgba(45, 212, 191, 0.14);
   --app-palette-1: #071916;
   --app-palette-2: #10B981;
   --app-palette-3: #2DD4BF;
   --app-palette-4: #E5B94C;
+
+  /* 8 Partner Category Tokens (Nile Emerald Botanical Dark) */
+  --cat-rider_acquisition-base: #2DD4BF;
+  --cat-rider_acquisition-text: #A8F5EC;
+  --cat-captain_services-base: #5FA8D3;
+  --cat-captain_services-text: #CBE8F8;
+  --cat-vehicles-base: #CFA06E;
+  --cat-vehicles-text: #F7E4CC;
+  --cat-venues-base: #C78ED6;
+  --cat-venues-text: #F0DAF7;
+  --cat-corporate-base: #8FA8A2;
+  --cat-corporate-text: #DAE8E4;
+  --cat-payments-base: #E8D36B;
+  --cat-payments-text: #FBF3C7;
+  --cat-technology-base: #7C8BE6;
+  --cat-technology-text: #DCE1FC;
+  --cat-community-base: #D97E6A;
+  --cat-community-text: #FADAD2;
 
   --app-border: rgba(16, 185, 129, 0.22);
   --app-border-strong: rgba(229, 185, 76, 0.52);
@@ -692,7 +818,7 @@
   --topbar-btn-hover: #059669;
   --topbar-btn-text: #04100E;
 
-  --sidebar-bg: #0A231E;
+  --sidebar-bg: #0F322A;
   --sidebar-text: #ECFDF5;
   --sidebar-muted: #8EB8AA;
   --sidebar-border: rgba(16, 185, 129, 0.24);
@@ -731,8 +857,8 @@
 
   --sheet-backdrop: rgba(2, 12, 10, 0.78);
   --sheet-bg: #0D2621;
-  --sheet-header-bg: #091D19;
-  --sheet-footer-bg: #0A211D;
+  --sheet-header-bg: #081B17;
+  --sheet-footer-bg: #04100E;
   --sheet-border: rgba(16, 185, 129, 0.28);
 
   --toast-success-bg: #059669;

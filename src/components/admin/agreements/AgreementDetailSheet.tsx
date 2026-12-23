@@ -8,11 +8,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../../ui/BottomSheet.tsx';
+import { PartnerTypeBadge } from '../../ui/PartnerTypeBadge.tsx';
 import { useI18n } from '../../../lib/i18n.ts';
 import { portalService } from '../../../lib/portalService.ts';
 import { logActivity } from '../../../lib/activityLog.ts';
 import {
-  AD_PARTNER_TYPE_LABELS,
   AGREEMENT_KIND_LABELS,
   AGREEMENT_STATUS_LABELS,
   type AdvertisingPartner,
@@ -348,18 +348,7 @@ export function AgreementDetailSheet({
             >
               {AGREEMENT_STATUS_LABELS[agreement.status][lang]}
             </span>
-            {partner && (
-              <span
-                className="px-2.5 py-1 rounded-lg border"
-                style={{
-                  backgroundColor: 'var(--app-primary-soft)',
-                  borderColor: 'var(--app-primary-border)',
-                  color: 'var(--app-primary)',
-                }}
-              >
-                {AD_PARTNER_TYPE_LABELS[partner.partner_type][lang]}
-              </span>
-            )}
+            {partner && <PartnerTypeBadge type={partner.partner_type} className="py-1 px-2.5 rounded-lg" />}
             {agreement.signed_on && (
               <span className="px-2.5 py-1 rounded-lg border tabular-nums" style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}>
                 {isEn ? 'Signed:' : 'التوقيع:'} {agreement.signed_on}
@@ -495,7 +484,7 @@ export function AgreementDetailSheet({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--app-heading)' }}>
-                  <Lock className="w-3.5 h-3.5" style={{ color: 'var(--app-gold)' }} />
+                  <Lock className="w-3.5 h-3.5" style={{ color: 'var(--app-gold-text)' }} />
                   {isEn ? 'Private Follow-up (Internal Only)' : 'متابعة خاصة (داخل الإدارة فقط)'}
                 </div>
                 {canEditFollowups && (

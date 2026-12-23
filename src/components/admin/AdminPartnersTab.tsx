@@ -11,6 +11,7 @@ import {
 import { useMemo, useState, type FormEvent } from 'react';
 import { BottomSheet } from '../ui/BottomSheet.tsx';
 import { CurvedTabBar } from '../ui/CurvedTabBar.tsx';
+import { PartnerTypeBadge } from '../ui/PartnerTypeBadge.tsx';
 import { logActivity } from '../../lib/activityLog.ts';
 import {
   getPartnerCategoryLabel,
@@ -636,9 +637,7 @@ export function AdminPartnersTab({
                     <h3 className="text-sm font-bold text-[#062F4A] dark:text-slate-100">
                       {ad.name_ar}
                     </h3>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0D9488]/12 text-[#0F766E] dark:bg-[#0D9488]/20 dark:text-[#5EEAD4]">
-                      {AD_PARTNER_TYPE_LABELS[ad.partner_type]?.[lang] ?? ad.partner_type}
-                    </span>
+                    <PartnerTypeBadge type={ad.partner_type} />
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0E64B5]/12 text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC]">
                       {ad.status_label}
                     </span>
