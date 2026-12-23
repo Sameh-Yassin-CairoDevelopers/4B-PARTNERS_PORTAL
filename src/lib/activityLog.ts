@@ -20,7 +20,12 @@ export type ActivityActionType =
   | 'user_created'
   | 'user_updated'
   | 'ad_partner_saved'
-  | 'ad_partner_deleted';
+  | 'ad_partner_deleted'
+  | 'agreement_saved'
+  | 'agreement_deleted'
+  | 'agreement_report_added'
+  | 'agreement_report_deleted'
+  | 'agreement_followup_saved';
 
 export interface ActivityLogEntry {
   id: string;
@@ -56,6 +61,11 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityActionType, string> = {
   user_updated: 'تحديث حساب',
   ad_partner_saved: 'حفظ شريك ترويج',
   ad_partner_deleted: 'حذف شريك ترويج',
+  agreement_saved: 'حفظ اتفاق شراكة',
+  agreement_deleted: 'حذف مسودة اتفاق',
+  agreement_report_added: 'تسجيل تقرير استهلاك',
+  agreement_report_deleted: 'حذف آخر تقرير استهلاك',
+  agreement_followup_saved: 'تحديث متابعة اتفاق',
 };
 
 export const ACTIVITY_CATEGORY_LABELS: Record<'all' | ActivityCategory, string> = {

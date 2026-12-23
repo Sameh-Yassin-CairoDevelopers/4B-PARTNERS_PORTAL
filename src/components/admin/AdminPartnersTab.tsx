@@ -28,9 +28,12 @@ import {
   type StaffUpsertInput,
 } from '../../lib/portalService.ts';
 import {
+  AD_PARTNER_TYPES,
+  AD_PARTNER_TYPE_LABELS,
   PARTNER_CATEGORIES,
   PARTNER_STATUSES,
   PARTNER_TIERS,
+  type AdPartnerType,
   type AdvertisingPartner,
   type Partner,
   type PartnerBranch,
@@ -78,6 +81,7 @@ const EMPTY_PARTNER_FORM: PartnerUpsertInput = {
 
 const EMPTY_AD_FORM: AdPartnerUpsertInput = {
   name_ar: '',
+  partner_type: 'rider_acquisition',
   product_or_scale: '',
   channel_type: '',
   proposal_summary: '',
@@ -632,6 +636,9 @@ export function AdminPartnersTab({
                     <h3 className="text-sm font-bold text-[#062F4A] dark:text-slate-100">
                       {ad.name_ar}
                     </h3>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0D9488]/12 text-[#0F766E] dark:bg-[#0D9488]/20 dark:text-[#5EEAD4]">
+                      {AD_PARTNER_TYPE_LABELS[ad.partner_type]?.[lang] ?? ad.partner_type}
+                    </span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0E64B5]/12 text-[#0A4E91] dark:bg-[#0EA5E9]/18 dark:text-[#7DD3FC]">
                       {ad.status_label}
                     </span>
@@ -1342,6 +1349,24 @@ export function AdminPartnersTab({
               onChange={(e) => setAdForm({ ...adForm, name_ar: e.target.value })}
               className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              {isEn ? 'Partner Type *' : 'نوع الشريك *'}
+            </label>
+            <select
+              value={adForm.partner_type}
+              onChange={(e) =>
+                setAdForm({ ...adForm, partner_type: e.target.value as AdPartnerType })
+              }
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#244861] bg-[#F8FAFC] dark:bg-[#081520]"
+            >
+              {AD_PARTNER_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {AD_PARTNER_TYPE_LABELS[t][lang]}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">

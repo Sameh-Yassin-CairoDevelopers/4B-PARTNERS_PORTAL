@@ -24,11 +24,17 @@ import {
 import type {
   AdminReviewStatus,
   AdvertisingPartner,
+  AdPartnerType,
+  AgreementFollowup,
+  AgreementKind,
+  AgreementStatus,
+  AgreementUsageReport,
   CenterWorkReport,
   InspectionCheckItem,
   InspectionPhotoItem,
   InspectionVerdict,
   Partner,
+  PartnerAgreement,
   PartnerBranch,
   PartnerStaff,
   PortalUser,
@@ -196,6 +202,19 @@ async function getLocalStore(): Promise<LocalPreviewStore> {
         if (raw) {
           const parsed = JSON.parse(raw) as LocalPreviewStore;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.partners)) {
+            parsed.advertisingPartners = (parsed.advertisingPartners ?? []).map((a) => ({
+              ...a,
+              partner_type: (a.partner_type || 'rider_acquisition') as AdPartnerType,
+            }));
+            parsed.partnerAgreements = Array.isArray(parsed.partnerAgreements)
+              ? parsed.partnerAgreements
+              : [];
+            parsed.agreementUsageReports = Array.isArray(parsed.agreementUsageReports)
+              ? parsed.agreementUsageReports
+              : [];
+            parsed.agreementFollowups = Array.isArray(parsed.agreementFollowups)
+              ? parsed.agreementFollowups
+              : [];
             return parsed;
           }
         }
@@ -275,6 +294,80 @@ export type StaffUpsertInput = Omit<PartnerStaff, 'id' | 'created_at' | 'updated
 };
 
 export type AdPartnerUpsertInput = Omit<AdvertisingPartner, 'id'> & { id?: string };
+
+export interface AgreementUpsertInput {
+  id?: string;
+  ad_partner_id: string;
+  kind: AgreementKind;
+  title: string;
+  status: AgreementStatus;
+  signed_on: string | null;
+  paid_amount: number | null;
+  operating_fee: number | null;
+  coupon_value: number | null;
+  coupons_total: number | null;
+  terms_notes: string | null;
+}
+
+export interface UsageReportCreateInput {
+  agreement_id: string;
+  reported_on: string;
+  used_count: number;
+  note: string | null;
+}
+
+export interface FollowupUpsertInput {
+  agreement_id: string;
+  next_followup_on: string | null;
+  private_note: string | null;
+}
+
+function getCairoTodayIso(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function generateLocalAgreementCode(existing: PartnerAgreement[]): string {
+  const year = getCairoTodayIso().slice(0, 4);
+  const prefix = `AGR-${year}-`;
+  let maxSeq = 0;
+  for (const row of existing) {
+    if (row.agreement_code.startsWith(prefix)) {
+      const n = parseInt(row.agreement_code.slice(prefix.length), 10);
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+}
+
+function hydrateAgreement(row: Record<string, unknown>): PartnerAgreement {
+  return {
+    id: String(row.id),
+    agreement_code: String(row.agreement_code),
+    ad_partner_id: String(row.ad_partner_id),
+    kind: row.kind as AgreementKind,
+    title: String(row.title),
+    status: row.status as AgreementStatus,
+    signed_on: row.signed_on ? String(row.signed_on) : null,
+    paid_amount: row.paid_amount != null ? Number(row.paid_amount) : null,
+    operating_fee: row.operating_fee != null ? Number(row.operating_fee) : null,
+    coupon_value: row.coupon_value != null ? Number(row.coupon_value) : null,
+    coupons_total: row.coupons_total != null ? Number(row.coupons_total) : null,
+    terms_notes: row.terms_notes != null ? String(row.terms_notes) : null,
+    created_by: row.created_by ? String(row.created_by) : null,
+    created_by_name: row.created_by_name ? String(row.created_by_name) : 'الإدارة',
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  };
+}
 
 if (supabase) {
   configureRemoteActivitySink(async (entry) => {
@@ -1162,11 +1255,319 @@ export const portalService = {
   async deleteAdPartner(id: string): Promise<void> {
     if (supabase) {
       const { error } = await supabase.from('advertising_partners').delete().eq('id', id);
-      if (error) throw new Error('تعذر حذف السجل');
+      if (error) throw new Error('تعذر حذف السجل — ربما يوجد اتفاقات مرتبطة بهذا الشريك');
       return;
     }
     const store = await getLocalStore();
+    if (store.partnerAgreements.some((a) => a.ad_partner_id === id)) {
+      throw new Error('تعذر حذف السجل — يوجد اتفاقات مرتبطة بهذا الشريك');
+    }
     store.advertisingPartners = store.advertisingPartners.filter((a) => a.id !== id);
     saveLocalStore(store);
+  },
+
+  // ---------- PARTNER AGREEMENTS ----------
+  async listAgreements(): Promise<PartnerAgreement[]> {
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('partner_agreements')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message || 'تعذر تحميل اتفاقات الشركاء');
+      return (data ?? []).map((row) => hydrateAgreement(row as Record<string, unknown>));
+    }
+    const store = await getLocalStore();
+    return [...store.partnerAgreements].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+
+  async saveAgreement(
+    input: AgreementUpsertInput,
+    actor?: { id: string; name: string }
+  ): Promise<PartnerAgreement> {
+    const cleanTitle = input.title.trim();
+    if (!cleanTitle) throw new Error('عنوان الاتفاق مطلوب');
+    if (input.status !== 'draft' && !input.signed_on) {
+      throw new Error('تاريخ التوقيع إلزامي عند تفعيل الاتفاق أو إغلاقه');
+    }
+
+    const isCoupons = input.kind === 'coupons';
+    const payload = {
+      ad_partner_id: input.ad_partner_id,
+      kind: input.kind,
+      title: cleanTitle,
+      status: input.status,
+      signed_on: input.signed_on || null,
+      paid_amount: isCoupons ? input.paid_amount : null,
+      operating_fee: isCoupons ? input.operating_fee : null,
+      coupon_value: isCoupons ? input.coupon_value : null,
+      coupons_total: isCoupons ? input.coupons_total : null,
+      terms_notes: input.terms_notes?.trim() || null,
+    };
+
+    if (isCoupons) {
+      if (
+        payload.paid_amount == null ||
+        payload.paid_amount <= 0 ||
+        payload.operating_fee == null ||
+        payload.operating_fee < 0 ||
+        payload.operating_fee > payload.paid_amount ||
+        payload.coupon_value == null ||
+        payload.coupon_value <= 0 ||
+        payload.coupons_total == null ||
+        payload.coupons_total <= 0
+      ) {
+        throw new Error('تحقق من الحقول المالية للكوبونات (المدفوع > 0، الرسم <= المدفوع، القيمة والعدد > 0)');
+      }
+    }
+
+    if (supabase) {
+      if (input.id) {
+        const { data, error } = await supabase
+          .from('partner_agreements')
+          .update(payload)
+          .eq('id', input.id)
+          .select('*')
+          .single();
+        if (error) throw new Error(error.message || 'تعذر تحديث الاتفاق');
+        return hydrateAgreement(data as Record<string, unknown>);
+      }
+      const { data, error } = await supabase
+        .from('partner_agreements')
+        .insert({
+          ...payload,
+          agreement_code: 'PENDING',
+          created_by_name: actor?.name || 'الإدارة',
+        })
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message || 'تعذر إنشاء الاتفاق');
+      return hydrateAgreement(data as Record<string, unknown>);
+    }
+
+    const store = await getLocalStore();
+    const now = new Date().toISOString();
+    if (input.id) {
+      const idx = store.partnerAgreements.findIndex((a) => a.id === input.id);
+      if (idx === -1) throw new Error('الاتفاق غير موجود');
+      const existing = store.partnerAgreements[idx];
+      const hasReports = store.agreementUsageReports.some((r) => r.agreement_id === existing.id);
+      if (
+        hasReports &&
+        (payload.kind !== existing.kind ||
+          payload.ad_partner_id !== existing.ad_partner_id ||
+          payload.coupon_value !== existing.coupon_value ||
+          payload.coupons_total !== existing.coupons_total)
+      ) {
+        throw new Error('لا يمكن تعديل نوع الاتفاق أو الشريك أو قيمة وعدد الكوبونات بعد تسجيل تقارير استهلاك');
+      }
+      const updated: PartnerAgreement = {
+        ...existing,
+        ...payload,
+        updated_at: now,
+      };
+      store.partnerAgreements[idx] = updated;
+      saveLocalStore(store);
+      return updated;
+    }
+
+    const created: PartnerAgreement = {
+      id: makeUuid(),
+      agreement_code: generateLocalAgreementCode(store.partnerAgreements),
+      ...payload,
+      created_by: actor?.id ?? null,
+      created_by_name: actor?.name || 'الإدارة',
+      created_at: now,
+      updated_at: now,
+    };
+    store.partnerAgreements.unshift(created);
+    saveLocalStore(store);
+    return created;
+  },
+
+  async updateAgreementStatus(
+    id: string,
+    status: AgreementStatus,
+    signedOn: string | null
+  ): Promise<PartnerAgreement> {
+    if (status !== 'draft' && !signedOn) {
+      throw new Error('تاريخ التوقيع إلزامي عند تفعيل الاتفاق أو إغلاقه');
+    }
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('partner_agreements')
+        .update({ status, signed_on: signedOn || null })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message || 'تعذر تحديث حالة الاتفاق');
+      return hydrateAgreement(data as Record<string, unknown>);
+    }
+    const store = await getLocalStore();
+    const row = store.partnerAgreements.find((a) => a.id === id);
+    if (!row) throw new Error('الاتفاق غير موجود');
+    row.status = status;
+    row.signed_on = signedOn || row.signed_on;
+    row.updated_at = new Date().toISOString();
+    saveLocalStore(store);
+    return { ...row };
+  },
+
+  async deleteAgreement(id: string): Promise<void> {
+    if (supabase) {
+      const { error } = await supabase.from('partner_agreements').delete().eq('id', id);
+      if (error) throw new Error(error.message || 'تعذر حذف الاتفاق');
+      return;
+    }
+    const store = await getLocalStore();
+    const row = store.partnerAgreements.find((a) => a.id === id);
+    if (!row) return;
+    if (row.status !== 'draft') {
+      throw new Error('لا يمكن حذف إلا الاتفاقات في حالة مسودة فقط');
+    }
+    if (store.agreementUsageReports.some((r) => r.agreement_id === id)) {
+      throw new Error('لا يمكن حذف اتفاق مرتبط بتقارير استهلاك');
+    }
+    store.partnerAgreements = store.partnerAgreements.filter((a) => a.id !== id);
+    store.agreementFollowups = store.agreementFollowups.filter((f) => f.agreement_id !== id);
+    saveLocalStore(store);
+  },
+
+  // ---------- AGREEMENT USAGE REPORTS ----------
+  async listUsageReports(): Promise<AgreementUsageReport[]> {
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('agreement_usage_reports')
+        .select('*')
+        .order('reported_on', { ascending: false });
+      if (error) throw new Error(error.message || 'تعذر تحميل تقارير الاستهلاك');
+      return (data ?? []) as AgreementUsageReport[];
+    }
+    const store = await getLocalStore();
+    return [...store.agreementUsageReports].sort((a, b) =>
+      b.reported_on.localeCompare(a.reported_on)
+    );
+  },
+
+  async addUsageReport(
+    input: UsageReportCreateInput,
+    actor?: { id: string; name: string }
+  ): Promise<AgreementUsageReport> {
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('agreement_usage_reports')
+        .insert({
+          agreement_id: input.agreement_id,
+          reported_on: input.reported_on,
+          used_count: input.used_count,
+          note: input.note?.trim() || null,
+          created_by_name: actor?.name || 'الإدارة',
+        })
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message || 'تعذر تسجيل التقرير');
+      return data as AgreementUsageReport;
+    }
+
+    const store = await getLocalStore();
+    const agr = store.partnerAgreements.find((a) => a.id === input.agreement_id);
+    if (!agr) throw new Error('الاتفاق المحدد غير موجود');
+    if (agr.kind === 'general') throw new Error('الاتفاقات العامة لا تقبل تقارير استهلاك رقمية');
+    if (agr.status !== 'active') throw new Error('لا يمكن تسجيل تقرير إلا لاتفاق نشط');
+    if (input.reported_on > getCairoTodayIso()) {
+      throw new Error('تاريخ التقرير لا يمكن أن يكون في المستقبل');
+    }
+    const reports = store.agreementUsageReports
+      .filter((r) => r.agreement_id === input.agreement_id)
+      .sort((a, b) => b.reported_on.localeCompare(a.reported_on));
+    if (reports.length > 0) {
+      const latest = reports[0];
+      if (input.reported_on <= latest.reported_on) {
+        throw new Error(`يجب أن يكون تاريخ التقرير أحدث من آخر تقرير مسجّل (${latest.reported_on})`);
+      }
+      if (input.used_count < latest.used_count) {
+        throw new Error(`العدد التراكمي لا يمكن أن يقل عن التقرير السابق (${latest.used_count})`);
+      }
+    }
+    if (agr.kind === 'coupons' && agr.coupons_total != null && input.used_count > agr.coupons_total) {
+      throw new Error(`العدد المستخدم يتجاوز إجمالي الكوبونات المتفق عليها (${agr.coupons_total})`);
+    }
+    const created: AgreementUsageReport = {
+      id: makeUuid(),
+      agreement_id: input.agreement_id,
+      reported_on: input.reported_on,
+      used_count: input.used_count,
+      note: input.note?.trim() || null,
+      created_by: actor?.id ?? null,
+      created_by_name: actor?.name || 'الإدارة',
+      created_at: new Date().toISOString(),
+    };
+    store.agreementUsageReports.push(created);
+    saveLocalStore(store);
+    return created;
+  },
+
+  async deleteLastUsageReport(reportId: string, agreementId: string): Promise<void> {
+    if (supabase) {
+      const { error } = await supabase
+        .from('agreement_usage_reports')
+        .delete()
+        .eq('id', reportId);
+      if (error) throw new Error(error.message || 'تعذر حذف التقرير');
+      return;
+    }
+    const store = await getLocalStore();
+    const reports = store.agreementUsageReports
+      .filter((r) => r.agreement_id === agreementId)
+      .sort((a, b) => b.reported_on.localeCompare(a.reported_on));
+    if (reports.length === 0 || reports[0].id !== reportId) {
+      throw new Error('مسموح بحذف آخر تقرير استهلاك فقط لتصحيح الخطأ');
+    }
+    store.agreementUsageReports = store.agreementUsageReports.filter((r) => r.id !== reportId);
+    saveLocalStore(store);
+  },
+
+  // ---------- AGREEMENT FOLLOWUPS (PRIVATE) ----------
+  async listFollowups(): Promise<AgreementFollowup[]> {
+    if (supabase) {
+      const { data, error } = await supabase.from('agreement_followups').select('*');
+      if (error) throw new Error(error.message || 'تعذر تحميل مواعيد المتابعة');
+      return (data ?? []) as AgreementFollowup[];
+    }
+    const store = await getLocalStore();
+    return [...store.agreementFollowups];
+  },
+
+  async saveFollowup(input: FollowupUpsertInput): Promise<AgreementFollowup> {
+    const cleanNote = input.private_note?.trim() || null;
+    const cleanDate = input.next_followup_on || null;
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('agreement_followups')
+        .upsert(
+          {
+            agreement_id: input.agreement_id,
+            next_followup_on: cleanDate,
+            private_note: cleanNote,
+          },
+          { onConflict: 'agreement_id' }
+        )
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message || 'تعذر حفظ المتابعة');
+      return data as AgreementFollowup;
+    }
+    const store = await getLocalStore();
+    const now = new Date().toISOString();
+    const idx = store.agreementFollowups.findIndex((f) => f.agreement_id === input.agreement_id);
+    const updated: AgreementFollowup = {
+      agreement_id: input.agreement_id,
+      next_followup_on: cleanDate,
+      private_note: cleanNote,
+      updated_at: now,
+    };
+    if (idx === -1) store.agreementFollowups.push(updated);
+    else store.agreementFollowups[idx] = updated;
+    saveLocalStore(store);
+    return updated;
   },
 };

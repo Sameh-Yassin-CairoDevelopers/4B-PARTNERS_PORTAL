@@ -104,42 +104,101 @@ function PermissionsEditor({
         </div>
       </div>
 
-      <div className="space-y-2">
-        {items.map((item) => {
-          const enabled = Boolean(permissions[item.key]);
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => toggleKey(item.key)}
-              aria-pressed={enabled}
-              className={`w-full text-start rounded-xl border p-2.5 flex items-start justify-between gap-3 transition-all ${
-                enabled
-                  ? 'border-[#10B981]/50 bg-[#10B981]/[0.07] dark:bg-[#10B981]/[0.12]'
-                  : 'border-slate-200 dark:border-[#1D3A4F] bg-slate-50/70 dark:bg-[#081520]/60 opacity-85 hover:opacity-100'
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#062F4A] dark:text-slate-100">
-                  {isEn ? item.labelEn : item.labelAr}
+      {role === 'staff_reviewer' ? (
+        <div className="space-y-4">
+          {(
+            [
+              { id: 'core', ar: 'الكشوفات والإدارة الأساسية', en: 'Inspections & Core Admin' },
+              { id: 'agreements', ar: 'اتفاقات الشركاء', en: 'Partner Agreements' },
+              { id: 'reports', ar: 'تقارير الاستهلاك التراكمي', en: 'Usage Reports' },
+              { id: 'followups', ar: 'المتابعات والملاحظات الخاصة', en: 'Private Follow-ups' },
+            ] as const
+          ).map((group) => {
+            const groupItems = items.filter((item) => (item.group || 'core') === group.id);
+            if (groupItems.length === 0) return null;
+            return (
+              <div key={group.id} className="space-y-2">
+                <div className="text-[11px] font-bold text-[#0F766E] dark:text-[#5EEAD4] px-0.5">
+                  {isEn ? group.en : group.ar}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                  {isEn ? item.descEn : item.descAr}
+                <div className="space-y-2">
+                  {groupItems.map((item) => {
+                    const enabled = Boolean(permissions[item.key]);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => toggleKey(item.key)}
+                        aria-pressed={enabled}
+                        className={`w-full text-start rounded-xl border p-2.5 flex items-start justify-between gap-3 transition-all ${
+                          enabled
+                            ? 'border-[#10B981]/50 bg-[#10B981]/[0.07] dark:bg-[#10B981]/[0.12]'
+                            : 'border-slate-200 dark:border-[#1D3A4F] bg-slate-50/70 dark:bg-[#081520]/60 opacity-85 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#062F4A] dark:text-slate-100">
+                            {isEn ? item.labelEn : item.labelAr}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                            {isEn ? item.descEn : item.descAr}
+                          </div>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-md shrink-0 mt-0.5 inline-flex items-center justify-center border transition-colors ${
+                            enabled
+                              ? 'bg-[#059669] border-[#059669] text-white'
+                              : 'bg-white dark:bg-[#0D202E] border-slate-300 dark:border-[#244861]'
+                          }`}
+                        >
+                          {enabled && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <span
-                className={`w-5 h-5 rounded-md shrink-0 mt-0.5 inline-flex items-center justify-center border transition-colors ${
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {items.map((item) => {
+            const enabled = Boolean(permissions[item.key]);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => toggleKey(item.key)}
+                aria-pressed={enabled}
+                className={`w-full text-start rounded-xl border p-2.5 flex items-start justify-between gap-3 transition-all ${
                   enabled
-                    ? 'bg-[#059669] border-[#059669] text-white'
-                    : 'bg-white dark:bg-[#0D202E] border-slate-300 dark:border-[#244861]'
+                    ? 'border-[#10B981]/50 bg-[#10B981]/[0.07] dark:bg-[#10B981]/[0.12]'
+                    : 'border-slate-200 dark:border-[#1D3A4F] bg-slate-50/70 dark:bg-[#081520]/60 opacity-85 hover:opacity-100'
                 }`}
               >
-                {enabled && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#062F4A] dark:text-slate-100">
+                    {isEn ? item.labelEn : item.labelAr}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    {isEn ? item.descEn : item.descAr}
+                  </div>
+                </div>
+                <span
+                  className={`w-5 h-5 rounded-md shrink-0 mt-0.5 inline-flex items-center justify-center border transition-colors ${
+                    enabled
+                      ? 'bg-[#059669] border-[#059669] text-white'
+                      : 'bg-white dark:bg-[#0D202E] border-slate-300 dark:border-[#244861]'
+                  }`}
+                >
+                  {enabled && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

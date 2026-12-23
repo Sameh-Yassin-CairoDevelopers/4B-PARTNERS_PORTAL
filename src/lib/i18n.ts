@@ -237,6 +237,11 @@ const ACTIVITY_ACTION_EN: Record<ActivityActionType, string> = {
   user_updated: 'Account Updated',
   ad_partner_saved: 'Promo Partner Saved',
   ad_partner_deleted: 'Promo Partner Deleted',
+  agreement_saved: 'Agreement Saved',
+  agreement_deleted: 'Draft Agreement Deleted',
+  agreement_report_added: 'Usage Report Added',
+  agreement_report_deleted: 'Last Report Deleted',
+  agreement_followup_saved: 'Follow-up Updated',
 };
 
 export function getActivityActionLabel(

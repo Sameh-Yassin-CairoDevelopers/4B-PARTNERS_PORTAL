@@ -1,7 +1,10 @@
 import { getDefaultPermissions } from './permissions.ts';
 import type {
   AdvertisingPartner,
+  AgreementFollowup,
+  AgreementUsageReport,
   Partner,
+  PartnerAgreement,
   PartnerBranch,
   PartnerStaff,
   PortalUser,
@@ -20,6 +23,9 @@ export interface LocalPreviewStore {
   staff: PartnerStaff[];
   inspections: VehicleInspection[];
   advertisingPartners: AdvertisingPartner[];
+  partnerAgreements: PartnerAgreement[];
+  agreementUsageReports: AgreementUsageReport[];
+  agreementFollowups: AgreementFollowup[];
 }
 
 export const DEMO_ACCOUNTS_INFO = [
@@ -392,6 +398,7 @@ export async function createInitialLocalStore(): Promise<LocalPreviewStore> {
     {
       id: '66666666-6666-4666-8666-666666666601',
       name_ar: 'شركة النيل للإطارات',
+      partner_type: 'captain_services',
       product_or_scale: 'باقات خصم 20% على الإطارات',
       channel_type: 'عروض داخل تطبيق الكابتن',
       proposal_summary: 'كود خصم شهري للكباتن النشطين مقابل ظهور العلامة داخل قسم الشركاء.',
@@ -400,20 +407,56 @@ export async function createInitialLocalStore(): Promise<LocalPreviewStore> {
     {
       id: '66666666-6666-4666-8666-666666666602',
       name_ar: 'مجموعة القاهرة لتأمين السيارات',
+      partner_type: 'corporate',
       product_or_scale: 'تغطية تأمينية مخفضة للأساطيل',
       channel_type: 'ترويج مشترك / SMS',
       proposal_summary: 'باقة تأمين سنوي مخصصة لمركبات 4B المعتمدة.',
       status_label: 'قيد الدراسة',
     },
+    {
+      id: '66666666-6666-4666-8666-666666666603',
+      name_ar: 'سوبر ماركت كازيون',
+      partner_type: 'rider_acquisition',
+      product_or_scale: 'فروع القاهرة الكبرى',
+      channel_type: 'باركود QR على الكاشير',
+      proposal_summary: 'شراكة لاستقطاب الركاب عبر باركود على نقاط الدفع بفروع القاهرة الكبرى — تفاصيل الاتفاق تُستكمل لاحقاً.',
+      status_label: 'قيد التفاوض',
+    },
+    {
+      id: '66666666-6666-4666-8666-666666666604',
+      name_ar: 'أوشن فودز — لامبادا',
+      partner_type: 'rider_acquisition',
+      product_or_scale: 'حملة منتج لامبادا',
+      channel_type: 'حملة كوبونات مدفوعة مسبقاً',
+      proposal_summary: 'حملة ترويجية لمنتج لامبادا (تفاصيل الاتفاق وعدد الكوبونات تُستكمل لاحقاً).',
+      status_label: 'قيد الاتفاق',
+    },
+    {
+      id: '66666666-6666-4666-8666-666666666605',
+      name_ar: 'مراكز رنين',
+      partner_type: 'corporate',
+      product_or_scale: 'خدمات النقل والطرود',
+      channel_type: 'كوبونات خدمات النقل والطرود',
+      proposal_summary: 'توفير كوبونات لخدمات النقل والطرود لصالح مراكز رنين — تفاصيل الاتفاق تُستكمل لاحقاً.',
+      status_label: 'قيد التفاوض',
+    },
   ];
 
+  // Local preview only (not written to Supabase SQL)
+  const partnerAgreements: PartnerAgreement[] = [];
+  const agreementUsageReports: AgreementUsageReport[] = [];
+  const agreementFollowups: AgreementFollowup[] = [];
+
   return {
-    version: 2,
+    version: 3,
     users,
     partners,
     branches,
     staff,
     inspections,
     advertisingPartners,
+    partnerAgreements,
+    agreementUsageReports,
+    agreementFollowups,
   };
 }

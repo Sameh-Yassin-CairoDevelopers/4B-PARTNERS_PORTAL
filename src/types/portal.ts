@@ -8,6 +8,17 @@ export interface StaffPermissions {
   can_manage_partners: boolean;
   can_view_activity: boolean;
   can_manage_accounts: boolean;
+  // Granular partner agreements, usage reports & follow-ups permissions
+  can_view_agreements: boolean;
+  can_create_agreements: boolean;
+  can_edit_agreements: boolean;
+  can_change_agreement_status: boolean;
+  can_delete_agreements: boolean;
+  can_view_usage_reports: boolean;
+  can_add_usage_reports: boolean;
+  can_delete_last_report: boolean;
+  can_view_contract_followups: boolean;
+  can_edit_contract_followups: boolean;
 }
 
 export interface PartnerPermissions {
@@ -191,14 +202,116 @@ export interface VehicleInspection {
   updated_at: string;
 }
 
+export type AdPartnerType =
+  | 'rider_acquisition'
+  | 'captain_services'
+  | 'vehicles'
+  | 'venues'
+  | 'corporate'
+  | 'payments'
+  | 'technology'
+  | 'community';
+
+export type AgreementKind = 'coupons' | 'barcode' | 'general';
+
+export type AgreementStatus = 'draft' | 'active' | 'closed';
+
 export interface AdvertisingPartner {
   id: string;
   name_ar: string;
+  partner_type: AdPartnerType;
   product_or_scale: string | null;
   channel_type: string | null;
   proposal_summary: string | null;
   status_label: string;
 }
+
+export interface PartnerAgreement {
+  id: string;
+  agreement_code: string;
+  ad_partner_id: string;
+  kind: AgreementKind;
+  title: string;
+  status: AgreementStatus;
+  signed_on: string | null;
+  paid_amount: number | null;
+  operating_fee: number | null;
+  coupon_value: number | null;
+  coupons_total: number | null;
+  terms_notes: string | null;
+  created_by: string | null;
+  created_by_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgreementUsageReport {
+  id: string;
+  agreement_id: string;
+  reported_on: string;
+  used_count: number;
+  note: string | null;
+  created_by: string | null;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface AgreementFollowup {
+  agreement_id: string;
+  next_followup_on: string | null;
+  private_note: string | null;
+  updated_at: string;
+}
+
+export const AD_PARTNER_TYPES: AdPartnerType[] = [
+  'rider_acquisition',
+  'captain_services',
+  'vehicles',
+  'venues',
+  'corporate',
+  'payments',
+  'technology',
+  'community',
+];
+
+export const AD_PARTNER_TYPE_LABELS: Record<AdPartnerType, { ar: string; en: string }> = {
+  rider_acquisition: { ar: 'استقطاب ركاب', en: 'Rider Acquisition' },
+  captain_services: { ar: 'خدمات الكباتن', en: 'Captain Services' },
+  vehicles: { ar: 'مركبات', en: 'Vehicles' },
+  venues: { ar: 'أماكن وفعاليات', en: 'Venues & Events' },
+  corporate: { ar: 'شركات B2B', en: 'Corporate B2B' },
+  payments: { ar: 'مدفوعات', en: 'Payments' },
+  technology: { ar: 'تكامل تقني', en: 'Technology' },
+  community: { ar: 'مجتمع', en: 'Community' },
+};
+
+export const AGREEMENT_KINDS: AgreementKind[] = ['coupons', 'barcode', 'general'];
+
+export const AGREEMENT_KIND_LABELS: Record<AgreementKind, { ar: string; en: string }> = {
+  coupons: { ar: 'كوبونات مدفوعة مسبقاً', en: 'Prepaid Coupons' },
+  barcode: { ar: 'باركود فرع', en: 'Branch Barcode' },
+  general: { ar: 'اتفاق عام', en: 'General Agreement' },
+};
+
+export const AGREEMENT_STATUSES: AgreementStatus[] = ['draft', 'active', 'closed'];
+
+export const AGREEMENT_STATUS_LABELS: Record<AgreementStatus, { ar: string; en: string }> = {
+  draft: { ar: 'مسودة', en: 'Draft' },
+  active: { ar: 'نشط', en: 'Active' },
+  closed: { ar: 'مغلق', en: 'Closed' },
+};
+
+export const FOUR_WINNERS_TEMPLATE_AR = `قالب الأربعة رابحون:
+- ما تأخذه 4B:
+- ما يأخذه الشريك:
+- ما يأخذه الكابتن:
+- ما يأخذه الراكب:`;
+
+export const FOUR_WINNERS_TEMPLATE_EN = `Four-Winners Template:
+- What 4B gets:
+- What Partner gets:
+- What Captain gets:
+- What Rider gets:`;
 
 export const PARTNER_CATEGORIES: PartnerCategory[] = [
   'مغاسل وورش',

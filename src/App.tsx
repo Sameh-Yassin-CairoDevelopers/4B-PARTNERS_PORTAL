@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   ClipboardPlus,
+  FileSignature,
   FileText,
   History,
   Loader2,
@@ -22,6 +23,7 @@ import { AdminAccountsTab } from './components/admin/AdminAccountsTab.tsx';
 import { AdminActivityLogTab } from './components/admin/AdminActivityLogTab.tsx';
 import { AdminInspectionsTab } from './components/admin/AdminInspectionsTab.tsx';
 import { AdminPartnersTab } from './components/admin/AdminPartnersTab.tsx';
+import { AdminAgreementsTab } from './components/admin/agreements/AdminAgreementsTab.tsx';
 import { ForcePasswordChangeView } from './components/auth/ForcePasswordChangeView.tsx';
 import { LoginView } from './components/auth/LoginView.tsx';
 import { MyInspectionsTab } from './components/partner/MyInspectionsTab.tsx';
@@ -57,7 +59,10 @@ import {
   ROLE_LABELS,
   type AdminReviewStatus,
   type AdvertisingPartner,
+  type AgreementFollowup,
+  type AgreementUsageReport,
   type Partner,
+  type PartnerAgreement,
   type PartnerBranch,
   type PartnerStaff,
   type PortalUser,
@@ -65,7 +70,7 @@ import {
 } from './types/portal.ts';
 
 type PartnerTab = 'new' | 'profile' | 'list';
-type AdminTab = 'inspections' | 'partners' | 'activity' | 'accounts';
+type AdminTab = 'inspections' | 'partners' | 'agreements' | 'activity' | 'accounts';
 
 interface NavTabItem {
   id: PartnerTab | AdminTab;
@@ -111,6 +116,9 @@ export default function App() {
   const [inspections, setInspections] = useState<VehicleInspection[]>([]);
   const [users, setUsers] = useState<PortalUser[]>([]);
   const [adPartners, setAdPartners] = useState<AdvertisingPartner[]>([]);
+  const [agreements, setAgreements] = useState<PartnerAgreement[]>([]);
+  const [usageReports, setUsageReports] = useState<AgreementUsageReport[]>([]);
+  const [followups, setFollowups] = useState<AgreementFollowup[]>([]);
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [partnerMenuOpen, setPartnerMenuOpen] = useState(false);
@@ -185,31 +193,62 @@ export default function App() {
           setStaff([]);
           setUsers([]);
           setAdPartners([]);
+          setAgreements([]);
+          setUsageReports([]);
+          setFollowups([]);
         } else {
           const activePerms = resolvePermissions(activeUser);
-          const canManageUsers =
-            activeUser.role === 'super_admin' || activePerms.can_manage_accounts;
-          const canViewActivity =
-            activeUser.role === 'super_admin' || activePerms.can_view_activity;
-          const [pRows, bRows, sRows, iRows, adRows, uRows] = await Promise.all([
-            portalService.listPartners(),
-            portalService.listBranches(),
-            portalService.listStaff(),
-            portalService.listInspections(),
-            activePerms.can_manage_partners || activeUser.role === 'super_admin'
-              ? portalService.listAdPartners()
-              : Promise.resolve([]),
-            canManageUsers ? portalService.listUsers() : Promise.resolve([]),
-            canViewActivity && portalService.isRemote
-              ? portalService.listActivityLogs()
-              : Promise.resolve([]),
-          ]);
+          const isAdmin = activeUser.role === 'super_admin';
+          const canManageUsers = isAdmin || activePerms.can_manage_accounts;
+          const canViewActivity = isAdmin || activePerms.can_view_activity;
+          const canAnyAgreement =
+            isAdmin ||
+            activePerms.can_view_agreements ||
+            activePerms.can_create_agreements ||
+            activePerms.can_edit_agreements ||
+            activePerms.can_change_agreement_status ||
+            activePerms.can_delete_agreements ||
+            activePerms.can_view_usage_reports ||
+            activePerms.can_add_usage_reports ||
+            activePerms.can_delete_last_report ||
+            activePerms.can_view_contract_followups ||
+            activePerms.can_edit_contract_followups;
+          const canLoadReports =
+            isAdmin ||
+            activePerms.can_view_usage_reports ||
+            activePerms.can_add_usage_reports ||
+            activePerms.can_delete_last_report;
+          const canLoadFollowups =
+            isAdmin ||
+            activePerms.can_view_contract_followups ||
+            activePerms.can_edit_contract_followups;
+
+          const [pRows, bRows, sRows, iRows, adRows, uRows, , agrRows, repRows, fuRows] =
+            await Promise.all([
+              portalService.listPartners(),
+              portalService.listBranches(),
+              portalService.listStaff(),
+              portalService.listInspections(),
+              isAdmin || activePerms.can_manage_partners || canAnyAgreement
+                ? portalService.listAdPartners()
+                : Promise.resolve([]),
+              canManageUsers ? portalService.listUsers() : Promise.resolve([]),
+              canViewActivity && portalService.isRemote
+                ? portalService.listActivityLogs()
+                : Promise.resolve([]),
+              canAnyAgreement ? portalService.listAgreements() : Promise.resolve([]),
+              canLoadReports ? portalService.listUsageReports() : Promise.resolve([]),
+              canLoadFollowups ? portalService.listFollowups() : Promise.resolve([]),
+            ]);
           setPartners(pRows);
           setBranches(bRows);
           setStaff(sRows);
           setInspections(iRows);
           setAdPartners(adRows);
           setUsers(uRows);
+          setAgreements(agrRows);
+          setUsageReports(repRows);
+          setFollowups(fuRows);
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'تعذر تحميل البيانات';
@@ -291,6 +330,9 @@ export default function App() {
     setInspections([]);
     setUsers([]);
     setAdPartners([]);
+    setAgreements([]);
+    setUsageReports([]);
+    setFollowups([]);
     setAccountSheetOpen(false);
     setPartnerMenuOpen(false);
     setSelectedBranchId('');
@@ -511,6 +553,26 @@ export default function App() {
                 },
               ]
             : []),
+          ...(isSuperAdmin ||
+          perms.can_view_agreements ||
+          perms.can_create_agreements ||
+          perms.can_edit_agreements ||
+          perms.can_change_agreement_status ||
+          perms.can_delete_agreements ||
+          perms.can_view_usage_reports ||
+          perms.can_add_usage_reports ||
+          perms.can_delete_last_report ||
+          perms.can_view_contract_followups ||
+          perms.can_edit_contract_followups
+            ? [
+                {
+                  id: 'agreements' as AdminTab,
+                  label: isEn ? 'Agreements' : 'الاتفاقات',
+                  pageTitle: isEn ? 'Partner Agreements' : 'اتفاقات الشركاء',
+                  icon: FileSignature,
+                },
+              ]
+            : []),
           ...(isSuperAdmin || perms.can_view_activity
             ? [
                 {
@@ -632,6 +694,21 @@ export default function App() {
             branches={branches}
             staff={staff}
             adPartners={adPartners}
+            onDataChanged={() => loadWorkspaceData(user)}
+            onNotify={notify}
+          />
+        )}
+        {effectiveAdminTab === 'agreements' && (
+          <AdminAgreementsTab
+            actorId={user.id}
+            actorName={user.display_name}
+            actorRole={user.role}
+            perms={perms}
+            isSuperAdmin={isSuperAdmin}
+            adPartners={adPartners}
+            agreements={agreements}
+            reports={usageReports}
+            followups={followups}
             onDataChanged={() => loadWorkspaceData(user)}
             onNotify={notify}
           />
